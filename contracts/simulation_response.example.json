@@ -1,0 +1,26 @@
+{
+  "facility_id": "sample_facility_001",
+  "prediction": {
+    "visit_count": 1200,
+    "prediction_interval": {
+      "lower": 900,
+      "upper": 1500,
+      "coverage": 0.9
+    }
+  },
+  "historical_analogs": [
+    {
+      "facility_id": "sample_facility_001",
+      "date": "2025-10-11",
+      "visit_count": 1100
+    }
+  ],
+  "confidence": {
+    "level": "medium",
+    "reasons": ["예시: 유사 조건의 관측 표본이 제한적임"]
+  },
+  "data_quality": {
+    "level": "medium",
+    "issues": ["예시: 일부 시설 매칭 결과 확인 필요"]
+  }
+}
