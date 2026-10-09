@@ -1,0 +1,23 @@
+{
+  "facility_id": "CUL_00123",
+  "program_name": "체험형 미디어아트 전시",
+  "event_type": "전시/미술",
+  "description": "체험형 미디어아트 프로그램",
+  "start_date": "2027-10-02",
+  "end_date": "2027-10-24",
+  "operating_schedule": {
+    "days": [
+      "SAT",
+      "SUN"
+    ],
+    "start_time": "10:00",
+    "end_time": "18:00"
+  },
+  "target_audience": [
+    "20s",
+    "30s"
+  ],
+  "fee_status": "PAID",
+  "fee_krw": 15000,
+  "forecast_origin": "2026-10-09T00:00:00+00:00"
+}
