@@ -71,6 +71,43 @@ B1(`facility_master`, `facility_event_map`)·AI(`ai_job`, manifest) 테이블은
 
 (해결됨) `next_attempt_at` NULL 누락 문제 → 위 "구현상 결정" 참조.
 
+## 자동 테스트 실행
+
+필요: Windows PowerShell 5.1 이상, Docker Desktop(실행 중). 저장소 루트에서:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\backend2\db-drafts\tests\run-db-tests.ps1
+```
+
+- 종료 코드 `0` = 전체 통과, `1` = 하나라도 실패(예상 외 SQL 오류, 판정 개수 부족, 정리 실패 포함).
+- 옵션: `-Image postgres:17-alpine`(기본), `-ReadyTimeoutSec 90`, `-HoldSeconds 5`(동시성 시험의 잠금 유지 시간).
+- 이미지가 없으면 처음 한 번 `docker pull`이 실행된다.
+
+동작:
+1. 고유 이름(`cp-b2-dbtest-<random>`)의 일회용 PostgreSQL 17 컨테이너 생성 — `--network none`, 포트 미공개, 볼륨 없음(tmpfs), 컨테이너 내부 trust 인증(비밀번호 없음).
+2. 준비 확인(컨테이너 내부 TCP 접속 성공까지 대기) 후 테스트 DB 2개에 V2_01→V2_03 적용.
+3. `tests/sql/10_main_tests.sql`: 스키마·제약·접수·claim/lease/재시도·상태 전이·terminal 보호·낙관적 잠금·결과 원자성.
+4. 세션 2개 동시성: `FOR UPDATE SKIP LOCKED` 동시 claim, 같은 Idempotency-Key 동시 접수.
+5. 성공 여부와 관계없이(오류·Ctrl+C 포함) `finally`에서 테스트 컨테이너 삭제.
+
+판정 방식:
+- 기대 위반 시험은 SQLSTATE와 **제약 이름(또는 NOT NULL 컬럼)**이 모두 일치해야 PASS. 다른 오류·다른 제약·예상 외 성공은 FAIL.
+- 판정 줄 밖의 SQL 오류는 `ON_ERROR_STOP=1`로 스크립트를 중단시키고 FAIL 처리.
+- 판정 줄 개수가 기대값(마이그레이션 3 + 단일 세션 56 + 동시성 4 = 63)과 다르면 실패.
+
+| 파일 | 내용 |
+|---|---|
+| `tests/run-db-tests.ps1` | 컨테이너 생성·정리, 실행, 판정 집계 |
+| `tests/sql/00_helpers.sql` | 판정 함수(`t_expect_ok`, `t_expect_violation`, `t_check`)와 시험 데이터 생성기. 테스트 DB에만 설치 |
+| `tests/sql/10_main_tests.sql` | 단일 세션 시험 56건 |
+| `tests/sql/20~23_*.sql` | 동시성 시험 데이터와 세션 스크립트 |
+
+C1~C4 관련 시험은 현재 초안(팀 승인 전 임시안)의 동작을 확인할 뿐이며 계약 확정을 뜻하지 않는다.
+로컬 개발 DB(`deploy/local`, `cultureplus-postgres`)와 기존 컨테이너·볼륨은 사용하거나 변경하지 않는다.
+
+비정상 종료(프로세스 강제 종료 등)로 컨테이너가 남았다면 라벨로 정리한다:
+`docker ps -a --filter label=cultureplus.backend2.dbtest=true` 확인 후 해당 이름으로 `docker rm -f`.
+
 ## 검증 기록
 
 운영·개발 DB(`cultureplus`)가 아닌 임시 컨테이너(`postgres:17-alpine`, 포트 미공개, tmpfs, `--rm`)에서 실행했다.
@@ -87,3 +124,8 @@ B1(`facility_master`, `facility_event_map`)·AI(`ai_job`, manifest) 테이블은
 - 원자성: 결과 INSERT 실패 트랜잭션에서 COMPLETED 갱신도 롤백되어 RUNNING·progress 99 유지.
 - 동시성(세션 2개): `FOR UPDATE SKIP LOCKED` 동시 claim이 서로 다른 작업을 획득. 같은 Idempotency-Key 동시 INSERT는 1건만 저장되고 후행 요청은 23505.
 - 미실행: 실제 Flyway 실행, JPA 매핑 검증, 애플리케이션 수준의 충돌 후 재조회 로직.
+
+**2026-10-13 (자동 테스트 `tests/run-db-tests.ps1`, Windows PowerShell 5.1.26100, Docker 29.1.2, PostgreSQL 17.11)**
+- 63/63 PASS, 종료 코드 0. 실행 전후 기존 컨테이너·볼륨 목록 동일, 테스트 컨테이너 삭제 확인.
+- 실패 검출 대조 시험(복사본에서 실행): 테스트 중간 SQL 문법 오류 → 판정 부족 보고 + 종료 코드 1, 깨진 마이그레이션 → apply FAIL + 종료 코드 1, 다른 제약 위반 → FAIL. 모두 컨테이너 정리됨.
+- 미검증: Ctrl+C 중단 시 정리 동작은 `finally` 구조로 구현했으나 자동 시험하지 않음.
