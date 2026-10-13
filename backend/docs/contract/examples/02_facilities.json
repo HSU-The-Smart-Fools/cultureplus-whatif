@@ -1,0 +1,15 @@
+{
+  "facilities": [
+    {
+      "facility_id": "FAC_DEMO_001",
+      "name": "가상 데모 문화전시관",
+      "facility_type": "EXHIBITION_HALL",
+      "region": "DEMO",
+      "address": null,
+      "lat": null,
+      "lon": null,
+      "indoor_outdoor": "INDOOR"
+    }
+  ],
+  "data_mode": "MOCK"
+}

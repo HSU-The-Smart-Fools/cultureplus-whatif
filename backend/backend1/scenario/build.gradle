@@ -1,0 +1,4 @@
+// 순수 Java 모듈: Spring·DB 의존성 금지
+dependencies {
+    api project(':common')
+}

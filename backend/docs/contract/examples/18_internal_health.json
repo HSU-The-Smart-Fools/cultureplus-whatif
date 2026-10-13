@@ -1,0 +1,6 @@
+{
+  "status": "READY",
+  "service": "cultureplus-ai",
+  "data_mode": "MOCK",
+  "model_version": "mock_fixture_1.3"
+}

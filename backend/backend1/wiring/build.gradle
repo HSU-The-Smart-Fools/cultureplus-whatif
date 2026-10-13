@@ -1,0 +1,12 @@
+// B1. 인터페이스 5개의 Bean 조립. B2의 app은 이 모듈 하나만 의존하면 된다.
+// B2 코드는 인터페이스 타입으로만 주입받는다. stub → 실제 구현 교체는 B1Beans.java만 고친다.
+apply plugin: 'io.spring.dependency-management'
+dependencyManagement { imports { mavenBom 'org.springframework.boot:spring-boot-dependencies:4.1.1' } }
+dependencies {
+    api project(':common')
+    api project(':facility')
+    api project(':scenario')
+    api project(':ai-client')
+    implementation 'org.springframework:spring-context'
+    implementation 'tools.jackson.core:jackson-databind'   // Boot 4 = Jackson 3. 컴파일 미확인
+}

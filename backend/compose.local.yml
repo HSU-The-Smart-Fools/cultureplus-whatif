@@ -1,0 +1,16 @@
+# 로컬 개발용 PostgreSQL만 띄운다(배포용 Compose는 B2의 deploy/).
+# 사용: docker compose -f compose.local.yml up -d
+# 비밀번호는 저장소 밖 .env 파일의 DB_PASSWORD에서 읽는다(.env는 .gitignore).
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: whatif
+      POSTGRES_USER: whatif
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 넣으세요}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - whatif-db:/var/lib/postgresql/data
+volumes:
+  whatif-db:

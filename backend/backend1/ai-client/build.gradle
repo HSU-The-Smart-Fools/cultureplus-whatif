@@ -1,0 +1,5 @@
+// B1. 인터페이스·DTO·결과 검증기는 순수 Java. HTTP 구현(HttpInternalAiClient)은 이후 Spring RestClient 의존 추가.
+dependencies {
+    api project(':common')
+    api project(':scenario')
+}

@@ -1,0 +1,73 @@
+{
+  "valid": true,
+  "facility_supported": true,
+  "predictable": true,
+  "data_mode": "MOCK",
+  "data_snapshot_id": "mock_20261014_v1",
+  "model_version": "mock_fixture_1.3",
+  "inputs": [
+    {
+      "field": "program_name",
+      "status": "STORED",
+      "reason_code": "NOT_MODEL_VALIDATED"
+    },
+    {
+      "field": "event_type",
+      "status": "APPLIED",
+      "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+    },
+    {
+      "field": "description",
+      "status": "STORED",
+      "reason_code": "NOT_MODEL_VALIDATED"
+    },
+    {
+      "field": "facility_id",
+      "status": "APPLIED",
+      "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+    },
+    {
+      "field": "start_date",
+      "status": "APPLIED",
+      "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+    },
+    {
+      "field": "end_date",
+      "status": "APPLIED",
+      "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+    },
+    {
+      "field": "operating_schedule",
+      "status": "APPLIED",
+      "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+    },
+    {
+      "field": "fee",
+      "status": "STORED",
+      "reason_code": "NOT_MODEL_VALIDATED"
+    },
+    {
+      "field": "indoor_outdoor",
+      "status": "STORED",
+      "reason_code": "NOT_MODEL_VALIDATED"
+    },
+    {
+      "field": "target_audience",
+      "status": "STORED",
+      "reason_code": "NOT_MODEL_VALIDATED"
+    },
+    {
+      "field": "confirmed_attributes",
+      "status": "NOT_APPLICABLE",
+      "reason_code": "NO_ATTRIBUTES_SELECTED"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "MOCK_ONLY",
+      "message": "연동 시험용 가상 수치입니다.",
+      "field": null
+    }
+  ],
+  "issues": []
+}

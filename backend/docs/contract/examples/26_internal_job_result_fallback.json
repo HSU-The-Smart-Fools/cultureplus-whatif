@@ -1,0 +1,306 @@
+{
+  "ai_job_id": "JOB_DEMO_001",
+  "simulation_id": "SIM_DEMO_001",
+  "status": "FALLBACK",
+  "data_mode": "MOCK",
+  "forecast_origin": "2026-10-14",
+  "prediction": {
+    "target_definition": {
+      "target": "FACILITY_INFLOW",
+      "unit": "PERSONS",
+      "aggregation_unit": "CULTUREPLUS_WEEK",
+      "is_unique_persons": null,
+      "period_aggregation": "SUM_OF_WEEKLY_METRICS",
+      "point_estimate_type": "MOCK_FIXED"
+    },
+    "data_snapshot_id": "mock_20261014_v1",
+    "source_cutoffs": [
+      {
+        "source": "MOCK_FIXTURE",
+        "observed_through": null,
+        "available_at": null,
+        "snapshot_id": "mock_20261014_v1",
+        "reason_code": "NO_REAL_OBSERVATIONS"
+      }
+    ],
+    "model_version": "mock_fixture_1.3",
+    "executed_model_version": "mock_fallback_1.3",
+    "scenario_runs": [
+      {
+        "scenario": "WITH_PROGRAM",
+        "run_status": "EXECUTED",
+        "model_version": "mock_fallback_1.3",
+        "data_snapshot_id": "mock_20261014_v1",
+        "forecast_origin": "2026-10-14",
+        "feature_set_version": "mock_features_1.3",
+        "target_week_start_dates": [
+          "2026-11-16",
+          "2026-11-23"
+        ],
+        "excluded_feature_groups": [],
+        "reason_code": null
+      },
+      {
+        "scenario": "WITHOUT_PROGRAM",
+        "run_status": "EXECUTED",
+        "model_version": "mock_fallback_1.3",
+        "data_snapshot_id": "mock_20261014_v1",
+        "forecast_origin": "2026-10-14",
+        "feature_set_version": "mock_features_1.3",
+        "target_week_start_dates": [
+          "2026-11-16",
+          "2026-11-23"
+        ],
+        "excluded_feature_groups": [
+          "NEW_PROGRAM"
+        ],
+        "reason_code": null
+      }
+    ],
+    "baseline": {
+      "method": "MODEL_WITHOUT_PROGRAM",
+      "is_counterfactual": true,
+      "counterfactual_basis": "MODEL_CONDITIONAL",
+      "selection_rule": "EXCLUDE_NEW_PROGRAM",
+      "period_total": 17200,
+      "validation_status": "NOT_EVALUATED",
+      "provenance": "MOCK",
+      "reason_code": "MOCK_ONLY"
+    },
+    "weekly_predictions": [
+      {
+        "week": {
+          "year": 2026,
+          "month": 11,
+          "week_of_month": 3,
+          "start_date": "2026-11-16",
+          "end_date": "2026-11-22",
+          "overlap_start_date": "2026-11-16",
+          "overlap_end_date": "2026-11-22",
+          "program_operating_days": [
+            "2026-11-21",
+            "2026-11-22"
+          ]
+        },
+        "baseline": 8200,
+        "with_program": {
+          "estimate": 9600,
+          "lower": null,
+          "upper": null,
+          "interval_reason_code": "MOCK_INTERVAL_NOT_VALIDATED"
+        },
+        "comparison": {
+          "absolute_change": 1400,
+          "percent_change": 17.07,
+          "comparison_type": "MODEL_SCENARIO_DIFFERENCE",
+          "is_causal_effect": false,
+          "reason_code": null
+        },
+        "provenance": "MOCK"
+      },
+      {
+        "week": {
+          "year": 2026,
+          "month": 11,
+          "week_of_month": 4,
+          "start_date": "2026-11-23",
+          "end_date": "2026-11-29",
+          "overlap_start_date": "2026-11-23",
+          "overlap_end_date": "2026-11-29",
+          "program_operating_days": [
+            "2026-11-28",
+            "2026-11-29"
+          ]
+        },
+        "baseline": 9000,
+        "with_program": {
+          "estimate": 10300,
+          "lower": null,
+          "upper": null,
+          "interval_reason_code": "MOCK_INTERVAL_NOT_VALIDATED"
+        },
+        "comparison": {
+          "absolute_change": 1300,
+          "percent_change": 14.44,
+          "comparison_type": "MODEL_SCENARIO_DIFFERENCE",
+          "is_causal_effect": false,
+          "reason_code": null
+        },
+        "provenance": "MOCK"
+      }
+    ],
+    "period_summary": {
+      "baseline_total": 17200,
+      "with_program_total": 19900,
+      "lower": null,
+      "upper": null,
+      "interval_reason_code": "PERIOD_INTERVAL_NOT_CALIBRATED",
+      "aggregation_note_code": "FULL_SOURCE_WEEKS_NOT_EXACT_EVENT_DAYS",
+      "requested_start_date": "2026-11-16",
+      "requested_end_date": "2026-11-29",
+      "aggregated_start_date": "2026-11-16",
+      "aggregated_end_date": "2026-11-29",
+      "week_count": 2
+    },
+    "comparison": {
+      "absolute_change": 2700,
+      "percent_change": 15.7,
+      "comparison_type": "MODEL_SCENARIO_DIFFERENCE",
+      "is_causal_effect": false,
+      "reason_code": null
+    },
+    "audience": null,
+    "dwell": null,
+    "historical_analogs": [],
+    "applied_features": [
+      {
+        "name": "mock_scenario_match",
+        "purpose": "PREDICTION",
+        "provenance": "MOCK",
+        "feature_group": "MOCK_FIXTURE"
+      }
+    ],
+    "omitted_features_with_reasons": [
+      {
+        "feature": "fee",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "feature": "target_audience",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "feature": "indoor_outdoor",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      }
+    ],
+    "input_application": [
+      {
+        "field": "program_name",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "event_type",
+        "status": "APPLIED",
+        "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+      },
+      {
+        "field": "description",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "facility_id",
+        "status": "APPLIED",
+        "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+      },
+      {
+        "field": "start_date",
+        "status": "APPLIED",
+        "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+      },
+      {
+        "field": "end_date",
+        "status": "APPLIED",
+        "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+      },
+      {
+        "field": "operating_schedule",
+        "status": "APPLIED",
+        "reason_code": "MOCK_FIXTURE_NOT_MODEL"
+      },
+      {
+        "field": "fee",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "indoor_outdoor",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "target_audience",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "confirmed_attributes",
+        "status": "NOT_APPLICABLE",
+        "reason_code": "NO_ATTRIBUTES_SELECTED"
+      }
+    ],
+    "data_quality": {
+      "sufficiency": "UNKNOWN",
+      "analog_count": 0,
+      "training_row_count": null,
+      "rare_conditions": [],
+      "out_of_range_inputs": [],
+      "reason_codes": [
+        "MOCK_NOT_EVALUATED"
+      ]
+    },
+    "validation_metrics": null,
+    "limitations": [
+      {
+        "code": "MOCK_ONLY",
+        "message": "연동 시험용 가상 수치이며 모델 예측이나 검증 결과가 아님",
+        "field": null
+      },
+      {
+        "code": "NOT_CAUSAL",
+        "message": "Before 대비 차이는 인과효과나 순증 방문객 수가 아님",
+        "field": null
+      },
+      {
+        "code": "MODEL_CONDITIONAL_DIFFERENCE",
+        "message": "같은 모델에서 신규 프로그램 조건을 넣고 뺀 예측의 차이",
+        "field": null
+      },
+      {
+        "code": "FACILITY_INFLOW_NOT_PROGRAM_PARTICIPANTS",
+        "message": "시설 전체 유입을 추정함",
+        "field": null
+      },
+      {
+        "code": "FUTURE_OTHER_EVENTS_NOT_MODELED",
+        "message": "미래 동시행사 조건을 확인하지 못함",
+        "field": null
+      },
+      {
+        "code": "FULL_WEEK_AGGREGATION",
+        "message": "운영일 외 날짜를 포함한 원천 주차 전체의 합계",
+        "field": null
+      },
+      {
+        "code": "MOCK_TEST_VARIANT",
+        "message": "FALLBACK 처리 시험용 변형 응답",
+        "field": null
+      }
+    ],
+    "unavailable_metrics": [
+      {
+        "metric": "audience",
+        "reason_code": "REFERENCE_DATA_UNAVAILABLE"
+      },
+      {
+        "metric": "dwell",
+        "reason_code": "REFERENCE_DATA_UNAVAILABLE"
+      },
+      {
+        "metric": "weekly_interval",
+        "reason_code": "MOCK_INTERVAL_NOT_VALIDATED"
+      },
+      {
+        "metric": "period_interval",
+        "reason_code": "PERIOD_INTERVAL_NOT_CALIBRATED"
+      },
+      {
+        "metric": "validation_metrics",
+        "reason_code": "MOCK_NOT_EVALUATED"
+      }
+    ],
+    "fallback_reason_code": "PRIMARY_MODEL_UNAVAILABLE"
+  }
+}
