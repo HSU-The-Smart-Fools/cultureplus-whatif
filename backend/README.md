@@ -72,7 +72,7 @@ B1은 `backend2/` 안에 아무것도 만들지 않았다. B2가 `backend2/app`,
 ## 5. 남은 TODO (B1)
 
 - `EnvelopeAiResultValidator`: check_contract.py의 나머지 규칙 이식 + JUnit (plan.md 3주차).
-- 명시적 null(`fee: null`)과 모르는 키 400 (2주차).
 - `HttpInternalAiClient`: URL·키는 환경변수, connect 2s / read 5s, I01만 30s (4주차).
+  AI 응답의 모르는 키·파싱 실패는 `AI_RESPONSE_INVALID`로 매핑한다(전역 JsonMapper가 모르는 키를 거절하므로 클라이언트 안에서 잡아 바꾼다).
 - facility JPA Gateway (4주차).
 - CONTRACT 1장에 업무 코드 5개 추가: INVALID_DATE_RANGE, INVALID_TIME_RANGE, FREE_WITH_AMOUNT, UNDECIDED_WITH_AMOUNT, PAID_ALL_ZERO (3주차).

@@ -12,6 +12,7 @@ dependencies {
     implementation 'org.springframework:spring-webmvc'
     implementation 'org.slf4j:slf4j-api'
     implementation 'tools.jackson.core:jackson-databind'   // Boot 4 = Jackson 3
+    implementation 'org.springframework.boot:spring-boot-jackson'   // JsonMapperBuilderCustomizer (모르는 키 400)
     compileOnly 'jakarta.servlet:jakarta.servlet-api'      // 실행 시에는 B2 app의 starter-webmvc가 넣는다
 
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc'

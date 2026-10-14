@@ -2,6 +2,8 @@ package com.whatif.wiring.web;
 
 import com.whatif.common.error.ApiErrorCode;
 import com.whatif.common.error.ApiException;
+import com.whatif.scenario.model.ScenarioInput;
+import com.whatif.scenario.stub.BasicScenarioValidator;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +36,12 @@ class ErrorProbeController {
 
     @GetMapping("/api/test/boom")
     String boom() { throw new IllegalStateException("secret-xyz-internal"); }
+
+    /** P05가 받을 body와 같은 타입. 형식 오류 수를 돌려준다. */
+    @PostMapping("/api/test/scenario")
+    Map<String, Object> scenario(@RequestBody ScenarioInput in) {
+        return Map.of("format_errors", new BasicScenarioValidator().validate(in).formatErrors().size());
+    }
 
     @GetMapping("/api/test/ok")
     String ok() { return "ok"; }

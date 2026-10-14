@@ -1,4 +1,9 @@
-// 순수 Java 모듈: Spring·DB 의존성 금지
+// 순수 Java 모듈: Spring·DB·Jackson 의존 금지 (JSON 매핑은 wiring의 ScenarioInputJacksonModule)
 dependencies {
     api project(':common')
+
+    testImplementation 'org.yaml:snakeyaml'   // openapi와 NON_NULL_IF_PRESENT 대조 테스트에만
+}
+tasks.named('test') {
+    systemProperty 'contract.openapi', rootProject.file('docs/contract/openapi_v1.3.yaml').absolutePath
 }

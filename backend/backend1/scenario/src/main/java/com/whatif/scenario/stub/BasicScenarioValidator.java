@@ -27,7 +27,8 @@ import java.util.regex.Pattern;
 
 /**
  * 1차 구현(stub 대체 가능 수준). CONTRACT.md 1장의 정규화·검증 규칙 대부분을 구현했다.
- * TODO(B1): 명시적 null(fee:null 등) 거절은 역직렬화 단계에서, 미등록 키 400은 Jackson FAIL_ON_UNKNOWN_PROPERTIES로.
+ * 명시적 null·모르는 키 400은 역직렬화 단계에서 막는다(ScenarioInput의 @JsonSetter, wiring JacksonStrictConfig).
+ * 여기서 null은 "생략"으로 본다. 날짜 범위 제한(2025 등)은 두지 않는다(기획 프로그램의 미래 날짜).
  * 계약에 아직 없는 업무 코드(INVALID_DATE_RANGE 등)는 CONTRACT.md에 추가해야 한다.
  */
 public final class BasicScenarioValidator implements ScenarioValidator {
@@ -60,7 +61,7 @@ public final class BasicScenarioValidator implements ScenarioValidator {
                 if (new HashSet<>(s.daysOfWeek()).size() != s.daysOfWeek().size()) fmt.add(err("operating_schedule.days_of_week", "중복 금지"));
                 EnumSet<DayOfWeek> set = EnumSet.noneOf(DayOfWeek.class);
                 for (String d : s.daysOfWeek()) {
-                    int i = DOW.indexOf(d);
+                    int i = d == null ? -1 : DOW.indexOf(d);   // List.of는 null 조회 시 NPE
                     if (i < 0) fmt.add(err("operating_schedule.days_of_week", "허용되지 않은 요일: " + d));
                     else set.add(DayOfWeek.of(i + 1));
                 }
@@ -93,16 +94,17 @@ public final class BasicScenarioValidator implements ScenarioValidator {
             if (ages == null) fmt.add(err("target_audience.age_groups", "필수"));
             else {
                 if (new HashSet<>(ages).size() != ages.size()) fmt.add(err("target_audience.age_groups", "중복 금지"));
-                for (String a : ages) if (!AGE_ORDER.contains(a)) fmt.add(err("target_audience.age_groups", "허용되지 않은 값: " + a));
+                for (String a : ages) if (a == null || !AGE_ORDER.contains(a)) fmt.add(err("target_audience.age_groups", "허용되지 않은 값: " + a));
                 String g = in.targetAudience().gender();
                 if (g != null && !GENDERS.contains(g)) fmt.add(err("target_audience.gender", "허용되지 않은 값: " + g));
                 List<String> sorted = new ArrayList<>(ages);
-                sorted.sort((x, y) -> Integer.compare(AGE_ORDER.indexOf(x), AGE_ORDER.indexOf(y)));
+                sorted.sort((x, y) -> Integer.compare(x == null ? -1 : AGE_ORDER.indexOf(x), y == null ? -1 : AGE_ORDER.indexOf(y)));
                 ta = new TargetAudience(sorted, g);
             }
         }
         List<String> attrs = in.confirmedAttributes() == null ? List.of() : in.confirmedAttributes();
         if (new HashSet<>(attrs).size() != attrs.size()) fmt.add(err("confirmed_attributes", "중복 금지"));
+        for (String a : attrs) if (a == null || a.isEmpty() || a.length() > 100) fmt.add(err("confirmed_attributes", "원소는 1~100자"));
 
         if (!fmt.isEmpty()) return new ValidationOutcome(null, fmt, List.of(), List.of(), List.of());
 
