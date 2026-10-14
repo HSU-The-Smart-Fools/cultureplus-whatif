@@ -26,6 +26,7 @@
 - 코드 전에 계획(바꿀 파일, 확인 방법)을 먼저 보여준다.
 - 끝나면 `./gradlew build`와 관련 테스트를 실제로 돌리고 결과를 그대로 보고한다.
 - 응답 JSON은 examples의 해당 파일과 비교해 차이를 보고한다.
-- 계약 검사: `cd docs/contract && pip install -r requirements.txt && python tests/check_contract.py`
+- macOS 기본 python3(3.9)는 requirements 설치가 실패한다. Python 3.10 이상 venv를 쓴다.
+- 계약 검사: `cd docs/contract && python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python tests/check_contract.py`
 - 셀프체크: `bash backend1/tools/selfcheck/run.sh`
 - Mac 환경이다: `./gradlew`. `:app:bootRun`은 B2가 backend2/app을 만든 뒤부터 가능하다. 그 전에는 JUnit과 셀프체크로 확인한다.
