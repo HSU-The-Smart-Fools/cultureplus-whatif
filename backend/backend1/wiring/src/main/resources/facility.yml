@@ -9,3 +9,5 @@ whatif:
     read-timeout: 5s
     structure-read-timeout: 30s
     client: fixture      # fixture | http
+  cors:
+    allowed-origins: ${WHATIF_CORS_ALLOWED_ORIGINS:}   # 쉼표 구분. 비어 있으면 교차 출처 전부 거절

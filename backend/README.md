@@ -43,6 +43,8 @@ bash backend1/tools/selfcheck/run.sh     # Gradle 없이 인터페이스·stub �
 docker compose -f compose.local.yml up -d   # .env에 DB_PASSWORD 필요
 ```
 
+- CORS 허용 origin은 기본값이 비어 있다(교차 출처 전부 거절). 로컬 프론트 개발 때만 환경변수로 연다: `WHATIF_CORS_ALLOWED_ORIGINS=http://localhost:5173` (여러 개는 쉼표 구분)
+
 Spring 앱 실행(`./gradlew :app:bootRun`)은 B2가 `backend2/app`을 만든 뒤부터 가능하다. 그 전까지 B1은 JUnit과 셀프체크로 확인한다.
 
 ## 3. 인터페이스 5개 (B2가 쓰는 계약)
