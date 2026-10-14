@@ -1,0 +1,12 @@
+// B2. 상태를 가진 실행 흐름: Plan, Simulation, SimulationResult, Idempotency, worker, 상태 전이.
+// B1 모듈은 인터페이스(*.api, *.model)로만 쓴다. 구현 클래스(*.stub.*)는 import하지 않는다.
+// Bean 조립은 :wiring이 하고 :app이 의존한다. 이 모듈은 :wiring에 의존하지 않는다.
+apply plugin: 'io.spring.dependency-management'
+dependencyManagement { imports { mavenBom 'org.springframework.boot:spring-boot-dependencies:4.1.1' } }
+dependencies {
+    implementation project(':common')
+    implementation project(':facility')
+    implementation project(':scenario')
+    implementation project(':ai-client')
+    // Entity·Repository·REST 구현 시 추가: spring-boot-starter-data-jpa, spring-boot-starter-webmvc
+}

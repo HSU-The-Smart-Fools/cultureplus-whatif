@@ -1,0 +1,12 @@
+# Backend2 소유 설정. B1 설정(facility.yml)은 wiring 모듈 리소스에서 가져온다.
+spring:
+  application:
+    name: whatif-backend
+  config:
+    import: classpath:facility.yml
+  jackson:
+    property-naming-strategy: SNAKE_CASE   # 계약 v1.3은 snake_case
+    deserialization:
+      fail-on-unknown-properties: true     # 모르는 키 거절
+# TODO(Phase 4B): DB 접속(DB_URL, DB_USER, DB_PASSWORD)과
+#   spring.flyway.locations: classpath:db/migration/b1,classpath:db/migration/b2
