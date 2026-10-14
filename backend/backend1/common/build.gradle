@@ -4,4 +4,8 @@
 dependencies {
     api platform('org.springframework.boot:spring-boot-dependencies:4.1.1')
     api 'com.fasterxml.jackson.core:jackson-annotations'
+    testImplementation 'tools.jackson.core:jackson-databind'   // 테스트에서 examples JSON 읽기용(main은 그대로)
+}
+tasks.named('test') {
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
 }

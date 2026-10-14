@@ -2,8 +2,9 @@
 dependencies {
     api project(':common')
 
-    testImplementation 'org.yaml:snakeyaml'   // openapi와 NON_NULL_IF_PRESENT 대조 테스트에만
+    testImplementation 'org.yaml:snakeyaml'   // 테스트 전용: openapi 대조, examples JSON 읽기(JSON은 YAML의 부분집합)
 }
 tasks.named('test') {
     systemProperty 'contract.openapi', rootProject.file('docs/contract/openapi_v1.3.yaml').absolutePath
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
 }
