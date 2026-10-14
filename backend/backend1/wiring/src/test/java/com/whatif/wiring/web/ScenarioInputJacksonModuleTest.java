@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.InvalidNullException;
+import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -103,5 +104,53 @@ class ScenarioInputJacksonModuleTest {
         ObjectNode n = example06();
         n.put("start_date", "2026-12-05").put("end_date", "2026-12-27");
         assertTrue(validator.validate(read(n)).isBusinessValid());
+    }
+
+    // ---- 스칼라 타입 강제 변환 금지 (JacksonStrictConfig, 전역)
+
+    @Test
+    void numericFeeAccepted() {
+        ObjectNode n = example06();
+        ((ObjectNode) n.get("fee")).put("adult_fee_krw", 5000);
+        assertEquals(5000L, read(n).fee().adultFeeKrw());
+    }
+
+    @ParameterizedTest(name = "강제 변환 거절: {0} = {1}")
+    @CsvSource(delimiter = '|', value = {
+            "fee.adult_fee_krw   | \"5000\"",
+            "fee.adult_fee_krw   | 5000.5",
+            "fee.adult_fee_krw   | \"\"",
+            "plan_version        | \"1\"",
+            "plan_version        | 1.0",
+            "program_name        | 123",
+            "program_name        | true",
+            "fee.fee_type        | 1"})
+    void scalarCoercionRejected(String path, String rawJson) {
+        ObjectNode n = example06();
+        if (path.startsWith("plan_")) n.put("plan_id", "PLAN_X");   // plan_id/plan_version은 같이 보내는 값
+        int dot = path.indexOf('.');
+        ObjectNode parent = dot < 0 ? n : (ObjectNode) n.get(path.substring(0, dot));
+        parent.set(path.substring(dot + 1), MAPPER.readTree(rawJson));
+        JacksonException e = assertThrows(JacksonException.class, () -> read(n));
+        assertInstanceOf(MismatchedInputException.class, e, e.getMessage());
+        assertEquals(path, path(e));
+    }
+
+    record Flags(boolean on, int count, String name) { }
+
+    @ParameterizedTest(name = "일반 DTO에도 적용: {0}")
+    @ValueSource(strings = {
+            "{\"on\":\"true\",\"count\":1,\"name\":\"a\"}",
+            "{\"on\":1,\"count\":1,\"name\":\"a\"}",
+            "{\"on\":true,\"count\":\"1\",\"name\":\"a\"}",
+            "{\"on\":true,\"count\":1.5,\"name\":\"a\"}",
+            "{\"on\":true,\"count\":1,\"name\":2}"})
+    void coercionRejectedForAnyDto(String json) {
+        assertThrows(MismatchedInputException.class, () -> MAPPER.readValue(json, Flags.class));
+    }
+
+    @Test
+    void exactTypesAcceptedForAnyDto() {
+        assertEquals(new Flags(true, 1, "a"), MAPPER.readValue("{\"on\":true,\"count\":1,\"name\":\"a\"}", Flags.class));
     }
 }

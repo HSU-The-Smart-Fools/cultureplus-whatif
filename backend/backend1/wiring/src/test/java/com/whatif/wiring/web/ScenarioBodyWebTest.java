@@ -79,6 +79,34 @@ class ScenarioBodyWebTest {
         }
 
         @Test
+        void numericFeeIs200() throws Exception {
+            ObjectNode n = example06();
+            ((ObjectNode) n.get("fee")).put("adult_fee_krw", 5000);
+            assertEquals(200, send(mvc, n).getResponse().getStatus());
+        }
+
+        @Test
+        void stringFeeIs400() throws Exception {   // "5000" → 숫자 강제 변환 금지
+            ObjectNode n = example06();
+            ((ObjectNode) n.get("fee")).put("adult_fee_krw", "5000");
+            assertValidation(send(mvc, n), "fee.adult_fee_krw");
+        }
+
+        @Test
+        void stringPlanVersionIs400() throws Exception {
+            ObjectNode n = example06();
+            n.put("plan_id", "PLAN_X").put("plan_version", "1");
+            assertValidation(send(mvc, n), "plan_version");
+        }
+
+        @Test
+        void numberAsProgramNameIs400() throws Exception {
+            ObjectNode n = example06();
+            n.put("program_name", 123);
+            assertValidation(send(mvc, n), "program_name");
+        }
+
+        @Test
         void unknownTopLevelKeyIs400() throws Exception {
             ObjectNode n = example06();
             n.put("data_mode", "REAL");
@@ -93,7 +121,7 @@ class ScenarioBodyWebTest {
         }
     }
 
-    /** 근거: JacksonStrictConfig가 없으면 Spring Boot 기본값은 모르는 키를 조용히 무시한다(명시적 null도 못 막는다). */
+    /** 근거: JacksonStrictConfig가 없으면 Spring Boot 기본값은 모르는 키를 조용히 무시하고 "5000"을 숫자로 바꿔 받는다. */
     @Nested
     @WebMvcTest
     class BootDefaultWithoutStrictConfig {
@@ -103,6 +131,13 @@ class ScenarioBodyWebTest {
         void unknownKeyIsSilentlyIgnored() throws Exception {
             ObjectNode n = example06();
             n.put("data_mode", "REAL");
+            assertEquals(200, send(mvc, n).getResponse().getStatus());
+        }
+
+        @Test
+        void stringNumberIsSilentlyCoerced() throws Exception {   // Boot 기본값은 "5000" → 5000으로 받아 준다
+            ObjectNode n = example06();
+            ((ObjectNode) n.get("fee")).put("adult_fee_krw", "5000");
             assertEquals(200, send(mvc, n).getResponse().getStatus());
         }
     }
