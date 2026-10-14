@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "RESULT_NOT_READY",
+    "message": "RESULT_NOT_READY",
+    "field": null,
+    "details": {},
+    "request_id": "REQ_DEMO_001"
+  }
+}

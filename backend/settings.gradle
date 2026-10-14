@@ -1,0 +1,22 @@
+// 공유 파일. 모듈 추가·삭제는 PR로만, B1·B2 둘 다 리뷰한다.
+rootProject.name = 'whatif-backend'
+
+// Backend1 모듈: backend/backend1/ 아래. B1만 수정한다.
+['common',      // 공통 오류 코드, request_id, CORS, 정규 JSON 해시
+ 'facility',    // P01~P03, 시설 테이블, FacilityCatalogGateway
+ 'scenario',    // ScenarioInput DTO, 정규화·업무 검증기
+ 'ai-client',   // I01~I05·H01 클라이언트, 내부 AI DTO, AI 결과 검증기
+ 'wiring',      // B1 인터페이스 5개 Bean 조립, facility.yml, B1 Flyway SQL
+].each { name ->
+    include name
+    project(":$name").projectDir = file("backend1/$name")
+}
+
+// Backend2 모듈: backend/backend2/ 아래. B2가 만들고 B2만 수정한다.
+// 폴더가 생기기 전에는 건너뛴다(B1 혼자서도 빌드되도록).
+['simulation', 'app'].each { name ->
+    if (file("backend2/$name").isDirectory()) {
+        include name
+        project(":$name").projectDir = file("backend2/$name")
+    }
+}

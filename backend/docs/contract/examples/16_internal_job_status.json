@@ -1,0 +1,21 @@
+{
+  "ai_job_id": "JOB_DEMO_001",
+  "simulation_id": "SIM_DEMO_001",
+  "status": "COMPLETED",
+  "progress": 100,
+  "steps": [
+    {
+      "code": "DISPATCH",
+      "status": "COMPLETED"
+    },
+    {
+      "code": "PREDICT",
+      "status": "COMPLETED"
+    },
+    {
+      "code": "SAVE_RESULT",
+      "status": "COMPLETED"
+    }
+  ],
+  "error": null
+}

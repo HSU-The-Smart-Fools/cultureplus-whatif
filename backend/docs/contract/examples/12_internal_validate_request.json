@@ -1,0 +1,37 @@
+{
+  "simulation_request": {
+    "program_name": "주말 미디어아트 특별전",
+    "event_type": "EXHIBITION",
+    "description": "주말 오후 실내에서 진행하는 미디어아트 전시",
+    "facility_id": "FAC_DEMO_001",
+    "start_date": "2026-11-16",
+    "end_date": "2026-11-29",
+    "operating_schedule": {
+      "days_of_week": [
+        "SAT",
+        "SUN"
+      ],
+      "start_time": "14:00",
+      "end_time": "20:00",
+      "closed_dates": []
+    },
+    "fee": {
+      "fee_type": "PAID",
+      "adult_fee_krw": 5000,
+      "child_fee_krw": null,
+      "fee_basis": "PER_PERSON"
+    },
+    "indoor_outdoor": "INDOOR",
+    "target_audience": {
+      "age_groups": [
+        "20S",
+        "30S"
+      ],
+      "gender": null
+    },
+    "confirmed_attributes": []
+  },
+  "confirmed_attributes": [],
+  "forecast_origin": "2026-10-14",
+  "data_mode": "MOCK"
+}

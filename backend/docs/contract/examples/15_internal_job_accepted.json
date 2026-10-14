@@ -1,0 +1,8 @@
+{
+  "ai_job_id": "JOB_DEMO_001",
+  "simulation_id": "SIM_DEMO_001",
+  "status": "ACCEPTED",
+  "data_snapshot_id": "mock_20261014_v1",
+  "model_version": "mock_fixture_1.3",
+  "data_mode": "MOCK"
+}

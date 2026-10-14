@@ -1,0 +1,175 @@
+{
+  "options_version": "options_1.2",
+  "event_types": [
+    {
+      "code": "EXHIBITION",
+      "label": "전시"
+    },
+    {
+      "code": "EXPERIENCE",
+      "label": "체험"
+    },
+    {
+      "code": "EDUCATION",
+      "label": "교육"
+    },
+    {
+      "code": "PERFORMANCE",
+      "label": "공연"
+    }
+  ],
+  "fee_types": [
+    {
+      "code": "FREE",
+      "label": "무료"
+    },
+    {
+      "code": "PAID",
+      "label": "유료"
+    },
+    {
+      "code": "PARTIAL",
+      "label": "일부 유료"
+    },
+    {
+      "code": "UNDECIDED",
+      "label": "미정"
+    }
+  ],
+  "indoor_outdoor": [
+    {
+      "code": "INDOOR",
+      "label": "실내"
+    },
+    {
+      "code": "OUTDOOR",
+      "label": "야외"
+    },
+    {
+      "code": "MIXED",
+      "label": "복합"
+    }
+  ],
+  "age_groups": [
+    {
+      "code": "UNDER_10",
+      "label": "10세 미만"
+    },
+    {
+      "code": "10S",
+      "label": "10대"
+    },
+    {
+      "code": "20S",
+      "label": "20대"
+    },
+    {
+      "code": "30S",
+      "label": "30대"
+    },
+    {
+      "code": "40S",
+      "label": "40대"
+    },
+    {
+      "code": "50S",
+      "label": "50대"
+    },
+    {
+      "code": "60S",
+      "label": "60대"
+    },
+    {
+      "code": "70_PLUS",
+      "label": "70세 이상"
+    }
+  ],
+  "days_of_week": [
+    {
+      "code": "MON",
+      "label": "월요일"
+    },
+    {
+      "code": "TUE",
+      "label": "화요일"
+    },
+    {
+      "code": "WED",
+      "label": "수요일"
+    },
+    {
+      "code": "THU",
+      "label": "목요일"
+    },
+    {
+      "code": "FRI",
+      "label": "금요일"
+    },
+    {
+      "code": "SAT",
+      "label": "토요일"
+    },
+    {
+      "code": "SUN",
+      "label": "일요일"
+    }
+  ],
+  "genders": [
+    {
+      "code": "F",
+      "label": "여성"
+    },
+    {
+      "code": "M",
+      "label": "남성"
+    },
+    {
+      "code": "ALL",
+      "label": "전체"
+    },
+    {
+      "code": "UNSPECIFIED",
+      "label": "지정하지 않음"
+    }
+  ],
+  "fee_bases": [
+    {
+      "code": "PER_PERSON",
+      "label": "1인 기준"
+    },
+    {
+      "code": "PER_SESSION",
+      "label": "회차 기준"
+    },
+    {
+      "code": "PACKAGE",
+      "label": "패키지"
+    },
+    {
+      "code": "UNKNOWN",
+      "label": "미확인"
+    }
+  ],
+  "facility_types": [
+    {
+      "code": "ART_MUSEUM",
+      "label": "미술관"
+    },
+    {
+      "code": "MUSEUM",
+      "label": "박물관"
+    },
+    {
+      "code": "SCIENCE_MUSEUM",
+      "label": "과학관"
+    },
+    {
+      "code": "EXHIBITION_HALL",
+      "label": "전시관"
+    },
+    {
+      "code": "OTHER",
+      "label": "기타"
+    }
+  ]
+}

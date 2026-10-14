@@ -1,0 +1,11 @@
+# Backend1 소유 설정
+whatif:
+  facility:
+    gateway: in-memory   # in-memory | jpa
+  ai:
+    base-url: ${AI_BASE_URL:http://localhost:8000}
+    internal-api-key: ${AI_INTERNAL_API_KEY:}
+    connect-timeout: 2s
+    read-timeout: 5s
+    structure-read-timeout: 30s
+    client: fixture      # fixture | http

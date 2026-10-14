@@ -1,0 +1,10 @@
+# 저장소 루트 기준 경로. @backend1/@backend2를 실제 GitHub 아이디로 바꾼다.
+# 아래쪽 규칙이 위쪽보다 우선한다.
+/backend/                    @backend1 @backend2
+/backend/backend1/           @backend1
+/backend/backend2/           @backend2
+# 공유 파일: 둘 다 리뷰
+/backend/settings.gradle     @backend1 @backend2
+/backend/build.gradle        @backend1 @backend2
+/backend/compose.local.yml   @backend1 @backend2
+/backend/docs/               @backend1 @backend2

@@ -1,0 +1,110 @@
+[
+  {
+    "file": "examples/01_options.json",
+    "schema": "PlannerOptions"
+  },
+  {
+    "file": "examples/02_facilities.json",
+    "schema": "FacilitiesResponse"
+  },
+  {
+    "file": "examples/03_facility_detail.json",
+    "schema": "FacilityDetail"
+  },
+  {
+    "file": "examples/04_structure_request.json",
+    "schema": "StructureRequest"
+  },
+  {
+    "file": "examples/05_structure_response.json",
+    "schema": "StructureResponse"
+  },
+  {
+    "file": "examples/06_simulation_request.json",
+    "schema": "ScenarioInput"
+  },
+  {
+    "file": "examples/07_validate_response.json",
+    "schema": "ValidationResponse"
+  },
+  {
+    "file": "examples/08_simulation_accepted.json",
+    "schema": "SimulationAccepted"
+  },
+  {
+    "file": "examples/09_status_running.json",
+    "schema": "SimulationStatus"
+  },
+  {
+    "file": "examples/10_status_completed.json",
+    "schema": "SimulationStatus"
+  },
+  {
+    "file": "examples/11_simulation_result_response.json",
+    "schema": "SimulationResult"
+  },
+  {
+    "file": "examples/12_internal_validate_request.json",
+    "schema": "AIValidateRequest"
+  },
+  {
+    "file": "examples/13_internal_validate_response.json",
+    "schema": "AIValidateResponse"
+  },
+  {
+    "file": "examples/14_internal_job_request.json",
+    "schema": "AIJobRequest"
+  },
+  {
+    "file": "examples/15_internal_job_accepted.json",
+    "schema": "AIJobAccepted"
+  },
+  {
+    "file": "examples/16_internal_job_status.json",
+    "schema": "AIJobStatus"
+  },
+  {
+    "file": "examples/17_internal_job_result.json",
+    "schema": "AIJobResult"
+  },
+  {
+    "file": "examples/18_internal_health.json",
+    "schema": "Health"
+  },
+  {
+    "file": "examples/19_error_result_not_ready.json",
+    "schema": "ApiError"
+  },
+  {
+    "file": "examples/20_error_unsupported_facility.json",
+    "schema": "ApiError"
+  },
+  {
+    "file": "examples/21_error_ai_timeout.json",
+    "schema": "ApiError"
+  },
+  {
+    "file": "examples/22_error_idempotency_conflict.json",
+    "schema": "ApiError"
+  },
+  {
+    "file": "examples/23_status_failed.json",
+    "schema": "SimulationStatus"
+  },
+  {
+    "file": "examples/24_validate_business_invalid.json",
+    "schema": "ValidationResponse"
+  },
+  {
+    "file": "examples/25_result_before_unavailable.json",
+    "schema": "SimulationResult"
+  },
+  {
+    "file": "examples/26_internal_job_result_fallback.json",
+    "schema": "AIJobResult"
+  },
+  {
+    "file": "examples/27_simulation_request_closed_dates.json",
+    "schema": "ScenarioInput"
+  }
+]

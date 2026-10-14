@@ -1,0 +1,19 @@
+{
+  "facility_id": "FAC_DEMO_001",
+  "name": "가상 데모 문화전시관",
+  "facility_type": "EXHIBITION_HALL",
+  "region": "DEMO",
+  "address": null,
+  "lat": null,
+  "lon": null,
+  "indoor_outdoor": "INDOOR",
+  "aliases": [],
+  "data_coverage": {
+    "start_date": null,
+    "end_date": null,
+    "aggregation_unit": "CULTUREPLUS_WEEK",
+    "reason_code": "MOCK_HAS_NO_REAL_COVERAGE"
+  },
+  "supported": true,
+  "data_mode": "MOCK"
+}

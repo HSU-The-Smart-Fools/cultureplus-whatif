@@ -1,0 +1,8 @@
+// B1. 인터페이스(com.whatif.facility.api)는 순수 Java. 구현(controller/repository)은 이후 Spring 의존 추가.
+apply plugin: 'io.spring.dependency-management'
+dependencyManagement { imports { mavenBom 'org.springframework.boot:spring-boot-dependencies:4.1.1' } }
+dependencies {
+    api project(':common')
+    // P01~P03 구현 시 추가: implementation 'org.springframework.boot:spring-boot-starter-web'
+    //                     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+}
