@@ -274,4 +274,71 @@ class SimulationStateTest {
             assertNull(t.currentStep());
         }
     }
+
+    // 실패 단계 (C2: FAILED 필수, QUEUED/RUNNING/COMPLETED/FALLBACK 금지, UNSUPPORTED 미확정)
+
+    @Test
+    @DisplayName("C2: FAILED는 실패 시점의 현재 단계를 failedStep으로 보존")
+    void failedKeepsCurrentStepAsFailedStep() {
+        assertEquals(DISPATCH, queued().toFailed("AI_UNAVAILABLE").failedStep());
+        assertEquals(PREDICT, queued().toRunning(PREDICT, 40).toFailed("AI_TIMEOUT").failedStep());
+        assertEquals(SAVE_RESULT, savingResult().toFailed("AI_TIMEOUT").failedStep());
+    }
+
+    @Test
+    @DisplayName("C2: 실패 단계 명시 (toFailed(code, step)), null 거절")
+    void failedWithExplicitStep() {
+        SimulationState s = queued().toRunning(SAVE_RESULT, 99).toFailed("AI_TIMEOUT", PREDICT);
+        assertEquals(FAILED, s.status());
+        assertEquals(PREDICT, s.failedStep());
+        assertEquals(99, s.progress());
+        assertThrows(NullPointerException.class, () -> queued().toFailed("AI_TIMEOUT", null));
+    }
+
+    @Test
+    @DisplayName("C2: 현재 단계가 null이면 실패 단계를 추정하지 않음 (QUEUED 초기 단계 미확정)")
+    void failedFromNullStepNeedsExplicitStep() {
+        assertThrows(IllegalArgumentException.class, () -> SimulationState.queued(null).toFailed("AI_UNAVAILABLE"));
+        assertEquals(DISPATCH, SimulationState.queued(null).toFailed("AI_UNAVAILABLE", DISPATCH).failedStep());
+    }
+
+    @Test
+    @DisplayName("C2: FAILED인데 failedStep 없음 거절")
+    void failedWithoutFailedStepRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new SimulationState(FAILED, 40, null, "AI_TIMEOUT", null));
+        assertThrows(IllegalArgumentException.class, () -> new SimulationState(FAILED, 40, null, "AI_TIMEOUT"));
+    }
+
+    @Test
+    @DisplayName("C2: QUEUED/RUNNING/COMPLETED/FALLBACK에 failedStep 거절")
+    void failedStepForbiddenOutsideFailed() {
+        assertThrows(IllegalArgumentException.class, () -> new SimulationState(QUEUED, 0, DISPATCH, null, DISPATCH));
+        assertThrows(IllegalArgumentException.class, () -> new SimulationState(RUNNING, 40, PREDICT, null, PREDICT));
+        assertThrows(IllegalArgumentException.class, () -> new SimulationState(COMPLETED, 100, null, null, PREDICT));
+        assertThrows(IllegalArgumentException.class, () -> new SimulationState(FALLBACK, 100, null, null, SAVE_RESULT));
+    }
+
+    @Test
+    @DisplayName("C2: 실패가 아닌 전이 결과에는 failedStep 없음")
+    void nonFailedTransitionsHaveNoFailedStep() {
+        assertNull(queued().failedStep());
+        assertNull(queued().advance(DISPATCH, 10).failedStep());
+        assertNull(savingResult().failedStep());
+        assertNull(savingResult().toCompleted().failedStep());
+        assertNull(savingResult().toFallback().failedStep());
+    }
+
+    @Test
+    @DisplayName("C2: UNSUPPORTED의 failedStep은 제한하지 않음 (계약 미확정), toUnsupported는 기록하지 않음")
+    void unsupportedFailedStepNotRestricted() {
+        assertNull(queued().toRunning(PREDICT, 40).toUnsupported("UNSUPPORTED_TARGET_WEEK").failedStep());
+        assertNull(new SimulationState(UNSUPPORTED, 40, null, null, null).failedStep());
+        assertEquals(PREDICT, new SimulationState(UNSUPPORTED, 40, null, null, PREDICT).failedStep());
+    }
+
+    @Test
+    @DisplayName("4개 인자 생성자 = failedStep null")
+    void fourArgConstructorMeansNoFailedStep() {
+        assertEquals(new SimulationState(RUNNING, 40, PREDICT, null, null), new SimulationState(RUNNING, 40, PREDICT, null));
+    }
 }
