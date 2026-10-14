@@ -43,6 +43,13 @@ class ErrorProbeController {
         return Map.of("format_errors", new BasicScenarioValidator().validate(in).formatErrors().size());
     }
 
+    /** 이름을 적지 않은 @PathVariable. 루트 build.gradle의 -parameters가 있어야 동작한다(ParametersFlagTest). */
+    @GetMapping("/api/test/unnamed/{facilityId}")
+    String unnamed(@PathVariable String facilityId) {
+        if (facilityId.equals("NOPE")) throw new ApiException(ApiErrorCode.FACILITY_NOT_FOUND);
+        return facilityId;
+    }
+
     @GetMapping("/api/test/ok")
     String ok() { return "ok"; }
 }
