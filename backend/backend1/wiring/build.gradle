@@ -1,5 +1,6 @@
 // B1. 인터페이스 5개의 Bean 조립. B2의 app은 이 모듈 하나만 의존하면 된다.
 // B2 코드는 인터페이스 타입으로만 주입받는다. stub → 실제 구현 교체는 B1Beans.java만 고친다.
+// com.whatif.wiring.web: 공통 오류 응답 핸들러·request_id 필터·CORS (Spring 쪽 부품은 common이 아니라 여기 둔다).
 apply plugin: 'io.spring.dependency-management'
 dependencyManagement { imports { mavenBom 'org.springframework.boot:spring-boot-dependencies:4.1.1' } }
 dependencies {
@@ -8,5 +9,17 @@ dependencies {
     api project(':scenario')
     api project(':ai-client')
     implementation 'org.springframework:spring-context'
-    implementation 'tools.jackson.core:jackson-databind'   // Boot 4 = Jackson 3. 컴파일 미확인
+    implementation 'org.springframework:spring-webmvc'
+    implementation 'org.slf4j:slf4j-api'
+    implementation 'tools.jackson.core:jackson-databind'   // Boot 4 = Jackson 3
+    implementation 'org.springframework.boot:spring-boot-jackson'   // JsonMapperBuilderCustomizer (모르는 키 400)
+    compileOnly 'jakarta.servlet:jakarta.servlet-api'      // 실행 시에는 B2 app의 starter-webmvc가 넣는다
+    implementation 'jakarta.validation:jakarta.validation-api'   // ApiExceptionHandler가 ConstraintViolationException을 참조(API jar만)
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-validation'   // @Valid·@Validated 실제 실행
+}
+tasks.named('test') {
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
 }

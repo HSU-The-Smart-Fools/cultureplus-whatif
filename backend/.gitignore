@@ -7,3 +7,4 @@ out/
 application-local.yml
 .env
 backend1/tools/selfcheck/fixtures/py_*.txt
+.venv/

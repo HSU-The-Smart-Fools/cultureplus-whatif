@@ -1,5 +1,6 @@
 # Backend1 소유 설정
 whatif:
+  data-mode: ${WHATIF_DATA_MODE:MOCK}   # MOCK | REAL. P02·P03 data_mode. B2(P05~P08)도 같은 키를 읽는다
   facility:
     gateway: in-memory   # in-memory | jpa
   ai:
@@ -9,3 +10,5 @@ whatif:
     read-timeout: 5s
     structure-read-timeout: 30s
     client: fixture      # fixture | http
+  cors:
+    allowed-origins: ${WHATIF_CORS_ALLOWED_ORIGINS:}   # 쉼표 구분. 비어 있으면 교차 출처 전부 거절

@@ -14,6 +14,7 @@ subprojects {
     apply plugin: 'java-library'
     java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
     tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+    tasks.withType(JavaCompile).configureEach { options.compilerArgs << '-parameters' }   // Spring MVC 이름 없는 @PathVariable/@RequestParam
     tasks.withType(Test).configureEach { useJUnitPlatform() }
     dependencies {
         testImplementation platform('org.junit:junit-bom:5.11.4')
