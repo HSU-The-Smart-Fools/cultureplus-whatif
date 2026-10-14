@@ -11,6 +11,8 @@
 - 1~4장은 기간 내내 적용된다. 첫 주에 두 사람 모두 읽는다.
 - 5장에서 본인 담당 칸을 찾는다. 담당 칸에 적힌 "끝 기준"이 그 일의 완료 조건이다.
 - 6장은 막혔을 때 먼저 본다. 2시간 넘게 막히면 바로 팀 채팅방에 올린다.
+- 과거 관측 자료(학습·Historical Profile·coverage·Analog)는 2025-01-01~2025-12-31 범위만 쓴다. 2024 이전·2026 자료는 가정하지 않는다. 기획 프로그램의 start_date/end_date(미래 날짜)에는 이 제한이 없다.
+- 실제 수령·검수 여부는 AI/Data 확인 사항이므로 MOCK에서는 coverage를 null + reason_code(MOCK_HAS_NO_REAL_COVERAGE)로 둔다(CONTRACT 7장, examples/03).
 
 **기간을 네 덩어리로 보면**
 
@@ -231,8 +233,8 @@ git push origin feature/b1-facility-api
 | B1 | facility | P01 options, P02 facilities, P03 facility detail 컨트롤러를 만든다 | curl 응답이 examples 01~03과 같다. 없는 시설은 404 |
 | B1 | scenario | 명시적 null(`fee: null`)과 모르는 키를 400으로 막는다 | 필드 생략은 통과, 명시적 null·모르는 키는 400 |
 | B1 | facility·scenario 테스트 | 셀프체크 항목을 JUnit으로 옮긴다 | `./gradlew test` 통과 |
-| B2 | simulation | Plan·Simulation 엔티티와 저장소를 만든다 | 저장 후 psql SELECT로 행이 보인다 |
-| B2 | simulation | P05 validate: Gateway로 시설 확인 → ScenarioValidator 호출 → 결과를 HTTP로 바꾼다 | 정상은 examples 07, 업무 오류는 24와 같다. 형식 오류는 400 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) Plan·Simulation 엔티티와 저장소를 만든다 | 저장 후 psql SELECT로 행이 보인다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) P05 validate: Gateway로 시설 확인 → ScenarioValidator 호출 → 결과를 HTTP로 바꾼다 | 정상은 examples 07, 업무 오류는 24와 같다. 형식 오류는 400 |
 
 **주간 체크**
 
@@ -253,8 +255,8 @@ git push origin feature/b1-facility-api
 | B1 | ai-client | AiResultValidator에 나머지 규칙을 옮긴다: 주차·운영일(휴무일 제외)·합계·변화율·구간·REAL 규칙 | check_contract.py 규칙과 1:1 대응표가 빈칸 없이 채워진다 |
 | B1 | ai-client 테스트 | fixture 11·17·25·26 통과 테스트와 부정 사례 21개 거절 테스트를 JUnit으로 쓴다 | `./gradlew :ai-client:test` 통과 |
 | B1 | scenario + CONTRACT.md | 검증기 남은 규칙을 마무리하고, 새 업무 코드 5개(INVALID_DATE_RANGE 등)를 CONTRACT 1장에 넣는 PR을 올린다 | 계약과 검증기의 코드 목록이 같다 |
-| B2 | simulation | P06 접수와 Idempotency(CanonicalHasher 사용) | 같은 키·같은 body는 같은 simulation, 같은 키·다른 body는 409(examples 22). 정상은 examples 08 |
-| B2 | simulation | DB worker(tick·lease): FixtureInternalAiClient로 Job을 넣고 결과를 받는다. AiResultValidator 통과 후 저장 → COMPLETED | P07이 RUNNING → COMPLETED(examples 09·10), P08이 examples 11과 같다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) P06 접수와 Idempotency(CanonicalHasher 사용) | 같은 키·같은 body는 같은 simulation, 같은 키·다른 body는 409(examples 22). 정상은 examples 08 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) DB worker(tick·lease): FixtureInternalAiClient로 Job을 넣고 결과를 받는다. AiResultValidator 통과 후 저장 → COMPLETED | P07이 RUNNING → COMPLETED(examples 09·10), P08이 examples 11과 같다 |
 
 **주간 체크**
 
@@ -273,9 +275,9 @@ git push origin feature/b1-facility-api
 | B1 + AI팀 | 회의 | AI base URL, X-Internal-Api-Key 전달 방식, I03의 simulation_id 멱등 동작을 맞춘다 | 합의 내용이 팀 노션에 있다(키 값은 적지 않는다) |
 | B1 | ai-client | HttpInternalAiClient를 만든다. URL·키는 환경변수, connect 2s / read 5s(I01만 30s), 응답 스키마가 틀리면 AI_RESPONSE_INVALID | 실제 FastAPI의 H01·I02·I03·I04·I05가 examples 13·15·16·17·18과 같은 모양으로 온다 |
 | B1 | facility | JPA Gateway를 만들고 `whatif.facility.gateway: jpa`로 전환한다 | 전환 전후 P01~P03 응답이 같다 |
-| B2 | simulation | AI 실패 처리: 타임아웃(examples 21), 재시도 backoff 2·4·8s, deadline 180s 초과 → FAILED(examples 23) | AI를 꺼 두고 접수하면 재시도 후 FAILED가 된다 |
-| B2 | simulation | Job 복구: 실행 중에 Spring을 재기동해도 lease가 끝난 Job을 다시 잡는다 | 재기동 후 같은 simulation이 COMPLETED가 된다 |
-| B2 | simulation | (선택) P04: DRAFT Plan 저장과 I01 구조화 후보 | examples 04·05와 같다. 필수 E2E에는 넣지 않는다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) AI 실패 처리: 타임아웃(examples 21), 재시도 backoff 2·4·8s, deadline 180s 초과 → FAILED(examples 23) | AI를 꺼 두고 접수하면 재시도 후 FAILED가 된다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) Job 복구: 실행 중에 Spring을 재기동해도 lease가 끝난 Job을 다시 잡는다 | 재기동 후 같은 simulation이 COMPLETED가 된다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) (선택) P04: DRAFT Plan 저장과 I01 구조화 후보 | examples 04·05와 같다. 필수 E2E에는 넣지 않는다 |
 
 **주간 체크**
 
@@ -311,9 +313,9 @@ git push origin feature/b1-facility-api
 
 | 담당 | 어디서 | 구체적으로 할 일 | 이렇게 되면 끝난 것이다 |
 | --- | --- | --- | --- |
-| B2 | deploy/ | Spring Dockerfile과 배포용 Compose(Spring·FastAPI·PostgreSQL, 내부망)를 만든다 | 로컬에서 `docker compose up`으로 세 서비스가 뜨고 E2E가 돈다 |
-| B2 | Lightsail 콘솔 | 서울 리전 인스턴스를 만든다. 방화벽은 Spring HTTPS만 열고 5432·AI 포트는 닫는다 | 외부에서 5432·AI 포트 접속이 안 된다 |
-| B2 | SSH 터미널 | 서버에 .env를 두고 Compose로 배포한다. 데모 접근키나 리버스프록시 접근 제한을 건다 | 배포 주소로 H01과 P01이 응답한다 |
+| B2 | deploy/ | (B2 담당 · B1은 실행하지 않음) Spring Dockerfile과 배포용 Compose(Spring·FastAPI·PostgreSQL, 내부망)를 만든다 | 로컬에서 `docker compose up`으로 세 서비스가 뜨고 E2E가 돈다 |
+| B2 | Lightsail 콘솔 | (B2 담당 · B1은 실행하지 않음) 서울 리전 인스턴스를 만든다. 방화벽은 Spring HTTPS만 열고 5432·AI 포트는 닫는다 | 외부에서 5432·AI 포트 접속이 안 된다 |
+| B2 | SSH 터미널 | (B2 담당 · B1은 실행하지 않음) 서버에 .env를 두고 Compose로 배포한다. 데모 접근키나 리버스프록시 접근 제한을 건다 | 배포 주소로 H01과 P01이 응답한다 |
 | B1 | common(CORS) | 허용 origin에 Cloudflare Pages 주소를 추가한다(환경변수) | 배포된 프론트에서 CORS 오류가 없다 |
 | 전원 | 배포 서버 | 배포 환경에서 MOCK E2E를 다시 돌린다 | 로컬과 같은 P08 결과 |
 | B1 + AI/Data팀 | 회의 → 노션 | REAL 전환에 필요한 미확정 항목을 정리한다: NEW_PROGRAM 특징 목록, Before 검증 기준값, point_estimate_type, fallback 모델 목록 | 항목별 담당이 정해져 있다. 확정 전 REAL은 Before를 null로 둔다 |

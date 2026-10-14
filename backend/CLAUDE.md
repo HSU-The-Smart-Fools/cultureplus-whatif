@@ -11,7 +11,10 @@
 4. docs/design-v1.3.pdf (배경 참고용)
 
 ## 지킬 것
-- backend2/ 아래와 B2 브랜치는 읽기만 한다. 만들지도 고치지도 않는다. 필요하면 변경 제안만 적는다.
+- backend/backend2/ 아래는 읽지도 만들지도 고치지도 않는다. plan.md의 B2 항목은 B2 담당이므로 실행하지 않는다. B2 쪽에 필요한 것은 'B2 요청 목록'으로만 적는다.
+- 과거 관측 자료(학습·Historical Profile·coverage·Analog)의 범위는 2025-01-01~2025-12-31뿐이다. 2024 이전·2026 자료를 가정하거나 만들지 않는다.
+  이 제한은 기획 프로그램의 start_date/end_date(미래 날짜)에는 적용하지 않는다.
+  실제 수령·검수 여부는 AI/Data 확인 사항이므로 MOCK에서는 coverage를 null + reason_code로 둔다(CONTRACT 120행, examples/03).
 - B2가 쓰는 인터페이스 5개의 시그니처를 바꾸지 않는다. 바꿔야 하면 먼저 묻는다.
 - 계약과 코드가 다르면 코드를 계약에 맞춘다. 계약이 틀린 것 같으면 수정하지 말고 보고한다.
 - B1 Flyway SQL은 backend1/wiring/src/main/resources/db/migration/b1/에 V1_xxx로 둔다. 적용된 파일은 고치지 않고 새 파일을 추가한다.
