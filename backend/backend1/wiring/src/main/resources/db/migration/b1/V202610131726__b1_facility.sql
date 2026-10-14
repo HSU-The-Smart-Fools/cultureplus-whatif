@@ -1,4 +1,4 @@
--- Backend1 소유. 버전 번호는 V1_xxx만 사용한다(B2는 V2_xxx).
+-- Backend1 소유. 파일 이름 규칙: V{yyyyMMddHHmm}__b1_{설명}.sql (README 4장).
 CREATE TABLE facility_master (
     facility_id            VARCHAR(100) PRIMARY KEY,
     cultureplus_poi_id     VARCHAR(100) UNIQUE,          -- Culture+ 원천 시설 식별값(형식 확인 전 null 허용)

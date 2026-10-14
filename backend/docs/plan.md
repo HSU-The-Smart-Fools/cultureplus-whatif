@@ -11,6 +11,8 @@
 - 1~4장은 기간 내내 적용된다. 첫 주에 두 사람 모두 읽는다.
 - 5장에서 본인 담당 칸을 찾는다. 담당 칸에 적힌 "끝 기준"이 그 일의 완료 조건이다.
 - 6장은 막혔을 때 먼저 본다. 2시간 넘게 막히면 바로 팀 채팅방에 올린다.
+- 과거 관측 자료(학습·Historical Profile·coverage·Analog)는 2025-01-01~2025-12-31 범위만 쓴다. 2024 이전·2026 자료는 가정하지 않는다. 기획 프로그램의 start_date/end_date(미래 날짜)에는 이 제한이 없다.
+- 실제 수령·검수 여부는 AI/Data 확인 사항이므로 MOCK에서는 coverage를 null + reason_code(MOCK_HAS_NO_REAL_COVERAGE)로 둔다(CONTRACT 7장, examples/03).
 
 **기간을 네 덩어리로 보면**
 
@@ -40,8 +42,8 @@
 
 | 담당 | 모듈 | 끝까지 만지는 파일 |
 | --- | --- | --- |
-| B1 | common, facility, scenario, ai-client, wiring | backend/backend1/ 아래 전부(B1Beans.java, facility.yml, Flyway V1 SQL은 wiring 모듈 안) |
-| B2 | simulation, app | backend/backend2/ 아래 전부(simulation/, app/, simulation.yml, Flyway V2 SQL, deploy/) |
+| B1 | common, facility, scenario, ai-client, wiring | backend/backend1/ 아래 전부(B1Beans.java, facility.yml, Flyway SQL(b1/)은 wiring 모듈 안) |
+| B2 | simulation, app | backend/backend2/ 아래 전부(simulation/, app/, simulation.yml, Flyway SQL(b2/), deploy/) |
 | 공유 | — | backend/settings.gradle, build.gradle, compose.local.yml, docs/. PR로만 바꾸고 둘 다 리뷰 |
 
 B2는 B1 모듈을 인터페이스 5개로만 쓴다: FacilityCatalogGateway, ScenarioValidator, CanonicalHasher, InternalAiClient, AiResultValidator. 의존은 simulation → B1 인터페이스 한 방향뿐이다.
@@ -149,12 +151,12 @@ backend/
     scenario/    ScenarioInput, 정규화·검증기
     ai-client/   I01~I05·H01 클라이언트, AI 결과 검증기
     wiring/      B1Beans.java(인터페이스 5개 Bean 조립), facility.yml,
-                 resources/db/migration/b1/V1_xxx__*.sql
+                 resources/db/migration/b1/V{yyyyMMddHHmm}__b1_*.sql
     tools/selfcheck/   Gradle 없이 도는 점검
   backend2/                       B2만 수정 (B2가 만든다)
     simulation/  P04~P08, Idempotency, worker, 상태 전이
     app/         실행 진입점, application.yml, simulation.yml,
-                 resources/db/migration/b2/V2_xxx__*.sql
+                 resources/db/migration/b2/V{yyyyMMddHHmm}__b2_*.sql
     deploy/      Dockerfile, 배포용 Compose
 ```
 
@@ -175,7 +177,7 @@ git push origin feature/b1-facility-api
 - B1은 backend1/만, B2는 backend2/만 고친다. 상대 폴더를 고쳐야 하면 그 사람에게 말한다. 공유 파일은 PR로만 바꾼다.
 - B2는 B1 구현 클래스(`*.stub.*`, `*Impl`)를 import하지 않는다. 인터페이스 타입으로만 주입받는다.
 - B2의 app은 `project(':wiring')` 하나만 의존한다. B1이 구현을 바꿀 때는 backend1/wiring/B1Beans.java 하나만 고친다. B2 코드는 바뀌지 않는다.
-- Flyway 버전은 B1 = V1_xxx, B2 = V2_xxx로 나눠 쓴다. 이미 적용된 SQL 파일은 고치지 않고 새 버전 파일을 추가한다.
+- Flyway 파일 이름은 `V{yyyyMMddHHmm}__{b1|b2}_{설명}.sql`이다. 새 파일 버전은 main의 모든 마이그레이션보다 커야 하고, 머지 직전 더 작으면 현재 시각으로 rename한다(README 4장). 이미 적용된 SQL 파일은 고치지 않고 새 버전 파일을 추가한다.
 - 계약(필드·Enum·오류 코드)이 바뀌면 openapi를 먼저 고치고, Word·examples·코드를 같은 PR에서 맞춘다.
 - 비밀번호·내부 API 키는 환경변수로만 넣는다. 코드·yml·커밋 메시지에 값을 적지 않는다.
 - 매일 작업 시작 전에 git pull 한다. 안 하면 충돌이 쌓인다.
@@ -208,7 +210,7 @@ git push origin feature/b1-facility-api
 | 전원 | 터미널 | 3-5~3-7을 따라 .env, DB, 빌드, 셀프체크, bootRun을 한다 | `ALL PASS`, `Started WhatIfApplication`, `\dt`에 테이블 3개 |
 | B1 | IntelliJ | 첫 빌드에서 깨진 곳을 고쳐 PR로 올린다(3-7의 세 곳부터) | 두 사람 모두 `BUILD SUCCESSFUL` |
 | 전원 | 계약 패키지 | CONTRACT.md 1·3·6·6A장과 openapi를 읽고 자기 담당 API·필드 목록을 적는다 | 담당 API 목록 1장 |
-| B2 | IntelliJ → backend2/app/.../db/migration/b2 | plan·simulation·simulation_result 테이블을 V2_001 SQL로 쓴다 | bootRun 시 적용되고 `\dt`에 보인다 |
+| B2 | IntelliJ → backend2/app/.../db/migration/b2 | plan·simulation·simulation_result 테이블을 b2/에 타임스탬프 버전 SQL로 쓴다 | bootRun 시 적용되고 `\dt`에 보인다 |
 
 **주간 체크 (통과 못 하면 다음 주로 넘어가지 않는다)**
 
@@ -231,8 +233,8 @@ git push origin feature/b1-facility-api
 | B1 | facility | P01 options, P02 facilities, P03 facility detail 컨트롤러를 만든다 | curl 응답이 examples 01~03과 같다. 없는 시설은 404 |
 | B1 | scenario | 명시적 null(`fee: null`)과 모르는 키를 400으로 막는다 | 필드 생략은 통과, 명시적 null·모르는 키는 400 |
 | B1 | facility·scenario 테스트 | 셀프체크 항목을 JUnit으로 옮긴다 | `./gradlew test` 통과 |
-| B2 | simulation | Plan·Simulation 엔티티와 저장소를 만든다 | 저장 후 psql SELECT로 행이 보인다 |
-| B2 | simulation | P05 validate: Gateway로 시설 확인 → ScenarioValidator 호출 → 결과를 HTTP로 바꾼다 | 정상은 examples 07, 업무 오류는 24와 같다. 형식 오류는 400 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) Plan·Simulation 엔티티와 저장소를 만든다 | 저장 후 psql SELECT로 행이 보인다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) P05 validate: Gateway로 시설 확인 → ScenarioValidator 호출 → 결과를 HTTP로 바꾼다 | 정상은 examples 07, 업무 오류는 24와 같다. 형식 오류는 400 |
 
 **주간 체크**
 
@@ -253,8 +255,8 @@ git push origin feature/b1-facility-api
 | B1 | ai-client | AiResultValidator에 나머지 규칙을 옮긴다: 주차·운영일(휴무일 제외)·합계·변화율·구간·REAL 규칙 | check_contract.py 규칙과 1:1 대응표가 빈칸 없이 채워진다 |
 | B1 | ai-client 테스트 | fixture 11·17·25·26 통과 테스트와 부정 사례 21개 거절 테스트를 JUnit으로 쓴다 | `./gradlew :ai-client:test` 통과 |
 | B1 | scenario + CONTRACT.md | 검증기 남은 규칙을 마무리하고, 새 업무 코드 5개(INVALID_DATE_RANGE 등)를 CONTRACT 1장에 넣는 PR을 올린다 | 계약과 검증기의 코드 목록이 같다 |
-| B2 | simulation | P06 접수와 Idempotency(CanonicalHasher 사용) | 같은 키·같은 body는 같은 simulation, 같은 키·다른 body는 409(examples 22). 정상은 examples 08 |
-| B2 | simulation | DB worker(tick·lease): FixtureInternalAiClient로 Job을 넣고 결과를 받는다. AiResultValidator 통과 후 저장 → COMPLETED | P07이 RUNNING → COMPLETED(examples 09·10), P08이 examples 11과 같다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) P06 접수와 Idempotency(CanonicalHasher 사용) | 같은 키·같은 body는 같은 simulation, 같은 키·다른 body는 409(examples 22). 정상은 examples 08 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) DB worker(tick·lease): FixtureInternalAiClient로 Job을 넣고 결과를 받는다. AiResultValidator 통과 후 저장 → COMPLETED | P07이 RUNNING → COMPLETED(examples 09·10), P08이 examples 11과 같다 |
 
 **주간 체크**
 
@@ -273,9 +275,9 @@ git push origin feature/b1-facility-api
 | B1 + AI팀 | 회의 | AI base URL, X-Internal-Api-Key 전달 방식, I03의 simulation_id 멱등 동작을 맞춘다 | 합의 내용이 팀 노션에 있다(키 값은 적지 않는다) |
 | B1 | ai-client | HttpInternalAiClient를 만든다. URL·키는 환경변수, connect 2s / read 5s(I01만 30s), 응답 스키마가 틀리면 AI_RESPONSE_INVALID | 실제 FastAPI의 H01·I02·I03·I04·I05가 examples 13·15·16·17·18과 같은 모양으로 온다 |
 | B1 | facility | JPA Gateway를 만들고 `whatif.facility.gateway: jpa`로 전환한다 | 전환 전후 P01~P03 응답이 같다 |
-| B2 | simulation | AI 실패 처리: 타임아웃(examples 21), 재시도 backoff 2·4·8s, deadline 180s 초과 → FAILED(examples 23) | AI를 꺼 두고 접수하면 재시도 후 FAILED가 된다 |
-| B2 | simulation | Job 복구: 실행 중에 Spring을 재기동해도 lease가 끝난 Job을 다시 잡는다 | 재기동 후 같은 simulation이 COMPLETED가 된다 |
-| B2 | simulation | (선택) P04: DRAFT Plan 저장과 I01 구조화 후보 | examples 04·05와 같다. 필수 E2E에는 넣지 않는다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) AI 실패 처리: 타임아웃(examples 21), 재시도 backoff 2·4·8s, deadline 180s 초과 → FAILED(examples 23) | AI를 꺼 두고 접수하면 재시도 후 FAILED가 된다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) Job 복구: 실행 중에 Spring을 재기동해도 lease가 끝난 Job을 다시 잡는다 | 재기동 후 같은 simulation이 COMPLETED가 된다 |
+| B2 | simulation | (B2 담당 · B1은 실행하지 않음) (선택) P04: DRAFT Plan 저장과 I01 구조화 후보 | examples 04·05와 같다. 필수 E2E에는 넣지 않는다 |
 
 **주간 체크**
 
@@ -311,9 +313,9 @@ git push origin feature/b1-facility-api
 
 | 담당 | 어디서 | 구체적으로 할 일 | 이렇게 되면 끝난 것이다 |
 | --- | --- | --- | --- |
-| B2 | deploy/ | Spring Dockerfile과 배포용 Compose(Spring·FastAPI·PostgreSQL, 내부망)를 만든다 | 로컬에서 `docker compose up`으로 세 서비스가 뜨고 E2E가 돈다 |
-| B2 | Lightsail 콘솔 | 서울 리전 인스턴스를 만든다. 방화벽은 Spring HTTPS만 열고 5432·AI 포트는 닫는다 | 외부에서 5432·AI 포트 접속이 안 된다 |
-| B2 | SSH 터미널 | 서버에 .env를 두고 Compose로 배포한다. 데모 접근키나 리버스프록시 접근 제한을 건다 | 배포 주소로 H01과 P01이 응답한다 |
+| B2 | deploy/ | (B2 담당 · B1은 실행하지 않음) Spring Dockerfile과 배포용 Compose(Spring·FastAPI·PostgreSQL, 내부망)를 만든다 | 로컬에서 `docker compose up`으로 세 서비스가 뜨고 E2E가 돈다 |
+| B2 | Lightsail 콘솔 | (B2 담당 · B1은 실행하지 않음) 서울 리전 인스턴스를 만든다. 방화벽은 Spring HTTPS만 열고 5432·AI 포트는 닫는다 | 외부에서 5432·AI 포트 접속이 안 된다 |
+| B2 | SSH 터미널 | (B2 담당 · B1은 실행하지 않음) 서버에 .env를 두고 Compose로 배포한다. 데모 접근키나 리버스프록시 접근 제한을 건다 | 배포 주소로 H01과 P01이 응답한다 |
 | B1 | common(CORS) | 허용 origin에 Cloudflare Pages 주소를 추가한다(환경변수) | 배포된 프론트에서 CORS 오류가 없다 |
 | 전원 | 배포 서버 | 배포 환경에서 MOCK E2E를 다시 돌린다 | 로컬과 같은 P08 결과 |
 | B1 + AI/Data팀 | 회의 → 노션 | REAL 전환에 필요한 미확정 항목을 정리한다: NEW_PROGRAM 특징 목록, Before 검증 기준값, point_estimate_type, fallback 모델 목록 | 항목별 담당이 정해져 있다. 확정 전 REAL은 Before를 null로 둔다 |
@@ -334,7 +336,7 @@ git push origin feature/b1-facility-api
 | 빌드 중 의존성을 못 찾는다 | 인터넷 연결, Spring Boot 버전 표기(build.gradle), 오타난 의존성 좌표 |
 | `tools.jackson`을 못 찾는다 | Boot 4는 Jackson 3를 쓴다. app 모듈의 starter-web 의존성과 import 경로 |
 | 앱이 DB 연결 오류로 죽는다 | `docker ps`에 postgres가 있는지, DB_PASSWORD 환경변수가 .env와 같은지 |
-| Flyway가 적용되지 않는다 | backend2/app/build.gradle에 spring-boot-starter-flyway가 있는지, flyway.locations에 b1·b2가 둘 다 있는지, 파일 이름이 `V1_001__이름.sql`(밑줄 두 개)인지 |
+| Flyway가 적용되지 않는다 | backend2/app/build.gradle에 spring-boot-starter-flyway가 있는지, flyway.locations에 b1·b2가 둘 다 있는지, 파일 이름이 `V{yyyyMMddHHmm}__b1_이름.sql`(밑줄 두 개)인지 |
 | "checksum mismatch" 오류 | 이미 적용된 SQL을 고쳤다. 되돌리고 새 버전 파일로 추가한다. 로컬에서만이면 볼륨을 지우고 다시 띄운다 |
 | 키가 맞는데 400 오류 | snake_case인지, 계약에 없는 키를 보냈는지(fail-on-unknown-properties) |
 | B2가 B1 Bean을 주입받지 못한다 | app이 `project(':wiring')`을 의존하고 com.whatif를 스캔하는지, B1Beans.java에 그 인터페이스 Bean이 있는지, 구현 클래스가 아니라 인터페이스 타입으로 받는지 |

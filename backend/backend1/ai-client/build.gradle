@@ -2,4 +2,8 @@
 dependencies {
     api project(':common')
     api project(':scenario')
+    testImplementation 'tools.jackson.core:jackson-databind'   // 테스트에서 examples JSON 읽기용(main은 그대로)
+}
+tasks.named('test') {
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
 }

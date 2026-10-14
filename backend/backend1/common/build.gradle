@@ -1,3 +1,11 @@
 // 순수 Java 모듈: Spring·DB 의존성 금지 (상태 없는 입력→출력 부품)
+// 예외: 오류 응답 JSON 키를 고정하려고 jackson-annotations(어노테이션만)는 허용한다.
+// 버전은 Boot BOM을 platform으로 걸어 맞춘다(common을 쓰는 모듈에도 같은 버전이 전파된다).
 dependencies {
+    api platform('org.springframework.boot:spring-boot-dependencies:4.1.1')
+    api 'com.fasterxml.jackson.core:jackson-annotations'
+    testImplementation 'tools.jackson.core:jackson-databind'   // 테스트에서 examples JSON 읽기용(main은 그대로)
+}
+tasks.named('test') {
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
 }
