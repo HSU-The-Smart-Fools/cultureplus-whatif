@@ -17,7 +17,9 @@
   실제 수령·검수 여부는 AI/Data 확인 사항이므로 MOCK에서는 coverage를 null + reason_code로 둔다(CONTRACT 120행, examples/03).
 - B2가 쓰는 인터페이스 5개의 시그니처를 바꾸지 않는다. 바꿔야 하면 먼저 묻는다.
 - 계약과 코드가 다르면 코드를 계약에 맞춘다. 계약이 틀린 것 같으면 수정하지 말고 보고한다.
-- B1 Flyway SQL은 backend1/wiring/src/main/resources/db/migration/b1/에 V1_xxx로 둔다. 적용된 파일은 고치지 않고 새 파일을 추가한다.
+- B1 Flyway SQL은 backend1/wiring/src/main/resources/db/migration/b1/에 `V{yyyyMMddHHmm}__b1_{설명}.sql`로 둔다(README 4장).
+  새 파일 버전은 main의 모든 마이그레이션보다 커야 한다. 머지 직전 main을 받아 더 작으면 현재 시각으로 rename한다.
+  공유 DB에 적용된 파일은 고치지 않고 새 파일을 추가한다.
 - 비밀번호·API 키를 코드, yml, 커밋에 쓰지 않는다. 환경변수만 쓴다.
 - 실행하지 않은 테스트를 통과했다고 쓰지 않는다. ACCEPTANCE는 실제 실행한 것만 바꾼다.
 - 데이터·모델 사실(특징 목록, 검증 기준값 등)을 추측해 넣지 않는다. 미정이면 TODO(AI/Data)로 남긴다.

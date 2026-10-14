@@ -14,7 +14,7 @@ backend/
     facility/    P01~P03, FacilityCatalogGateway
     scenario/    ScenarioInput, 정규화·업무 검증기
     ai-client/   I01~I05·H01 클라이언트, AI 결과 검증기
-    wiring/      B1 인터페이스 5개 Bean 조립, facility.yml, Flyway V1 SQL, MOCK fixture
+    wiring/      B1 인터페이스 5개 Bean 조립, facility.yml, Flyway SQL(b1/), MOCK fixture
     tools/selfcheck/   Gradle 없이 도는 점검
   backend2/                       B2만 수정 (B2가 직접 만든다)
     simulation/  app/  deploy/ ...
@@ -64,7 +64,14 @@ B1은 `backend2/` 안에 아무것도 만들지 않았다. B2가 `backend2/app`,
 - 의존성: `implementation project(':wiring')` 하나로 인터페이스 5개와 Bean이 들어온다. B1 구현 클래스(`*.stub.*`)는 import하지 않는다.
 - 스캔: `@SpringBootApplication(scanBasePackages = "com.whatif")`. B1Beans(`com.whatif.wiring`)가 여기서 등록된다.
 - 설정: application.yml에 `spring.config.import: classpath:facility.yml` (B1 설정은 wiring 모듈 리소스에 있다).
-- Flyway: `spring.flyway.locations: classpath:db/migration/b1,classpath:db/migration/b2`. B1 SQL은 wiring 모듈 리소스의 `db/migration/b1/V1_xxx`, B2 SQL은 `db/migration/b2/V2_xxx`.
+- Flyway: `spring.flyway.locations: classpath:db/migration/b1,classpath:db/migration/b2`. B1 SQL은 wiring 모듈 리소스의 `db/migration/b1/`, B2 SQL은 `db/migration/b2/`.
+  파일 이름 규칙(B1·B2 합의):
+  - 이름은 `V{yyyyMMddHHmm}__{b1|b2}_{설명}.sql` (예: `V202610141344__b1_coverage_2025.sql`).
+  - 버전은 중복될 수 없고, 새 파일 버전은 main에 있는 모든 마이그레이션보다 커야 한다.
+  - 머지 직전 main을 받아 내 파일 버전이 더 작으면 현재 시각으로 rename한다.
+  - 소유는 폴더(b1/, b2/)로 구분하고, app의 flyway.locations는 둘 다 읽는다.
+  - B2 테이블은 B1 테이블에 FK를 걸지 않는다.
+  - 공유 DB에 적용된 파일은 고치지 않는다. 바꿀 것은 새 파일로 추가한다.
 - Boot 4에서 Flyway 자동설정은 `spring-boot-starter-flyway`가 필요하다. PostgreSQL은 `flyway-database-postgresql`도 함께.
 - Jackson: `spring.jackson.property-naming-strategy: SNAKE_CASE`, 모르는 키 거절(`fail-on-unknown-properties: true`). 계약이 snake_case다.
 - DB 접속: `DB_URL`, `DB_USER`, `DB_PASSWORD` 환경변수. compose.local.yml 기본값은 `jdbc:postgresql://localhost:5432/whatif`, 사용자 `whatif`.

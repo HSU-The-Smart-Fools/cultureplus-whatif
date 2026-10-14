@@ -9,7 +9,7 @@ import java.time.LocalDate;
 /**
  * openapi Coverage. 네 필드 모두 null 가능하고 키는 항상 나온다.
  * 과거 관측 자료 범위는 2025-01-01~2025-12-31뿐이다(CONTRACT 7장). 범위 밖 날짜는 만들 수 없다.
- * DB에도 같은 제약이 있다(V1_002__coverage_2025.sql). 범위가 바뀌면 둘을 함께 바꾼다.
+ * DB에도 같은 제약이 있다(V202610141344__b1_coverage_2025.sql). 범위가 바뀌면 둘을 함께 바꾼다.
  * MOCK은 실제 coverage가 없으므로 {@link #mockNone()}(examples/03).
  */
 @JsonInclude(JsonInclude.Include.ALWAYS)

@@ -42,8 +42,8 @@
 
 | 담당 | 모듈 | 끝까지 만지는 파일 |
 | --- | --- | --- |
-| B1 | common, facility, scenario, ai-client, wiring | backend/backend1/ 아래 전부(B1Beans.java, facility.yml, Flyway V1 SQL은 wiring 모듈 안) |
-| B2 | simulation, app | backend/backend2/ 아래 전부(simulation/, app/, simulation.yml, Flyway V2 SQL, deploy/) |
+| B1 | common, facility, scenario, ai-client, wiring | backend/backend1/ 아래 전부(B1Beans.java, facility.yml, Flyway SQL(b1/)은 wiring 모듈 안) |
+| B2 | simulation, app | backend/backend2/ 아래 전부(simulation/, app/, simulation.yml, Flyway SQL(b2/), deploy/) |
 | 공유 | — | backend/settings.gradle, build.gradle, compose.local.yml, docs/. PR로만 바꾸고 둘 다 리뷰 |
 
 B2는 B1 모듈을 인터페이스 5개로만 쓴다: FacilityCatalogGateway, ScenarioValidator, CanonicalHasher, InternalAiClient, AiResultValidator. 의존은 simulation → B1 인터페이스 한 방향뿐이다.
@@ -151,12 +151,12 @@ backend/
     scenario/    ScenarioInput, 정규화·검증기
     ai-client/   I01~I05·H01 클라이언트, AI 결과 검증기
     wiring/      B1Beans.java(인터페이스 5개 Bean 조립), facility.yml,
-                 resources/db/migration/b1/V1_xxx__*.sql
+                 resources/db/migration/b1/V{yyyyMMddHHmm}__b1_*.sql
     tools/selfcheck/   Gradle 없이 도는 점검
   backend2/                       B2만 수정 (B2가 만든다)
     simulation/  P04~P08, Idempotency, worker, 상태 전이
     app/         실행 진입점, application.yml, simulation.yml,
-                 resources/db/migration/b2/V2_xxx__*.sql
+                 resources/db/migration/b2/V{yyyyMMddHHmm}__b2_*.sql
     deploy/      Dockerfile, 배포용 Compose
 ```
 
@@ -177,7 +177,7 @@ git push origin feature/b1-facility-api
 - B1은 backend1/만, B2는 backend2/만 고친다. 상대 폴더를 고쳐야 하면 그 사람에게 말한다. 공유 파일은 PR로만 바꾼다.
 - B2는 B1 구현 클래스(`*.stub.*`, `*Impl`)를 import하지 않는다. 인터페이스 타입으로만 주입받는다.
 - B2의 app은 `project(':wiring')` 하나만 의존한다. B1이 구현을 바꿀 때는 backend1/wiring/B1Beans.java 하나만 고친다. B2 코드는 바뀌지 않는다.
-- Flyway 버전은 B1 = V1_xxx, B2 = V2_xxx로 나눠 쓴다. 이미 적용된 SQL 파일은 고치지 않고 새 버전 파일을 추가한다.
+- Flyway 파일 이름은 `V{yyyyMMddHHmm}__{b1|b2}_{설명}.sql`이다. 새 파일 버전은 main의 모든 마이그레이션보다 커야 하고, 머지 직전 더 작으면 현재 시각으로 rename한다(README 4장). 이미 적용된 SQL 파일은 고치지 않고 새 버전 파일을 추가한다.
 - 계약(필드·Enum·오류 코드)이 바뀌면 openapi를 먼저 고치고, Word·examples·코드를 같은 PR에서 맞춘다.
 - 비밀번호·내부 API 키는 환경변수로만 넣는다. 코드·yml·커밋 메시지에 값을 적지 않는다.
 - 매일 작업 시작 전에 git pull 한다. 안 하면 충돌이 쌓인다.
@@ -210,7 +210,7 @@ git push origin feature/b1-facility-api
 | 전원 | 터미널 | 3-5~3-7을 따라 .env, DB, 빌드, 셀프체크, bootRun을 한다 | `ALL PASS`, `Started WhatIfApplication`, `\dt`에 테이블 3개 |
 | B1 | IntelliJ | 첫 빌드에서 깨진 곳을 고쳐 PR로 올린다(3-7의 세 곳부터) | 두 사람 모두 `BUILD SUCCESSFUL` |
 | 전원 | 계약 패키지 | CONTRACT.md 1·3·6·6A장과 openapi를 읽고 자기 담당 API·필드 목록을 적는다 | 담당 API 목록 1장 |
-| B2 | IntelliJ → backend2/app/.../db/migration/b2 | plan·simulation·simulation_result 테이블을 V2_001 SQL로 쓴다 | bootRun 시 적용되고 `\dt`에 보인다 |
+| B2 | IntelliJ → backend2/app/.../db/migration/b2 | plan·simulation·simulation_result 테이블을 b2/에 타임스탬프 버전 SQL로 쓴다 | bootRun 시 적용되고 `\dt`에 보인다 |
 
 **주간 체크 (통과 못 하면 다음 주로 넘어가지 않는다)**
 
@@ -336,7 +336,7 @@ git push origin feature/b1-facility-api
 | 빌드 중 의존성을 못 찾는다 | 인터넷 연결, Spring Boot 버전 표기(build.gradle), 오타난 의존성 좌표 |
 | `tools.jackson`을 못 찾는다 | Boot 4는 Jackson 3를 쓴다. app 모듈의 starter-web 의존성과 import 경로 |
 | 앱이 DB 연결 오류로 죽는다 | `docker ps`에 postgres가 있는지, DB_PASSWORD 환경변수가 .env와 같은지 |
-| Flyway가 적용되지 않는다 | backend2/app/build.gradle에 spring-boot-starter-flyway가 있는지, flyway.locations에 b1·b2가 둘 다 있는지, 파일 이름이 `V1_001__이름.sql`(밑줄 두 개)인지 |
+| Flyway가 적용되지 않는다 | backend2/app/build.gradle에 spring-boot-starter-flyway가 있는지, flyway.locations에 b1·b2가 둘 다 있는지, 파일 이름이 `V{yyyyMMddHHmm}__b1_이름.sql`(밑줄 두 개)인지 |
 | "checksum mismatch" 오류 | 이미 적용된 SQL을 고쳤다. 되돌리고 새 버전 파일로 추가한다. 로컬에서만이면 볼륨을 지우고 다시 띄운다 |
 | 키가 맞는데 400 오류 | snake_case인지, 계약에 없는 키를 보냈는지(fail-on-unknown-properties) |
 | B2가 B1 Bean을 주입받지 못한다 | app이 `project(':wiring')`을 의존하고 com.whatif를 스캔하는지, B1Beans.java에 그 인터페이스 Bean이 있는지, 구현 클래스가 아니라 인터페이스 타입으로 받는지 |
