@@ -1,5 +1,6 @@
 # Backend1 소유 설정
 whatif:
+  data-mode: ${WHATIF_DATA_MODE:MOCK}   # MOCK | REAL. P02·P03 data_mode. B2(P05~P08)도 같은 키를 읽는다
   facility:
     gateway: in-memory   # in-memory | jpa
   ai:

@@ -7,6 +7,8 @@ import com.whatif.aiclient.stub.FixtureInternalAiClient;
 import com.whatif.common.hash.CanonicalHasher;
 import com.whatif.common.hash.Sha256CanonicalHasher;
 import com.whatif.facility.api.FacilityCatalogGateway;
+import com.whatif.facility.catalog.FacilityCatalog;
+import com.whatif.facility.stub.InMemoryFacilityCatalog;
 import com.whatif.facility.stub.InMemoryFacilityCatalogGateway;
 import com.whatif.scenario.api.ScenarioValidator;
 import com.whatif.scenario.stub.BasicScenarioValidator;
@@ -27,7 +29,10 @@ import java.util.Map;
 @Configuration(proxyBeanMethods = false)
 public class B1Beans {
 
-    @Bean FacilityCatalogGateway facilityCatalogGateway() { return new InMemoryFacilityCatalogGateway(); }
+    /** B1 내부(P02·P03용). B2는 쓰지 않는다. */
+    @Bean FacilityCatalog facilityCatalog() { return new InMemoryFacilityCatalog(); }
+
+    @Bean FacilityCatalogGateway facilityCatalogGateway(FacilityCatalog catalog) { return new InMemoryFacilityCatalogGateway(catalog); }
 
     @Bean ScenarioValidator scenarioValidator() { return new BasicScenarioValidator(); }
 
