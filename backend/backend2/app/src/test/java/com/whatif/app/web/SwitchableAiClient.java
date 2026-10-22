@@ -25,6 +25,15 @@ final class SwitchableAiClient implements InternalAiClient {
         this.fixture = fixture;
     }
 
+    /** 바꿔 낀 응답 안에서 실제 Fixture의 I02 결과가 필요할 때. */
+    ValidateResponse fixtureValidate(ValidateRequest request) {
+        return fixture.validate(request, "REQ_FIXTURE");
+    }
+
+    int validateCalls() {
+        return validateRequests.size();
+    }
+
     void reset() {
         override = null;
         validateRequests.clear();

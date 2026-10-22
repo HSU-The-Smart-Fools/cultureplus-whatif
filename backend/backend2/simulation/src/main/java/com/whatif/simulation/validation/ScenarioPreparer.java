@@ -52,11 +52,25 @@ public final class ScenarioPreparer {
         this.plans = Objects.requireNonNull(plans, "plans");
     }
 
+    /** P05: 정규화·형식 검증 + 시설·Plan·속성 확인을 한 번에. */
     public PreparedScenario prepare(ScenarioInput input) {
+        return resolve(input, normalize(input));
+    }
+
+    /**
+     * 1단계: B1 정규화·형식 검증만(DB·시설 조회 없음). 형식 오류는 400.
+     * P06은 이 결과로 Idempotency 해시를 계산하고 기존 key를 먼저 확인한 뒤 {@link #resolve}로 넘어간다.
+     */
+    public ValidationOutcome normalize(ScenarioInput input) {
         ValidationOutcome outcome = scenarioValidator.validate(input);
         if (outcome.hasFormatErrors()) {
             throw formatError(outcome.formatErrors());
         }
+        return outcome;
+    }
+
+    /** 2단계: 시설(404)·Plan(404·409)·confirmed_attributes(422) 확인. outcome은 {@link #normalize}의 결과. */
+    public PreparedScenario resolve(ScenarioInput input, ValidationOutcome outcome) {
         NormalizedScenario scenario = outcome.normalized();
 
         FacilitySnapshot facility = facilities.findById(scenario.facilityId())

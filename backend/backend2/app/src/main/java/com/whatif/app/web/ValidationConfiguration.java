@@ -2,9 +2,15 @@ package com.whatif.app.web;
 
 import com.whatif.aiclient.api.InternalAiClient;
 import com.whatif.common.DataMode;
+import com.whatif.common.hash.CanonicalHasher;
 import com.whatif.facility.api.FacilityCatalogGateway;
 import com.whatif.scenario.api.ScenarioValidator;
+import com.whatif.simulation.admission.AdmissionSettings;
+import com.whatif.simulation.admission.SimulationAdmissionService;
 import com.whatif.simulation.persistence.PlanRepository;
+import com.whatif.simulation.persistence.SimulationRepository;
+import com.whatif.simulation.persistence.SimulationResultRepository;
+import com.whatif.simulation.result.SimulationResultQueryService;
 import com.whatif.simulation.validation.AiPrecheck;
 import com.whatif.simulation.validation.ForecastOriginPolicy;
 import com.whatif.simulation.validation.ScenarioPreparer;
@@ -12,8 +18,11 @@ import com.whatif.simulation.validation.ScenarioValidationService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 
 /**
@@ -46,5 +55,24 @@ public class ValidationConfiguration {
     ScenarioValidationService scenarioValidationService(ScenarioPreparer preparer, AiPrecheck precheck,
                                                         ForecastOriginPolicy policy) {
         return new ScenarioValidationService(preparer, precheck, policy);
+    }
+
+    /** P08. 읽기 전용 결과 조회. */
+    @Bean
+    SimulationResultQueryService simulationResultQueryService(SimulationRepository simulations,
+                                                              SimulationResultRepository results) {
+        return new SimulationResultQueryService(simulations, results);
+    }
+
+    /** P06. 접수 트랜잭션은 Repository와 같은 DataSource의 트랜잭션 매니저로 만든다. */
+    @Bean
+    SimulationAdmissionService simulationAdmissionService(ScenarioPreparer preparer, AiPrecheck precheck,
+                                                          ForecastOriginPolicy policy, CanonicalHasher hasher,
+                                                          PlanRepository plans, SimulationRepository simulations,
+                                                          PlatformTransactionManager transactionManager,
+                                                          @Value("${whatif.simulation.deadline:180s}") Duration deadline,
+                                                          @Value("${whatif.simulation.poll-after-ms:2000}") int pollAfterMs) {
+        return new SimulationAdmissionService(preparer, precheck, policy, hasher, plans, simulations,
+                new TransactionTemplate(transactionManager), new AdmissionSettings(deadline, pollAfterMs), Clock.systemUTC());
     }
 }

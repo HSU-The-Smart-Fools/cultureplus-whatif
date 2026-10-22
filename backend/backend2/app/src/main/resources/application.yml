@@ -20,6 +20,9 @@ spring:
 # data_mode는 B1과 같은 whatif.data-mode(facility.yml, WHATIF_DATA_MODE)를 쓴다.
 # forecast_origin은 서울 날짜. MOCK 통합시험에서만 고정 기준일을 줄 수 있다(CONTRACT 41행, 예: 2026-10-14). REAL에서 설정하면 기동 실패.
 whatif.demo-forecast-origin: ${WHATIF_DEMO_FORECAST_ORIGIN:}
+# P06 접수: 서버 deadline(CONTRACT 55행 로컬 180초), 202 응답 poll_after_ms(examples/08)
+whatif.simulation.deadline: 180s
+whatif.simulation.poll-after-ms: 2000
 
 # Backend2 DB worker (CONTRACT 45행 로컬 시험 초기값). 기본 꺼짐: 켜면 claim한 작업에 I03/I04를 호출한다.
 whatif:
