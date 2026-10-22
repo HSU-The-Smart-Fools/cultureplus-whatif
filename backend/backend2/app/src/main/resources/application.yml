@@ -16,3 +16,16 @@ spring:
   flyway:
     # B1 SQL은 wiring 모듈 리소스(b1/), B2 SQL은 이 모듈 리소스(b2/). 버전 순으로 함께 적용한다.
     locations: classpath:db/migration/b1,classpath:db/migration/b2
+
+# Backend2 DB worker (CONTRACT 45행 로컬 시험 초기값). 기본 꺼짐: 켜면 claim한 작업에 I03/I04를 호출한다.
+whatif:
+  worker:
+    enabled: ${WHATIF_WORKER_ENABLED:false}
+    tick: 2s
+    max-concurrent-jobs: ${WHATIF_WORKER_MAX_CONCURRENT_JOBS:4}
+    lease: 30s
+    poll-interval: 2s
+    retry-initial: 2s
+    retry-max: 10s
+    # AI의 I03 멱등 보장(같은 simulation_id·payload → 같은 ai_job_id)이 구현·시험된 뒤에만 true (CONTRACT 44행)
+    i03-resend-allowed: false
