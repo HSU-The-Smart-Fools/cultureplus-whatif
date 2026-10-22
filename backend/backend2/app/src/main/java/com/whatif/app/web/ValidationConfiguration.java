@@ -11,6 +11,8 @@ import com.whatif.simulation.persistence.PlanRepository;
 import com.whatif.simulation.persistence.SimulationRepository;
 import com.whatif.simulation.persistence.SimulationResultRepository;
 import com.whatif.simulation.result.SimulationResultQueryService;
+import com.whatif.simulation.status.PollAfterPolicy;
+import com.whatif.simulation.status.SimulationStatusQueryService;
 import com.whatif.simulation.validation.AiPrecheck;
 import com.whatif.simulation.validation.ForecastOriginPolicy;
 import com.whatif.simulation.validation.ScenarioPreparer;
@@ -55,6 +57,13 @@ public class ValidationConfiguration {
     ScenarioValidationService scenarioValidationService(ScenarioPreparer preparer, AiPrecheck precheck,
                                                         ForecastOriginPolicy policy) {
         return new ScenarioValidationService(preparer, precheck, policy);
+    }
+
+    /** P07. 읽기 전용 상태 조회. 진행 중 poll_after_ms는 P06과 같은 설정값. */
+    @Bean
+    SimulationStatusQueryService simulationStatusQueryService(SimulationRepository simulations,
+                                                              @Value("${whatif.simulation.poll-after-ms:2000}") int pollAfterMs) {
+        return new SimulationStatusQueryService(simulations, new PollAfterPolicy(pollAfterMs));
     }
 
     /** P08. 읽기 전용 결과 조회. */

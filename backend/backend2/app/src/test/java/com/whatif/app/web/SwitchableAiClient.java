@@ -36,6 +36,7 @@ final class SwitchableAiClient implements InternalAiClient {
 
     void reset() {
         override = null;
+        beforeJobResult = () -> { };
         validateRequests.clear();
         validateRequestIds.clear();
         otherCalls.clear();
@@ -67,9 +68,13 @@ final class SwitchableAiClient implements InternalAiClient {
         return fixture.getJobStatus(aiJobId, requestId);
     }
 
+    /** I05 호출 시작 시 실행(시험이 worker를 결과 저장 직전에 멈춰 중간 상태를 관찰할 때). */
+    volatile Runnable beforeJobResult = () -> { };
+
     @Override
     public AiDtos.JobResult getJobResult(String aiJobId, String requestId) {
         otherCalls.add("I05");
+        beforeJobResult.run();
         return fixture.getJobResult(aiJobId, requestId);
     }
 
