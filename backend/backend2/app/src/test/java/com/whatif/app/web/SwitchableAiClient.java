@@ -1,0 +1,71 @@
+package com.whatif.app.web;
+
+import com.whatif.aiclient.api.InternalAiClient;
+import com.whatif.aiclient.dto.AiDtos;
+import com.whatif.aiclient.dto.AiDtos.ValidateRequest;
+import com.whatif.aiclient.dto.AiDtos.ValidateResponse;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
+
+/**
+ * 테스트 전용: 기본은 B1 실제 FixtureInternalAiClient에 그대로 위임하고, 시험이 I02 응답·장애를 바꿔 끼울 수 있다.
+ * I02 호출 인자(요청·request_id)를 기록한다.
+ */
+final class SwitchableAiClient implements InternalAiClient {
+
+    private final InternalAiClient fixture;
+    volatile Function<ValidateRequest, ValidateResponse> override;
+    final List<ValidateRequest> validateRequests = new CopyOnWriteArrayList<>();
+    final List<String> validateRequestIds = new CopyOnWriteArrayList<>();
+    final List<String> otherCalls = new CopyOnWriteArrayList<>();
+
+    SwitchableAiClient(InternalAiClient fixture) {
+        this.fixture = fixture;
+    }
+
+    void reset() {
+        override = null;
+        validateRequests.clear();
+        validateRequestIds.clear();
+        otherCalls.clear();
+    }
+
+    @Override
+    public ValidateResponse validate(ValidateRequest request, String requestId) {
+        validateRequests.add(request);
+        validateRequestIds.add(requestId);
+        Function<ValidateRequest, ValidateResponse> o = override;
+        return o != null ? o.apply(request) : fixture.validate(request, requestId);
+    }
+
+    @Override
+    public AiDtos.AttributeCandidates structure(AiDtos.StructureRequest request, String requestId) {
+        otherCalls.add("I01");
+        return fixture.structure(request, requestId);
+    }
+
+    @Override
+    public AiDtos.JobAccepted createJob(AiDtos.JobRequest request, String requestId) {
+        otherCalls.add("I03");
+        return fixture.createJob(request, requestId);
+    }
+
+    @Override
+    public AiDtos.JobStatus getJobStatus(String aiJobId, String requestId) {
+        otherCalls.add("I04");
+        return fixture.getJobStatus(aiJobId, requestId);
+    }
+
+    @Override
+    public AiDtos.JobResult getJobResult(String aiJobId, String requestId) {
+        otherCalls.add("I05");
+        return fixture.getJobResult(aiJobId, requestId);
+    }
+
+    @Override
+    public AiDtos.Health health() {
+        return fixture.health();
+    }
+}

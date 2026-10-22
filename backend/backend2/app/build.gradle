@@ -12,6 +12,32 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     runtimeOnly 'org.postgresql:postgresql'
+
+    // appIntegrationTest(@Tag("app-it")) 전용: 실제 앱(B1 wiring 포함)을 임의 포트로 띄워 HTTP로 시험한다.
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+// 기본 test(=build)는 DB가 필요한 앱 통합 테스트를 돌리지 않는다.
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'app-it' }
+}
+
+// 실제 Spring Boot HTTP 통합 테스트. 일회용 PostgreSQL에서만 실행한다(simulation/run-jdbc-it.ps1이 함께 실행).
+// 응답 본문은 build/contract-responses/에 남겨 OpenAPI 스키마 검사에 쓴다.
+tasks.register('appIntegrationTest', Test) {
+    group = 'verification'
+    description = '일회용 PostgreSQL에서 앱 HTTP 통합 테스트를 실행한다(@Tag app-it).'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'app-it' }
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
+    systemProperty 'whatif.it.responses', layout.buildDirectory.dir('contract-responses').get().asFile.absolutePath
+    outputs.upToDateWhen { false }
+    doFirst {
+        if (!System.getenv('WHATIF_IT_DB_URL')) {
+            throw new GradleException('WHATIF_IT_DB_URL이 없다. backend2/simulation/run-jdbc-it.ps1로 일회용 DB를 만들어 실행한다.')
+        }
+    }
 }
 
 // B2 SQL 사본 검사: app의 db/migration/b2/ (실행 원본)와 deploy/backend2/db-drafts/ (DB 테스트 러너가 읽는 사본)가
