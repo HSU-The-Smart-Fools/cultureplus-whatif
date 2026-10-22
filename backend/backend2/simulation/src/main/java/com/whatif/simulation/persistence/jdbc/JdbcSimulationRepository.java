@@ -1,10 +1,14 @@
 package com.whatif.simulation.persistence.jdbc;
 
 import com.whatif.common.DataMode;
+import com.whatif.common.error.ApiErrorCode;
 import com.whatif.simulation.domain.simulation.DispatchState;
+import com.whatif.simulation.domain.simulation.RetryBackoff;
 import com.whatif.simulation.domain.simulation.SimulationState;
 import com.whatif.simulation.domain.simulation.SimulationStatus;
 import com.whatif.simulation.domain.simulation.SimulationStep;
+import com.whatif.simulation.persistence.QueueUpdateResult;
+import com.whatif.simulation.persistence.QueueUpdateResult.Outcome;
 import com.whatif.simulation.persistence.SimulationRepository;
 import com.whatif.simulation.persistence.SimulationRow;
 import com.whatif.simulation.persistence.SimulationStateChange;
@@ -15,8 +19,10 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Types;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static com.whatif.simulation.persistence.jdbc.JdbcValues.addDate;
@@ -96,6 +102,62 @@ public class JdbcSimulationRepository implements SimulationRepository {
                    updated_at = :updated_at,
                    lease_until = CASE WHEN :status IN ('QUEUED', 'RUNNING') THEN lease_until END,
                    version = version + 1""" + OWNED + "\nRETURNING *";
+
+    // 다음 시도 시각은 DB 시계 기준이고 deadline_at을 넘지 않는다(CONTRACT 45행 "deadline이 상한").
+    private static final String NEXT_ATTEMPT_CAPPED =
+            "LEAST(now() + CAST(:delay_ms AS bigint) * interval '1 millisecond', deadline_at)";
+
+    // 실패 후 재시도 예약: 재시도 횟수 +1, lease 반납. deadline이 이미 지났으면 0건(DEADLINE_REACHED).
+    private static final String SCHEDULE_RETRY = """
+            UPDATE simulation
+               SET attempts = attempts + 1,
+                   next_attempt_at = %s,
+                   lease_until = NULL,
+                   version = version + 1""".formatted(NEXT_ATTEMPT_CAPPED) + OWNED + """
+
+               AND now() < deadline_at
+            RETURNING *""";
+
+    // 정상 폴링 예약: attempts 그대로, lease 반납. POLLING(ai_job_id 있음)에서만.
+    private static final String SCHEDULE_POLL = """
+            UPDATE simulation
+               SET next_attempt_at = %s,
+                   lease_until = NULL,
+                   version = version + 1""".formatted(NEXT_ATTEMPT_CAPPED) + OWNED + """
+
+               AND dispatch_state = 'POLLING'
+               AND now() < deadline_at
+            RETURNING *""";
+
+    // deadline 초과 종료. progress·ai_job_id는 건드리지 않아 마지막 값이 남는다.
+    // error_jsonb는 ApiError.error 형식이며 request_id는 최초 P06 요청 ID 컬럼(C3)을 그대로 쓴다.
+    private static final String FAIL_ON_DEADLINE = """
+            UPDATE simulation
+               SET status = 'FAILED',
+                   current_step = NULL,
+                   failed_step = :failed_step,
+                   error_jsonb = jsonb_build_object(
+                           'code', CAST(:error_code AS text),
+                           'message', CAST(:error_message AS text),
+                           'field', NULL,
+                           'details', '{}'::jsonb,
+                           'request_id', request_id),
+                   dispatch_state = 'DONE',
+                   lease_until = NULL,
+                   updated_at = :updated_at,
+                   version = version + 1""" + OWNED + """
+
+               AND now() >= deadline_at
+            RETURNING *""";
+
+    // 조건부 UPDATE가 0건일 때 이유를 구분하려고 같은 소유자 조건과 deadline을 DB 시계로 다시 본다(안내용).
+    private static final String OWNERSHIP_PROBE = """
+            SELECT COALESCE(version = :expected_version AND status IN ('QUEUED', 'RUNNING') AND lease_until > now(), false)
+                       AS owned,
+                   now() >= deadline_at AS deadline_passed,
+                   dispatch_state
+              FROM simulation
+             WHERE simulation_id = :simulation_id""";
 
     private static final RowMapper<SimulationRow> ROW_MAPPER = (rs, rowNum) -> new SimulationRow(
             rs.getString("simulation_id"),
@@ -218,6 +280,81 @@ public class JdbcSimulationRepository implements SimulationRepository {
         return jdbc.query(UPDATE_OWNED_STATE, params, ROW_MAPPER).stream().findFirst();
     }
 
+    @Override
+    public QueueUpdateResult scheduleRetry(SimulationRow owned, RetryBackoff backoff) {
+        Objects.requireNonNull(owned, "owned");
+        Objects.requireNonNull(backoff, "backoff");
+        MapSqlParameterSource params = ownedParams(owned.simulationId(), owned.version())
+                .addValue("delay_ms", positiveMillis(backoff.delayAfter(owned.attempts()), "delay"));
+        Optional<SimulationRow> updated = jdbc.query(SCHEDULE_RETRY, params, ROW_MAPPER).stream().findFirst();
+        return updated.map(QueueUpdateResult::applied)
+                .orElseGet(() -> explainNotScheduled(owned.simulationId(), owned.version(), false));
+    }
+
+    @Override
+    public QueueUpdateResult schedulePoll(String simulationId, long expectedVersion, Duration delay) {
+        MapSqlParameterSource params = ownedParams(simulationId, expectedVersion)
+                .addValue("delay_ms", positiveMillis(delay, "delay"));
+        Optional<SimulationRow> updated = jdbc.query(SCHEDULE_POLL, params, ROW_MAPPER).stream().findFirst();
+        return updated.map(QueueUpdateResult::applied)
+                .orElseGet(() -> explainNotScheduled(simulationId, expectedVersion, true));
+    }
+
+    @Override
+    public QueueUpdateResult failOnDeadline(String simulationId, long expectedVersion, SimulationStep failedStep,
+                                            String message, Instant updatedAt) {
+        Objects.requireNonNull(failedStep, "failedStep");
+        Objects.requireNonNull(updatedAt, "updatedAt");
+        if (message == null || message.isBlank()) {
+            throw new IllegalArgumentException("message must not be blank");
+        }
+        MapSqlParameterSource params = ownedParams(simulationId, expectedVersion)
+                .addValue("error_code", ApiErrorCode.AI_TIMEOUT.name(), Types.VARCHAR)
+                .addValue("error_message", message, Types.VARCHAR);
+        addEnum(params, "failed_step", failedStep);
+        addInstant(params, "updated_at", updatedAt);
+        Optional<SimulationRow> updated = jdbc.query(FAIL_ON_DEADLINE, params, ROW_MAPPER).stream().findFirst();
+        if (updated.isPresent()) {
+            return QueueUpdateResult.applied(updated.get());
+        }
+        Probe probe = probe(simulationId, expectedVersion);
+        return QueueUpdateResult.of(probe != null && probe.owned() && !probe.deadlinePassed()
+                ? Outcome.DEADLINE_NOT_REACHED : Outcome.NOT_OWNED);
+    }
+
+    private QueueUpdateResult explainNotScheduled(String simulationId, long expectedVersion, boolean pollOnly) {
+        Probe probe = probe(simulationId, expectedVersion);
+        if (probe == null || !probe.owned()) {
+            return QueueUpdateResult.of(Outcome.NOT_OWNED);
+        }
+        if (probe.deadlinePassed()) {
+            return QueueUpdateResult.of(Outcome.DEADLINE_REACHED);
+        }
+        if (pollOnly && probe.dispatchState() != DispatchState.POLLING) {
+            throw new IllegalStateException("schedulePoll requires dispatch_state POLLING but was "
+                    + probe.dispatchState() + ": " + simulationId);
+        }
+        // 소유자·deadline 전인데 0건: UPDATE와 재확인 사이에 상태가 바뀐 경우(예: lease가 그 순간 만료).
+        return QueueUpdateResult.of(Outcome.NOT_OWNED);
+    }
+
+    private record Probe(boolean owned, boolean deadlinePassed, DispatchState dispatchState) {
+    }
+
+    private Probe probe(String simulationId, long expectedVersion) {
+        return jdbc.query(OWNERSHIP_PROBE, ownedParams(simulationId, expectedVersion), (rs, rowNum) -> new Probe(
+                rs.getBoolean("owned"),
+                rs.getBoolean("deadline_passed"),
+                enumValue(rs, "dispatch_state", DispatchState.class))).stream().findFirst().orElse(null);
+    }
+
+    private static long positiveMillis(Duration value, String name) {
+        if (value == null || value.isNegative() || value.isZero()) {
+            throw new IllegalArgumentException(name + " must be positive: " + value);
+        }
+        return value.toMillis();
+    }
+
     private static MapSqlParameterSource ownedParams(String simulationId, long expectedVersion) {
         return new MapSqlParameterSource()
                 .addValue("simulation_id", simulationId)
@@ -225,10 +362,7 @@ public class JdbcSimulationRepository implements SimulationRepository {
     }
 
     private static long leaseMillis(Duration lease) {
-        if (lease == null || lease.isNegative() || lease.isZero()) {
-            throw new IllegalArgumentException("lease must be positive: " + lease);
-        }
-        return lease.toMillis();
+        return positiveMillis(lease, "lease");
     }
 
     // column은 위 세 메서드의 상수만 들어온다(모두 UNIQUE 컬럼이라 결과는 0~1행).

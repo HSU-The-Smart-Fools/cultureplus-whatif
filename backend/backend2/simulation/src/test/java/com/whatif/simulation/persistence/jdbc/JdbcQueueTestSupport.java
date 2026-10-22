@@ -59,6 +59,20 @@ abstract class JdbcQueueTestSupport extends JdbcRepositoryTestBase {
         db.jdbc.getJdbcTemplate().update("UPDATE simulation SET attempts = ? WHERE simulation_id = ?", attempts, id);
     }
 
+    /** deadline_at을 DB 시계 기준으로 옮긴다(예: "-1 second"면 이미 지남). */
+    void setDeadline(String id, String intervalFromNow) {
+        db.jdbc.getJdbcTemplate().update(
+                "UPDATE simulation SET deadline_at = now() + CAST(? AS interval) WHERE simulation_id = ?", intervalFromNow, id);
+    }
+
+    /** next_attempt_at까지 남은 시간(초, DB 시계). */
+    double secondsUntilNextAttempt(String id) {
+        Double s = db.jdbc.getJdbcTemplate().queryForObject(
+                "SELECT EXTRACT(EPOCH FROM next_attempt_at - now())::float8 FROM simulation WHERE simulation_id = ?",
+                Double.class, id);
+        return s == null ? Double.NaN : s;
+    }
+
     void setNextAttemptAt(String id, String intervalFromNow) {
         db.jdbc.getJdbcTemplate().update(
                 "UPDATE simulation SET next_attempt_at = now() + CAST(? AS interval) WHERE simulation_id = ?", intervalFromNow, id);

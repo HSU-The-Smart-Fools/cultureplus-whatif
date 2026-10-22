@@ -1,6 +1,10 @@
 package com.whatif.simulation.persistence;
 
+import com.whatif.simulation.domain.simulation.RetryBackoff;
+import com.whatif.simulation.domain.simulation.SimulationStep;
+
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -51,4 +55,40 @@ public interface SimulationRepository {
      * CHECK 위반은 DataIntegrityViolationException.
      */
     Optional<SimulationRow> updateOwnedState(String simulationId, long expectedVersion, SimulationStateChange change);
+
+    /**
+     * 실패 후 재시도 예약(소유자만, DB now() &lt; deadline_at일 때만). 한 UPDATE에서
+     * attempts + 1, next_attempt_at = LEAST(DB now() + backoff.delayAfter(owned.attempts()), deadline_at),
+     * lease_until = NULL(반납), version + 1. Public 상태·progress·dispatch_state·ai_job_id·updated_at은 바꾸지 않는다.
+     *
+     * @param owned claim 또는 직전 소유자 갱신이 돌려준 행. version이 기대 version, attempts가 백오프 기준이다
+     *              (version이 같으면 DB의 attempts도 같다)
+     * @return APPLIED, NOT_OWNED, DEADLINE_REACHED(이미 deadline이 지나 예약 안 함)
+     */
+    QueueUpdateResult scheduleRetry(SimulationRow owned, RetryBackoff backoff);
+
+    /**
+     * 정상 AI 폴링 예약(소유자만, dispatch_state = POLLING, DB now() &lt; deadline_at일 때만). 한 UPDATE에서
+     * next_attempt_at = LEAST(DB now() + delay, deadline_at), lease_until = NULL(반납), version + 1.
+     * attempts·Public 상태·progress·dispatch_state·ai_job_id·updated_at은 바꾸지 않는다. 진행률을 바꾸려면 먼저 updateOwnedState.
+     *
+     * @return APPLIED, NOT_OWNED, DEADLINE_REACHED
+     * @throws IllegalStateException 소유자인데 dispatch_state가 POLLING이 아님(호출 순서 오류)
+     */
+    QueueUpdateResult schedulePoll(String simulationId, long expectedVersion, Duration delay);
+
+    /**
+     * deadline 초과 종료(소유자만, DB now() ≥ deadline_at일 때만): FAILED, error_jsonb =
+     * {code: AI_TIMEOUT, message, field: null, details: {}, request_id: 행의 request_id(C3)}, current_step = NULL,
+     * failed_step = failedStep, dispatch_state = DONE, lease_until = NULL, version + 1, updated_at = updatedAt.
+     * progress(마지막 0~99)와 ai_job_id는 보존한다. 종료 상태(COMPLETED 등)는 소유자 조건에서 제외되어 바뀌지 않는다.
+     *
+     * <p>소유자 없는 만료 작업은 먼저 claim(lease 만료 → SKIP LOCKED 선점)한 뒤 이 메서드로 끝낸다.
+     *
+     * @param failedStep 실제로 실패한 단계. 추측하지 않도록 호출자가 반드시 정한다
+     * @param message    error.message (examples 21·23의 문구가 달라 호출자가 정한다)
+     * @return APPLIED, NOT_OWNED, DEADLINE_NOT_REACHED
+     */
+    QueueUpdateResult failOnDeadline(String simulationId, long expectedVersion, SimulationStep failedStep, String message,
+                                     Instant updatedAt);
 }
