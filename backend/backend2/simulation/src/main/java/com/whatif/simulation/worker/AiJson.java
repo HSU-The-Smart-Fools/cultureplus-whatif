@@ -1,6 +1,7 @@
 package com.whatif.simulation.worker;
 
 import com.whatif.aiclient.dto.AiDtos.JobRequest;
+import com.whatif.aiclient.dto.AiDtos.JobResult;
 import com.whatif.common.error.ApiErrorCode;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
@@ -18,6 +19,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -87,6 +89,21 @@ public final class AiJson {
     /** I03 요청 → ai_request_jsonb 텍스트(P06 저장·테스트용). */
     public String writeJobRequest(JobRequest request) {
         return mapper.writeValueAsString(request);
+    }
+
+    /** I05 응답 원본 → ai_result_jsonb 텍스트(AIJobResult 형식). */
+    public String writeJobResult(JobResult result) {
+        return mapper.writeValueAsString(result);
+    }
+
+    /** ai_result_jsonb·계약 예시 → I05 JobResult. */
+    public JobResult readJobResult(String json) {
+        return mapper.readValue(json, JobResult.class);
+    }
+
+    /** fallback_model_versions_jsonb 같은 문자열 배열. */
+    public List<String> readStringList(String json) {
+        return List.of(mapper.readValue(json, String[].class));
     }
 
     /** error_jsonb 객체. request_id는 최초 P06 요청 ID(C3). */

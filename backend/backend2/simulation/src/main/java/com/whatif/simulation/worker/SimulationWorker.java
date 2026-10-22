@@ -1,6 +1,5 @@
 package com.whatif.simulation.worker;
 
-import com.whatif.aiclient.api.InternalAiClient;
 import com.whatif.simulation.persistence.SimulationRepository;
 import com.whatif.simulation.persistence.SimulationRow;
 import org.slf4j.Logger;
@@ -38,10 +37,10 @@ public final class SimulationWorker implements AutoCloseable {
     private final ExecutorService executor;
     private final AtomicBoolean ticking = new AtomicBoolean(false);
 
-    public SimulationWorker(SimulationRepository simulations, InternalAiClient ai, WorkerSettings settings, Clock clock) {
-        this.simulations = simulations;
+    public SimulationWorker(WorkerDependencies deps, WorkerSettings settings, Clock clock) {
+        this.simulations = deps.simulations();
         this.settings = settings;
-        this.processor = new SimulationJobProcessor(simulations, ai, new AiJson(), settings, clock);
+        this.processor = new SimulationJobProcessor(deps, new AiJson(), settings, clock);
         this.executor = Executors.newFixedThreadPool(settings.maxConcurrentJobs(), new WorkerThreads());
     }
 

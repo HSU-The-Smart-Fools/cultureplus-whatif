@@ -1,6 +1,8 @@
 package com.whatif.simulation.persistence.jdbc;
 
+import com.whatif.aiclient.api.AiClientException;
 import com.whatif.aiclient.api.InternalAiClient;
+import com.whatif.common.error.ApiErrorCode;
 import com.whatif.aiclient.dto.AiDtos;
 import com.whatif.aiclient.dto.AiDtos.JobAccepted;
 import com.whatif.aiclient.dto.AiDtos.JobRequest;
@@ -24,11 +26,16 @@ final class ScriptedAiClient implements InternalAiClient {
             new JobAccepted("JOB_" + r.simulationId(), r.simulationId(), "ACCEPTED", r.dataSnapshotId(), r.modelVersion(),
                     r.dataMode());
     volatile Function<String, JobStatus> onStatus = jobId -> status(jobId, "QUEUED", 0);
+    /** I05. 기본: 결과 아직 없음(RESULT_NOT_READY). */
+    volatile Function<String, AiDtos.JobResult> onResult = jobId -> {
+        throw new AiClientException(ApiErrorCode.RESULT_NOT_READY, "RESULT_NOT_READY", false, "result not ready", null);
+    };
     /** 모든 호출 시작 시 실행(트랜잭션 상태 확인, 잠시 멈추기 등). */
     volatile Runnable duringCall = () -> { };
 
     final Map<String, AtomicInteger> createCalls = new ConcurrentHashMap<>();
     final Map<String, AtomicInteger> statusCalls = new ConcurrentHashMap<>();
+    final Map<String, AtomicInteger> resultCalls = new ConcurrentHashMap<>();
     final List<JobRequest> createRequests = new CopyOnWriteArrayList<>();
     final List<String> requestIds = new CopyOnWriteArrayList<>();
 
@@ -51,9 +58,15 @@ final class ScriptedAiClient implements InternalAiClient {
         return n == null ? 0 : n.get();
     }
 
+    int results(String jobId) {
+        AtomicInteger n = resultCalls.get(jobId);
+        return n == null ? 0 : n.get();
+    }
+
     int totalCalls() {
         return createCalls.values().stream().mapToInt(AtomicInteger::get).sum()
-                + statusCalls.values().stream().mapToInt(AtomicInteger::get).sum();
+                + statusCalls.values().stream().mapToInt(AtomicInteger::get).sum()
+                + resultCalls.values().stream().mapToInt(AtomicInteger::get).sum();
     }
 
     @Override
@@ -85,7 +98,10 @@ final class ScriptedAiClient implements InternalAiClient {
 
     @Override
     public AiDtos.JobResult getJobResult(String aiJobId, String requestId) {
-        throw new UnsupportedOperationException("I05 is the next phase");
+        resultCalls.computeIfAbsent(aiJobId, k -> new AtomicInteger()).incrementAndGet();
+        requestIds.add(requestId);
+        duringCall.run();
+        return onResult.apply(aiJobId);
     }
 
     @Override

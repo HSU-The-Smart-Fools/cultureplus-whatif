@@ -1,6 +1,7 @@
 package com.whatif.simulation.persistence;
 
 import com.whatif.simulation.domain.simulation.RetryBackoff;
+import com.whatif.simulation.domain.simulation.SimulationStatus;
 import com.whatif.simulation.domain.simulation.SimulationStep;
 
 import java.time.Duration;
@@ -91,4 +92,16 @@ public interface SimulationRepository {
      */
     QueueUpdateResult failOnDeadline(String simulationId, long expectedVersion, SimulationStep failedStep, String message,
                                      Instant updatedAt);
+
+    /**
+     * 결과 저장과 같은 트랜잭션에서 완료 전환(소유자만, DB now() &lt; deadline_at일 때만, CONTRACT 52행):
+     * status = COMPLETED|FALLBACK, progress = 100, current_step·failed_step·error_jsonb = NULL, dispatch_state = DONE,
+     * lease_until = NULL, version + 1, updated_at = updatedAt. ai_job_id는 보존한다.
+     * 반드시 simulation_result INSERT와 한 트랜잭션에서 호출하고, APPLIED가 아니면 그 트랜잭션을 롤백한다.
+     *
+     * @param resultStatus COMPLETED 또는 FALLBACK
+     * @return APPLIED, NOT_OWNED, DEADLINE_REACHED(이미 deadline이 지나 완료로 바꾸지 않음)
+     */
+    QueueUpdateResult completeOwned(String simulationId, long expectedVersion, SimulationStatus resultStatus,
+                                    Instant updatedAt);
 }

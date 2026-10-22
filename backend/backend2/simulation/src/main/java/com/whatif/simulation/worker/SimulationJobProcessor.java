@@ -1,24 +1,33 @@
 package com.whatif.simulation.worker;
 
 import com.whatif.aiclient.api.AiClientException;
+import com.whatif.aiclient.api.AiResultValidator;
+import com.whatif.aiclient.api.ExpectedRun;
 import com.whatif.aiclient.api.InternalAiClient;
+import com.whatif.aiclient.api.ResultCheck;
 import com.whatif.aiclient.dto.AiDtos.JobAccepted;
 import com.whatif.aiclient.dto.AiDtos.JobRequest;
+import com.whatif.aiclient.dto.AiDtos.JobResult;
 import com.whatif.aiclient.dto.AiDtos.JobStatus;
 import com.whatif.common.error.ApiErrorCode;
 import com.whatif.simulation.domain.simulation.DispatchState;
 import com.whatif.simulation.domain.simulation.SimulationState;
 import com.whatif.simulation.domain.simulation.SimulationStatus;
 import com.whatif.simulation.domain.simulation.SimulationStep;
+import com.whatif.simulation.persistence.PlanRepository;
+import com.whatif.simulation.persistence.PlanRow;
 import com.whatif.simulation.persistence.QueueUpdateResult;
 import com.whatif.simulation.persistence.SimulationRepository;
+import com.whatif.simulation.persistence.SimulationResultRepository;
 import com.whatif.simulation.persistence.SimulationRow;
 import com.whatif.simulation.persistence.SimulationStateChange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -27,7 +36,8 @@ import java.util.Set;
  * AI 네트워크 호출 동안 DB 트랜잭션·행 잠금을 잡지 않는다(CONTRACT 42행). 갱신이 0건이면 소유권을 잃은 것이므로 손을 뗀다.
  *
  * <p>흐름: deadline 확인 → ai_job_id 없으면 I03(dispatch), 있으면 I04(poll) → 상태 반영 → 폴링·재시도 예약 또는 종료.
- * I05 결과 조회·저장은 다음 단계라 COMPLETED/FALLBACK은 RUNNING + SAVE_RESULT로 두고 계속 폴링한다(deadline이 상한).
+ * I04가 COMPLETED/FALLBACK이면 RUNNING + SAVE_RESULT(≤99)로 둔 뒤 I05 → AiResultValidator → Public 결과 조합 →
+ * 결과 INSERT + 완료 전환을 한 트랜잭션으로 저장한다(I05 호출·검증은 트랜잭션 밖).
  */
 final class SimulationJobProcessor {
 
@@ -35,18 +45,28 @@ final class SimulationJobProcessor {
 
     /** I04/I05 없는 Job (AiClientException.aiCode). CONTRACT 55행: FAILED, 새 Job으로 대체하지 않음. */
     static final String AI_JOB_NOT_FOUND = "AI_JOB_NOT_FOUND";
+    /** I05 결과가 아직 없음(B1 예외의 code 또는 aiCode). 정상 대기로 다음 폴링에서 다시 본다. */
+    static final String RESULT_NOT_READY = ApiErrorCode.RESULT_NOT_READY.name();
     private static final Set<String> ACCEPTED_STATUSES = Set.of("ACCEPTED", "QUEUED", "RUNNING");
 
     private final SimulationRepository simulations;
+    private final PlanRepository plans;
+    private final SimulationResultRepository results;
     private final InternalAiClient ai;
+    private final AiResultValidator validator;
+    private final ResultSaver saver;
+    private final PublicResultComposer composer = new PublicResultComposer();
     private final AiJson json;
     private final WorkerSettings settings;
     private final Clock clock;
 
-    SimulationJobProcessor(SimulationRepository simulations, InternalAiClient ai, AiJson json, WorkerSettings settings,
-                           Clock clock) {
-        this.simulations = simulations;
-        this.ai = ai;
+    SimulationJobProcessor(WorkerDependencies deps, AiJson json, WorkerSettings settings, Clock clock) {
+        this.simulations = deps.simulations();
+        this.plans = deps.plans();
+        this.results = deps.results();
+        this.ai = deps.ai();
+        this.validator = deps.validator();
+        this.saver = new ResultSaver(deps.simulations(), deps.results(), deps.tx());
         this.json = json;
         this.settings = settings;
         this.clock = clock;
@@ -180,9 +200,15 @@ final class SimulationJobProcessor {
         return switch (d.kind()) {
             case KEEP -> schedulePoll(row, JobOutcome.POLLED);
             case UPDATE -> updateThenPoll(row, d.newState(), JobOutcome.POLLED);
-            case WAIT_FOR_RESULT -> d.newState().equals(stateOf(row))
-                    ? schedulePoll(row, JobOutcome.WAITING_FOR_RESULT)
-                    : updateThenPoll(row, d.newState(), JobOutcome.WAITING_FOR_RESULT);
+            case WAIT_FOR_RESULT -> {
+                if (d.newState().equals(stateOf(row))) {
+                    yield fetchAndSaveResult(row);
+                }
+                // 결과 저장 전 공개 상태: RUNNING + SAVE_RESULT + ≤99 (CONTRACT 51행)
+                Optional<SimulationRow> saving = simulations.updateOwnedState(row.simulationId(), row.version(),
+                        new SimulationStateChange(d.newState(), null, DispatchState.POLLING, null, clock.instant()));
+                yield saving.map(this::fetchAndSaveResult).orElse(JobOutcome.OWNERSHIP_LOST);
+            }
             case FAIL -> fail(row, d.failCode(), d.failedStep());
             case UNSUPPORTED_DEFERRED -> {
                 log.warn("simulation {}: AI reported UNSUPPORTED; policy not decided yet (CONTRACT 1.3.1), keep polling",
@@ -200,6 +226,118 @@ final class SimulationJobProcessor {
         Optional<SimulationRow> saved = simulations.updateOwnedState(row.simulationId(), row.version(),
                 new SimulationStateChange(next, null, DispatchState.POLLING, null, clock.instant()));
         return saved.map(s -> schedulePoll(s, outcome)).orElse(JobOutcome.OWNERSHIP_LOST);
+    }
+
+    // ---------------- I05 ----------------
+
+    /** row는 RUNNING + SAVE_RESULT 상태의 소유 행. I05·검증·조합은 트랜잭션 밖, 저장만 한 트랜잭션. */
+    private JobOutcome fetchAndSaveResult(SimulationRow row) {
+        JobResult result;
+        try {
+            result = ai.getJobResult(row.aiJobId(), row.requestId());
+        } catch (AiClientException e) {
+            if (AI_JOB_NOT_FOUND.equals(e.aiCode())) {
+                log.warn("simulation {}: AI job {} not found at I05", row.simulationId(), row.aiJobId());
+                return fail(row, e.code(), SimulationStep.SAVE_RESULT);
+            }
+            if (e.code() == ApiErrorCode.RESULT_NOT_READY || RESULT_NOT_READY.equals(e.aiCode())) {
+                return schedulePoll(row, JobOutcome.WAITING_FOR_RESULT);
+            }
+            if (e.retryable()) {
+                log.info("simulation {}: I05 transient failure {}", row.simulationId(), e.code());
+                return retryOrDeadline(row, JobOutcome.RETRY_SCHEDULED);
+            }
+            log.warn("simulation {}: I05 failed with {}", row.simulationId(), e.code(), e);
+            return fail(row, e.code(), SimulationStep.SAVE_RESULT);
+        }
+
+        // 기대값은 접수 때 저장한 값(B2 데이터). 읽을 수 없으면 AI 잘못이 아니므로 INTERNAL_ERROR.
+        ExpectedRun expected;
+        try {
+            expected = expectedRun(row);
+        } catch (RuntimeException e) {
+            log.error("simulation {}: stored submission data cannot build ExpectedRun", row.simulationId(), e);
+            return fail(row, ApiErrorCode.INTERNAL_ERROR, SimulationStep.SAVE_RESULT);
+        }
+
+        List<String> violations = validate(expected, result);
+        if (!violations.isEmpty()) {
+            log.warn("simulation {}: I05 result rejected by AiResultValidator: {}", row.simulationId(), violations);
+            return fail(row, ApiErrorCode.AI_RESPONSE_INVALID, SimulationStep.SAVE_RESULT);
+        }
+        SimulationStatus resultStatus = SimulationStatus.valueOf(result.status());   // 검증기가 COMPLETED|FALLBACK만 통과시킴
+        // 도메인 규칙으로 한 번 더: 결과 공개는 RUNNING + SAVE_RESULT에서만
+        SimulationState saving = stateOf(row);
+        if (resultStatus == SimulationStatus.COMPLETED) {
+            saving.toCompleted();
+        } else {
+            saving.toFallback();
+        }
+
+        String publicResult;
+        try {
+            PlanRow plan = plans.findById(row.planId())
+                    .orElseThrow(() -> new IllegalStateException("plan " + row.planId() + " not found"));
+            publicResult = composer.compose(row, plan, result);
+        } catch (PublicResultComposer.InvalidAiResultException e) {
+            log.warn("simulation {}: I05 result is not the contract structure: {}", row.simulationId(), e.getMessage());
+            return fail(row, ApiErrorCode.AI_RESPONSE_INVALID, SimulationStep.SAVE_RESULT);
+        } catch (IllegalStateException e) {
+            log.error("simulation {}: cannot compose public result from stored submission", row.simulationId(), e);
+            return fail(row, ApiErrorCode.INTERNAL_ERROR, SimulationStep.SAVE_RESULT);
+        }
+
+        QueueUpdateResult saved;
+        try {
+            saved = saver.save(row, resultStatus, publicResult, json.writeJobResult(result), clock.instant());
+        } catch (DuplicateKeyException e) {
+            return explainDuplicateResult(row);
+        } catch (DataAccessException e) {
+            // DB 저장 실패: 트랜잭션은 롤백됐다. 같은 Job 결과를 다시 조회·저장하도록 재시도(deadline 후 FAILED, CONTRACT 52행).
+            log.warn("simulation {}: saving the result failed; will fetch and save again", row.simulationId(), e);
+            return retryOrDeadline(row, JobOutcome.RESULT_SAVE_RETRY);
+        }
+        return switch (saved.outcome()) {
+            case APPLIED -> resultStatus == SimulationStatus.COMPLETED ? JobOutcome.COMPLETED : JobOutcome.FALLBACK;
+            case DEADLINE_REACHED -> deadlineOutcome(failOnDeadline(row));
+            case NOT_OWNED, DEADLINE_NOT_REACHED -> JobOutcome.OWNERSHIP_LOST;
+        };
+    }
+
+    /** B1 검증기 경계. 검증기가 잘못된 입력에서 던진 예외(NPE·ClassCastException 등)는 AI 응답 불일치로 본다. */
+    private List<String> validate(ExpectedRun expected, JobResult result) {
+        try {
+            ResultCheck check = validator.check(expected, result);
+            if (check == null || check.violations() == null) {
+                return List.of("validator returned no result");
+            }
+            return check.violations();
+        } catch (RuntimeException e) {
+            return List.of("validator rejected malformed result: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private ExpectedRun expectedRun(SimulationRow row) {
+        return new ExpectedRun(row.simulationId(), row.aiJobId(), row.forecastOrigin(), row.dataMode(),
+                row.modelVersion(), row.dataSnapshotId(), json.readStringList(row.fallbackModelVersionsJson()),
+                json.readJobRequest(row.aiRequestJson()).simulationRequest());
+    }
+
+    /**
+     * 결과 PK 중복. 결과 저장과 완료 전환은 한 트랜잭션이므로 결과 행이 있으면 보통 다른 worker가 이미 완료한 것이다.
+     * 그 경우에만 손을 떼고(내 결과는 버림), 비종료인데 결과가 있으면 불변식 위반이라 아무것도 바꾸지 않고 오류로 남긴다.
+     */
+    private JobOutcome explainDuplicateResult(SimulationRow row) {
+        Optional<SimulationRow> current = simulations.findById(row.simulationId());
+        boolean completedByOther = current.isPresent() && current.get().status().hasResult()
+                && results.findBySimulationId(row.simulationId()).isPresent();
+        if (completedByOther) {
+            log.info("simulation {}: already completed by another worker; discarding this result", row.simulationId());
+            return JobOutcome.OWNERSHIP_LOST;
+        }
+        log.error("simulation {}: a result row exists but the simulation is {} (invariant broken); not touching it",
+                row.simulationId(), current.map(SimulationRow::status).orElse(null));
+        return JobOutcome.ERROR;
     }
 
     // ---------------- 예약·종료 ----------------

@@ -150,6 +150,22 @@ public class JdbcSimulationRepository implements SimulationRepository {
                AND now() >= deadline_at
             RETURNING *""";
 
+    // 결과 저장과 같은 트랜잭션의 완료 전환. deadline 후에는 완료로 바꾸지 않는다(CONTRACT 52행: deadline 후 FAILED).
+    private static final String COMPLETE_OWNED = """
+            UPDATE simulation
+               SET status = :status,
+                   progress = 100,
+                   current_step = NULL,
+                   failed_step = NULL,
+                   error_jsonb = NULL,
+                   dispatch_state = 'DONE',
+                   lease_until = NULL,
+                   updated_at = :updated_at,
+                   version = version + 1""" + OWNED + """
+
+               AND now() < deadline_at
+            RETURNING *""";
+
     // 조건부 UPDATE가 0건일 때 이유를 구분하려고 같은 소유자 조건과 deadline을 DB 시계로 다시 본다(안내용).
     private static final String OWNERSHIP_PROBE = """
             SELECT COALESCE(version = :expected_version AND status IN ('QUEUED', 'RUNNING') AND lease_until > now(), false)
@@ -320,6 +336,21 @@ public class JdbcSimulationRepository implements SimulationRepository {
         Probe probe = probe(simulationId, expectedVersion);
         return QueueUpdateResult.of(probe != null && probe.owned() && !probe.deadlinePassed()
                 ? Outcome.DEADLINE_NOT_REACHED : Outcome.NOT_OWNED);
+    }
+
+    @Override
+    public QueueUpdateResult completeOwned(String simulationId, long expectedVersion, SimulationStatus resultStatus,
+                                           Instant updatedAt) {
+        if (resultStatus == null || !resultStatus.hasResult()) {
+            throw new IllegalArgumentException("resultStatus must be COMPLETED or FALLBACK: " + resultStatus);
+        }
+        Objects.requireNonNull(updatedAt, "updatedAt");
+        MapSqlParameterSource params = ownedParams(simulationId, expectedVersion);
+        addEnum(params, "status", resultStatus);
+        addInstant(params, "updated_at", updatedAt);
+        Optional<SimulationRow> updated = jdbc.query(COMPLETE_OWNED, params, ROW_MAPPER).stream().findFirst();
+        return updated.map(QueueUpdateResult::applied)
+                .orElseGet(() -> explainNotScheduled(simulationId, expectedVersion, false));
     }
 
     private QueueUpdateResult explainNotScheduled(String simulationId, long expectedVersion, boolean pollOnly) {

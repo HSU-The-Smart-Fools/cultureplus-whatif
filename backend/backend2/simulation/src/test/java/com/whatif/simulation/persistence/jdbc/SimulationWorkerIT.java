@@ -12,7 +12,9 @@ import com.whatif.simulation.persistence.SimulationRow;
 import com.whatif.simulation.worker.AiJson;
 import com.whatif.simulation.worker.JobOutcome;
 import com.whatif.simulation.worker.SimulationWorker;
+import com.whatif.aiclient.stub.EnvelopeAiResultValidator;
 import com.whatif.simulation.worker.TickResult;
+import com.whatif.simulation.worker.WorkerDependencies;
 import com.whatif.simulation.worker.WorkerSettings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -67,7 +69,9 @@ class SimulationWorkerIT extends JdbcQueueTestSupport {
     }
 
     private SimulationWorker worker(boolean i03ResendAllowed, int maxConcurrentJobs, Duration pollInterval) {
-        SimulationWorker w = new SimulationWorker(new JdbcSimulationRepository(db.jdbc), ai,
+        SimulationWorker w = new SimulationWorker(
+                new WorkerDependencies(new JdbcSimulationRepository(db.jdbc), new JdbcPlanRepository(db.jdbc),
+                        new JdbcSimulationResultRepository(db.jdbc), ai, new EnvelopeAiResultValidator(), db.tx),
                 new WorkerSettings(maxConcurrentJobs, LEASE, pollInterval, RetryBackoff.contractDefault(),
                         i03ResendAllowed), Clock.systemUTC());
         workers.add(w);
