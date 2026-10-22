@@ -2,15 +2,21 @@ package com.whatif.simulation.persistence.jdbc;
 
 import com.whatif.common.DataMode;
 import com.whatif.simulation.domain.simulation.DispatchState;
+import com.whatif.simulation.domain.simulation.SimulationState;
 import com.whatif.simulation.domain.simulation.SimulationStatus;
 import com.whatif.simulation.domain.simulation.SimulationStep;
 import com.whatif.simulation.persistence.SimulationRepository;
 import com.whatif.simulation.persistence.SimulationRow;
+import com.whatif.simulation.persistence.SimulationStateChange;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Types;
+import java.time.Duration;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 import static com.whatif.simulation.persistence.jdbc.JdbcValues.addDate;
@@ -43,6 +49,53 @@ public class JdbcSimulationRepository implements SimulationRepository {
                     :dispatch_state, :attempts, :next_attempt_at, :lease_until, :version)""".formatted(COLUMNS);
 
     private static final String SELECT = "SELECT " + COLUMNS + " FROM simulation WHERE ";
+
+    // 실행 가능 작업을 잠그고(다른 세션이 잠근 행은 건너뜀) 같은 문장에서 lease·version을 갱신한다.
+    // 조건은 ix_simulation_claim(next_attempt_at) WHERE status IN ('QUEUED','RUNNING')과 같다.
+    // dispatch_state·ai_job_id·Public 상태·updated_at·attempts는 바꾸지 않는다(claim은 내부 소유권 변경일 뿐).
+    // attempts는 실패 후 재시도 예약 횟수라서 재시도 예약에서만 올린다(DB 테스트 10_main_tests.sql 3장과 같은 규칙).
+    private static final String CLAIM = """
+            WITH claimable AS (
+                SELECT simulation_id
+                  FROM simulation
+                 WHERE status IN ('QUEUED', 'RUNNING')
+                   AND next_attempt_at <= now()
+                   AND (lease_until IS NULL OR lease_until < now())
+                 ORDER BY next_attempt_at, simulation_id
+                 LIMIT :limit
+                   FOR UPDATE SKIP LOCKED)
+            UPDATE simulation s
+               SET lease_until = now() + CAST(:lease_ms AS bigint) * interval '1 millisecond',
+                   version = s.version + 1
+              FROM claimable c
+             WHERE s.simulation_id = c.simulation_id
+            RETURNING s.*""";
+
+    // 소유자 조건: claim·이전 갱신이 준 version, 비종료 상태, DB 시계로 유효한 lease.
+    // 다른 세션이 행을 갱신 중이면 그 커밋을 기다린 뒤 이 조건을 다시 평가한다(READ COMMITTED).
+    private static final String OWNED = "\n" + """
+             WHERE simulation_id = :simulation_id
+               AND version = :expected_version
+               AND status IN ('QUEUED', 'RUNNING')
+               AND lease_until > now()""";
+
+    private static final String RENEW_LEASE = """
+            UPDATE simulation
+               SET lease_until = now() + CAST(:lease_ms AS bigint) * interval '1 millisecond',
+                   version = version + 1""" + OWNED + "\nRETURNING *";
+
+    private static final String UPDATE_OWNED_STATE = """
+            UPDATE simulation
+               SET status = :status,
+                   progress = :progress,
+                   current_step = :current_step,
+                   failed_step = :failed_step,
+                   error_jsonb = CAST(:error_jsonb AS jsonb),
+                   dispatch_state = :dispatch_state,
+                   ai_job_id = COALESCE(ai_job_id, :ai_job_id),
+                   updated_at = :updated_at,
+                   lease_until = CASE WHEN :status IN ('QUEUED', 'RUNNING') THEN lease_until END,
+                   version = version + 1""" + OWNED + "\nRETURNING *";
 
     private static final RowMapper<SimulationRow> ROW_MAPPER = (rs, rowNum) -> new SimulationRow(
             rs.getString("simulation_id"),
@@ -127,6 +180,55 @@ public class JdbcSimulationRepository implements SimulationRepository {
     @Override
     public Optional<SimulationRow> findByIdempotencyKey(String idempotencyKey) {
         return findOne("idempotency_key", idempotencyKey);
+    }
+
+    @Override
+    public List<SimulationRow> claim(int limit, Duration lease) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("limit must be positive: " + limit);
+        }
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("limit", limit)
+                .addValue("lease_ms", leaseMillis(lease));
+        // RETURNING 순서는 보장되지 않으므로 claim 순서(next_attempt_at, simulation_id)로 다시 정렬한다.
+        return jdbc.query(CLAIM, params, ROW_MAPPER).stream()
+                .sorted(Comparator.comparing(SimulationRow::nextAttemptAt).thenComparing(SimulationRow::simulationId))
+                .toList();
+    }
+
+    @Override
+    public Optional<SimulationRow> renewLease(String simulationId, long expectedVersion, Duration lease) {
+        MapSqlParameterSource params = ownedParams(simulationId, expectedVersion)
+                .addValue("lease_ms", leaseMillis(lease));
+        return jdbc.query(RENEW_LEASE, params, ROW_MAPPER).stream().findFirst();
+    }
+
+    @Override
+    public Optional<SimulationRow> updateOwnedState(String simulationId, long expectedVersion, SimulationStateChange change) {
+        SimulationState state = change.state();
+        MapSqlParameterSource params = ownedParams(simulationId, expectedVersion)
+                .addValue("progress", state.progress())
+                .addValue("ai_job_id", change.aiJobId(), Types.VARCHAR);
+        addEnum(params, "status", state.status());
+        addEnum(params, "current_step", state.currentStep());
+        addEnum(params, "failed_step", state.failedStep());
+        addEnum(params, "dispatch_state", change.dispatchState());
+        addJson(params, "error_jsonb", change.errorJson());
+        addInstant(params, "updated_at", change.updatedAt());
+        return jdbc.query(UPDATE_OWNED_STATE, params, ROW_MAPPER).stream().findFirst();
+    }
+
+    private static MapSqlParameterSource ownedParams(String simulationId, long expectedVersion) {
+        return new MapSqlParameterSource()
+                .addValue("simulation_id", simulationId)
+                .addValue("expected_version", expectedVersion);
+    }
+
+    private static long leaseMillis(Duration lease) {
+        if (lease == null || lease.isNegative() || lease.isZero()) {
+            throw new IllegalArgumentException("lease must be positive: " + lease);
+        }
+        return lease.toMillis();
     }
 
     // column은 위 세 메서드의 상수만 들어온다(모두 UNIQUE 컬럼이라 결과는 0~1행).
