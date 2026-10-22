@@ -8,5 +8,11 @@ spring:
     property-naming-strategy: SNAKE_CASE   # 계약 v1.3은 snake_case
     deserialization:
       fail-on-unknown-properties: true     # 모르는 키 거절
-# TODO(Phase 4B): DB 접속(DB_URL, DB_USER, DB_PASSWORD)과
-#   spring.flyway.locations: classpath:db/migration/b1,classpath:db/migration/b2
+  # DB 접속은 환경변수로만 받는다(README 4장). 기본값은 compose.local.yml과 같다. 비밀번호 기본값은 두지 않는다.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/whatif}
+    username: ${DB_USER:whatif}
+    password: ${DB_PASSWORD:}
+  flyway:
+    # B1 SQL은 wiring 모듈 리소스(b1/), B2 SQL은 이 모듈 리소스(b2/). 버전 순으로 함께 적용한다.
+    locations: classpath:db/migration/b1,classpath:db/migration/b2
