@@ -1,0 +1,54 @@
+# Backend2 로컬 통합 실행: PostgreSQL 16 + Spring Boot 앱(B1+B2 bootJar). AWS 배포용이 아니다.
+#
+#   cd deploy/backend2
+#   cp .env.example .env        # DB_PASSWORD를 직접 채운다(.env는 Git 제외)
+#   docker compose up -d --build --wait
+#
+# AI: B1 wiring의 FixtureInternalAiClient(앱 안의 MOCK 고정 응답)를 쓴다. 실제 AI(FastAPI) 서비스는 없다.
+#   ai/api/mock_server.py는 예전 계약(/internal/predict)이라 v1.3 I01~I05와 맞지 않고, B1 HTTP 클라이언트도 아직 없다.
+#   그래서 data_mode는 MOCK으로 고정한다(실제 AI 없이 REAL로 표시하지 않는다).
+# 볼륨: 이 프로젝트 전용 named volume(whatif-b2-db). 지우려면 사용자가 직접 판단한다(down -v를 안내하지 않는다).
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-whatif}
+      POSTGRES_USER: ${DB_USER:-whatif}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 넣으세요}
+    volumes:
+      - whatif-b2-db:/var/lib/postgresql/data
+    # 포트를 열지 않는다(앱은 compose 네트워크로 접속). 직접 접속이 필요하면 localhost에만:
+    # ports: ["127.0.0.1:55432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ../../backend
+      dockerfile: ../deploy/backend2/Dockerfile
+    image: whatif-b2-app:local
+    depends_on:
+      db:
+        condition: service_healthy   # DB가 접속을 받기 전에 앱(Flyway)이 시작하지 않게
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-whatif}
+      DB_USER: ${DB_USER:-whatif}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 넣으세요}
+      WHATIF_DATA_MODE: MOCK                       # 고정: 실제 AI 연동이 없다
+      WHATIF_DEMO_FORECAST_ORIGIN: ${WHATIF_DEMO_FORECAST_ORIGIN:-}   # MOCK 통합시험에서만(예: 2026-10-14)
+      WHATIF_WORKER_ENABLED: ${WHATIF_WORKER_ENABLED:-false}           # 기본 꺼짐
+      WHATIF_WORKER_TICK: ${WHATIF_WORKER_TICK:-2s}
+      WHATIF_WORKER_MAX_CONCURRENT_JOBS: ${WHATIF_WORKER_MAX_CONCURRENT_JOBS:-4}
+      WHATIF_CORS_ALLOWED_ORIGINS: ${WHATIF_CORS_ALLOWED_ORIGINS:-}
+      JAVA_OPTS: ${JAVA_OPTS:-}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"         # localhost에만
+    restart: unless-stopped
+
+volumes:
+  whatif-b2-db: {}

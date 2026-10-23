@@ -1,0 +1,13 @@
+# build context = backend/. bootJar에 필요 없는 것과 로컬 산출물·비밀을 제외한다.
+**/build
+**/.gradle
+**/out
+**/.idea
+**/*.iml
+**/.DS_Store
+**/.venv
+**/.env
+**/application-local.yml
+docs
+backend1/tools
+compose.local.yml
