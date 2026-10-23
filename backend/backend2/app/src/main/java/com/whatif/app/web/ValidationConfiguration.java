@@ -13,6 +13,7 @@ import com.whatif.simulation.persistence.SimulationResultRepository;
 import com.whatif.simulation.result.SimulationResultQueryService;
 import com.whatif.simulation.status.PollAfterPolicy;
 import com.whatif.simulation.status.SimulationStatusQueryService;
+import com.whatif.simulation.structure.StructureService;
 import com.whatif.simulation.validation.AiPrecheck;
 import com.whatif.simulation.validation.ForecastOriginPolicy;
 import com.whatif.simulation.validation.ScenarioPreparer;
@@ -57,6 +58,12 @@ public class ValidationConfiguration {
     ScenarioValidationService scenarioValidationService(ScenarioPreparer preparer, AiPrecheck precheck,
                                                         ForecastOriginPolicy policy) {
         return new ScenarioValidationService(preparer, precheck, policy);
+    }
+
+    /** P04. 설명 구조화 + DRAFT Plan. data_mode는 P05·P06과 같은 정책 값. */
+    @Bean
+    StructureService structureService(InternalAiClient ai, PlanRepository plans, ForecastOriginPolicy policy) {
+        return new StructureService(ai, plans, policy.dataMode(), Clock.systemUTC());
     }
 
     /** P07. 읽기 전용 상태 조회. 진행 중 poll_after_ms는 P06과 같은 설정값. */

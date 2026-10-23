@@ -36,6 +36,9 @@ final class SwitchableAiClient implements InternalAiClient {
 
     void reset() {
         override = null;
+        structureOverride = null;
+        structureRequests.clear();
+        structureRequestIds.clear();
         beforeJobResult = () -> { };
         validateRequests.clear();
         validateRequestIds.clear();
@@ -50,10 +53,18 @@ final class SwitchableAiClient implements InternalAiClient {
         return o != null ? o.apply(request) : fixture.validate(request, requestId);
     }
 
+    /** I01 응답을 바꿔 낄 때(null이면 실제 Fixture). */
+    volatile Function<AiDtos.StructureRequest, AiDtos.AttributeCandidates> structureOverride;
+    final List<AiDtos.StructureRequest> structureRequests = new CopyOnWriteArrayList<>();
+    final List<String> structureRequestIds = new CopyOnWriteArrayList<>();
+
     @Override
     public AiDtos.AttributeCandidates structure(AiDtos.StructureRequest request, String requestId) {
         otherCalls.add("I01");
-        return fixture.structure(request, requestId);
+        structureRequests.add(request);
+        structureRequestIds.add(requestId);
+        Function<AiDtos.StructureRequest, AiDtos.AttributeCandidates> o = structureOverride;
+        return o != null ? o.apply(request) : fixture.structure(request, requestId);
     }
 
     @Override
