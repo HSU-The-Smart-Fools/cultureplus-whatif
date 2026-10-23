@@ -1,0 +1,39 @@
+# 테스트 전용 override: 같은 PostgreSQL을 쓰는 Spring Boot 앱 2개(App A = app, App B = app-b)로 worker 경쟁을 시험한다.
+# 기본 compose.yml(단일 앱)은 그대로 쓰고, 이 파일은 다중 인스턴스 검증(compose-multi-e2e.ps1)에서만 겹쳐 쓴다.
+#
+#   docker compose -p <일회용 이름> -f compose.yml -f compose.multi-test.yml --env-file <임시 env> up -d --wait
+#
+# - App B는 호스트에 포트를 열지 않는다(요청은 컨테이너 안에서 보낸다). 관리 포트 8081도 공개하지 않는다.
+# - 두 앱 모두 worker 처리 결과(SimulationWorker "worker tick processed", 패키지 com.whatif.simulation.worker)를 DEBUG로 남겨 어느 앱이 무엇을 처리했는지 본다.
+# - App B는 재시작 정책을 끈다(SIGKILL 시험 후 Docker가 자동으로 되살리지 않게).
+services:
+  app:
+    environment:
+      LOGGING_LEVEL_COM_WHATIF_SIMULATION_WORKER: DEBUG   # 패키지 단위(환경변수 로그 레벨은 소문자 logger 이름으로만 매핑된다)
+
+  app-b:
+    image: whatif-b2-app:local     # App A(app)가 빌드한 같은 이미지
+    pull_policy: never
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-whatif}
+      DB_USER: ${DB_USER:-whatif}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 넣으세요}
+      WHATIF_DATA_MODE: MOCK
+      WHATIF_DEMO_FORECAST_ORIGIN: ${WHATIF_DEMO_FORECAST_ORIGIN:-}
+      WHATIF_WORKER_ENABLED: ${WHATIF_WORKER_ENABLED:-false}
+      WHATIF_WORKER_TICK: ${WHATIF_WORKER_TICK:-2s}
+      WHATIF_WORKER_MAX_CONCURRENT_JOBS: ${WHATIF_WORKER_MAX_CONCURRENT_JOBS:-4}
+      WHATIF_CORS_ALLOWED_ORIGINS: ${WHATIF_CORS_ALLOWED_ORIGINS:-}
+      JAVA_OPTS: ${JAVA_OPTS:-}
+      LOGGING_LEVEL_COM_WHATIF_SIMULATION_WORKER: DEBUG   # 패키지 단위(환경변수 로그 레벨은 소문자 logger 이름으로만 매핑된다)
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8081/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    stop_grace_period: 60s
+    restart: "no"

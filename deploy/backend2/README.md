@@ -9,6 +9,8 @@ PostgreSQL 16과 Spring Boot 앱(B1+B2 bootJar)을 Docker Compose로 띄운다. 
 | `compose.yml` | `db`(postgres:16-alpine, 외부 포트 없음, healthcheck) + `app`(DB healthy 후 시작, 127.0.0.1에만 포트) |
 | `.env.example` | 환경변수 예시. 비밀번호는 비어 있다. `.env`는 Git 제외 |
 | `compose-e2e.ps1` | 일회용 compose 프로젝트로 기동 → P01~P08 HTTP E2E → 재기동·데이터 보존 → Healthcheck·종료 신호·worker 복구 검사 → 자기 볼륨만 정리 |
+| `compose.multi-test.yml` | **테스트 전용** override: App B(`app-b`, 호스트 포트 없음, 재시작 정책 없음) 추가, 두 앱 worker DEBUG 로그 |
+| `compose-multi-e2e.ps1` | 같은 DB를 쓰는 앱 2개(worker 둘 다 ON)로 P06 동시 멱등·worker 경쟁·SIGKILL·재시작·DB 장애·deadline 검사 |
 | `db-drafts/` | B2 DB 마이그레이션 초안과 DB 테스트(143건) |
 
 ## 실행
@@ -77,6 +79,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File deploy\backend2\compose-e2e.
   - E: I03 응답 유실(ai_job_id 없음, 이미 claim된 적 있음) → 재전송 금지 정책대로 deadline까지 보류 후 FAILED AI_TIMEOUT. **복구되지 않는 것이 현재 정책이다**(`i03-resend-allowed: false`).
 
 스크립트는 한글 주석이 있어 **UTF-8 BOM**으로 저장한다. BOM이 없으면 Windows PowerShell 5.1이 CP949로 읽어 일부 줄이 주석에 흡수될 수 있다.
+
+## 다중 인스턴스 검사 (App A + App B, 같은 DB)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\backend2\compose-multi-e2e.ps1 [-AppPort 18082] [-KeepVolume]
+```
+
+`compose.yml` 위에 `compose.multi-test.yml`을 겹쳐 일회용 프로젝트(`whatif-b2-multi-<random>`)로 띄운다. 기본 단일 앱 compose는 바뀌지 않는다. App B는 호스트 포트가 없어 요청은 컨테이너 안에서 보낸다. 어느 앱이 어떤 작업을 처리했는지는 두 앱의 worker DEBUG 로그("worker tick processed")로 본다.
+
+- P: 같은 key·body를 A와 B에 같은 순간(컨테이너 시계 barrier) 전송 → 같은 202, Simulation·Plan 1개. 같은 key·다른 body 동시 전송 → 202 하나, 409 IDEMPOTENCY_CONFLICT 하나
+- M: 20건을 두 앱에 나눠 접수 → 두 worker가 나눠 처리, 작업마다 결과 1건, 완료 전환·I03(DISPATCHED) 1번
+- K: **실제 SIGKILL**. 테스트 세션이 `simulation_result`에 EXCLUSIVE 잠금을 걸어 두 앱 worker를 결과 저장 트랜잭션 안에 멈춘다(앱 코드 훅 없음). App B를 `docker kill` → B 트랜잭션 롤백(결과 없음), B의 lease가 남은 동안 A가 손대지 않음, 만료 후 A가 재선점해 완료, B의 version으로 하는 늦은 갱신은 0건
+- D: App B 재시작 → 두 앱이 다시 처리, 이전 결과 불변
+- H: 두 앱 readiness, DB 정지 → 둘 다 503·unhealthy(재시작 없음), 복구 → healthy
+- S: **SQL로 만든 상태(테스트 전용)**: deadline 초과·I03 응답 유실 → 두 worker 모두 I03를 보내지 않고 FAILED AI_TIMEOUT, 결과 없음, 최초 request_id 보존
+- L: DB 비밀번호가 로그에 없음
+
+AI는 B1 Fixture라 "외부 AI 서버에서 I03가 정확히 한 번 실행됨"은 이 검사로 보장하지 않는다(B2가 I03를 한 번만 보냈다는 것은 앱 로그로 확인).
 
 ## 알려진 제약 (B1·AI·계약)
 
