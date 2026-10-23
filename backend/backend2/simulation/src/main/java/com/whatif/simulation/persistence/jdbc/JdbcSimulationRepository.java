@@ -85,10 +85,18 @@ public class JdbcSimulationRepository implements SimulationRepository {
                AND status IN ('QUEUED', 'RUNNING')
                AND lease_until > now()""";
 
+    // I03 직전 확인용이라 deadline 전(DB 시계)에만 연장한다. 앱 시계가 DB보다 늦어도 deadline 뒤 I03를 보내지 않게 한다.
     private static final String RENEW_LEASE = """
             UPDATE simulation
                SET lease_until = now() + CAST(:lease_ms AS bigint) * interval '1 millisecond',
-                   version = version + 1""" + OWNED + "\nRETURNING *";
+                   version = version + 1""" + OWNED + """
+
+               AND now() < deadline_at
+            RETURNING *""";
+
+    // updated_at은 애플리케이션 시계 값이다. 인스턴스 간 시계 차이로 과거 값이 와도 뒤로 가지 않게 해
+    // CHECK(updated_at >= created_at) 위반으로 종료 전환이 막히지 않게 한다.
+    private static final String UPDATED_AT = "GREATEST(CAST(:updated_at AS timestamptz), updated_at)";
 
     private static final String UPDATE_OWNED_STATE = """
             UPDATE simulation
@@ -99,9 +107,9 @@ public class JdbcSimulationRepository implements SimulationRepository {
                    error_jsonb = CAST(:error_jsonb AS jsonb),
                    dispatch_state = :dispatch_state,
                    ai_job_id = COALESCE(ai_job_id, :ai_job_id),
-                   updated_at = :updated_at,
+                   updated_at = %s,
                    lease_until = CASE WHEN :status IN ('QUEUED', 'RUNNING') THEN lease_until END,
-                   version = version + 1""" + OWNED + "\nRETURNING *";
+                   version = version + 1""".formatted(UPDATED_AT) + OWNED + "\nRETURNING *";
 
     // 다음 시도 시각은 DB 시계 기준이고 deadline_at을 넘지 않는다(CONTRACT 45행 "deadline이 상한").
     private static final String NEXT_ATTEMPT_CAPPED =
@@ -144,8 +152,8 @@ public class JdbcSimulationRepository implements SimulationRepository {
                            'request_id', request_id),
                    dispatch_state = 'DONE',
                    lease_until = NULL,
-                   updated_at = :updated_at,
-                   version = version + 1""" + OWNED + """
+                   updated_at = %s,
+                   version = version + 1""".formatted(UPDATED_AT) + OWNED + """
 
                AND now() >= deadline_at
             RETURNING *""";
@@ -160,8 +168,23 @@ public class JdbcSimulationRepository implements SimulationRepository {
                    error_jsonb = NULL,
                    dispatch_state = 'DONE',
                    lease_until = NULL,
-                   updated_at = :updated_at,
-                   version = version + 1""" + OWNED + """
+                   updated_at = %s,
+                   version = version + 1""".formatted(UPDATED_AT) + OWNED + """
+
+               AND now() < deadline_at
+            RETURNING *""";
+
+    // AI UNSUPPORTED 종료. deadline 후에는 바꾸지 않는다(호출자가 FAILED+AI_TIMEOUT으로 끝냄). progress·ai_job_id 보존.
+    private static final String FINISH_UNSUPPORTED = """
+            UPDATE simulation
+               SET status = 'UNSUPPORTED',
+                   current_step = NULL,
+                   failed_step = :failed_step,
+                   error_jsonb = CAST(:error_jsonb AS jsonb),
+                   dispatch_state = 'DONE',
+                   lease_until = NULL,
+                   updated_at = %s,
+                   version = version + 1""".formatted(UPDATED_AT) + OWNED + """
 
                AND now() < deadline_at
             RETURNING *""";
@@ -349,6 +372,19 @@ public class JdbcSimulationRepository implements SimulationRepository {
         addEnum(params, "status", resultStatus);
         addInstant(params, "updated_at", updatedAt);
         Optional<SimulationRow> updated = jdbc.query(COMPLETE_OWNED, params, ROW_MAPPER).stream().findFirst();
+        return updated.map(QueueUpdateResult::applied)
+                .orElseGet(() -> explainNotScheduled(simulationId, expectedVersion, false));
+    }
+
+    @Override
+    public QueueUpdateResult finishUnsupported(String simulationId, long expectedVersion, SimulationStep failedStep,
+                                               String errorJson, Instant updatedAt) {
+        Objects.requireNonNull(updatedAt, "updatedAt");
+        MapSqlParameterSource params = ownedParams(simulationId, expectedVersion);
+        addEnum(params, "failed_step", failedStep);
+        addJson(params, "error_jsonb", errorJson);
+        addInstant(params, "updated_at", updatedAt);
+        Optional<SimulationRow> updated = jdbc.query(FINISH_UNSUPPORTED, params, ROW_MAPPER).stream().findFirst();
         return updated.map(QueueUpdateResult::applied)
                 .orElseGet(() -> explainNotScheduled(simulationId, expectedVersion, false));
     }

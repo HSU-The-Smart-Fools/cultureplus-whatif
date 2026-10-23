@@ -135,8 +135,13 @@ public record SimulationState(SimulationStatus status, int progress, SimulationS
      * UNSUPPORTED의 error 필수 여부와 실패 단계 규칙은 계약 미확정이라 code는 null을 허용하고 실패 단계는 기록하지 않는다.
      */
     public SimulationState toUnsupported(String code) {
+        return toUnsupported(code, null);
+    }
+
+    /** QUEUED/RUNNING → UNSUPPORTED. AI가 실패 단계를 알려 준 경우에만 failedStep을 기록한다(null 허용). */
+    public SimulationState toUnsupported(String code, SimulationStep failedStep) {
         requireNonTerminal(SimulationStatus.UNSUPPORTED);
-        return new SimulationState(SimulationStatus.UNSUPPORTED, progress, null, code, null);
+        return new SimulationState(SimulationStatus.UNSUPPORTED, progress, null, code, failedStep);
     }
 
     private SimulationState toResultStatus(SimulationStatus target) {

@@ -20,13 +20,15 @@ import java.util.Objects;
  *       progress = max(현재, min(AI, 99)) — 결과 저장 전 100 금지, 공개 진행률이 줄지 않게.</li>
  *   <li>COMPLETED/FALLBACK → RUNNING + SAVE_RESULT + progress ≤ 99. 결과 저장(I05)과 완료 전환은 다음 단계.</li>
  *   <li>FAILED → FAILED. error.code가 계약 코드면 그대로, 아니면 SIMULATION_FAILED. 실패 단계는 {@link #failedStep}.</li>
- *   <li>UNSUPPORTED → 정책 미확정(CONTRACT 1.3.1)이라 전환하지 않는다.</li>
+ *   <li>UNSUPPORTED → UNSUPPORTED 종료(CONTRACT 53행). 원인 코드는 AI error.code가 422 계열 공개 코드일 때만 보존하고
+ *       그 외(없음·계약 밖·5xx 코드)는 만들어 내지 않는다(error=null). 실패 단계는 AI steps의 FAILED 단계만 기록한다.
+ *       연결 오류·timeout 같은 통신 장애는 I04 응답이 아니라 예외라서 여기로 오지 않는다.</li>
  *   <li>그 외 값·알 수 없는 단계 코드 → INVALID(응답 불일치).</li>
  * </ul>
  */
 final class AiStatusMapper {
 
-    enum Kind { KEEP, UPDATE, WAIT_FOR_RESULT, FAIL, UNSUPPORTED_DEFERRED, INVALID }
+    enum Kind { KEEP, UPDATE, WAIT_FOR_RESULT, FAIL, UNSUPPORTED, INVALID }
 
     record Decision(Kind kind, SimulationState newState, ApiErrorCode failCode, SimulationStep failedStep) {
     }
@@ -70,8 +72,10 @@ final class AiStatusMapper {
                 SimulationStep step = aiFailedStep != null ? aiFailedStep : failedStep(current, aiJobAssigned);
                 return new Decision(Kind.FAIL, null, code != null ? code : ApiErrorCode.SIMULATION_FAILED, step);
             }
-            case "UNSUPPORTED":
-                return new Decision(Kind.UNSUPPORTED_DEFERRED, current, null, null);
+            case "UNSUPPORTED": {
+                Object aiCode = status.error() == null ? null : status.error().get("code");
+                return new Decision(Kind.UNSUPPORTED, null, unsupportedCode(aiCode), aiFailedStep);
+            }
             default:
                 return invalid();
         }
@@ -86,6 +90,12 @@ final class AiStatusMapper {
             return current.currentStep();
         }
         return aiJobAssigned ? SimulationStep.PREDICT : SimulationStep.DISPATCH;
+    }
+
+    /** UNSUPPORTED 원인 코드: P08 422와 같은 422 계열 공개 코드만. 그 외는 null(새 코드를 만들지 않는다). */
+    static ApiErrorCode unsupportedCode(Object aiCode) {
+        ApiErrorCode code = AiJson.publicCode(aiCode);
+        return code != null && code.httpStatus() == 422 ? code : null;
     }
 
     private static SimulationStep stepWithStatus(List<Step> steps, String stepStatus) {

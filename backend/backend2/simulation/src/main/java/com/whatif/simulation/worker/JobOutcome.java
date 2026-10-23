@@ -18,8 +18,8 @@ public enum JobOutcome {
     RETRY_SCHEDULED,
     /** I03 재전송이 허용되지 않아(멱등 미확인) 보내지 않고 deadline까지 기다린다. */
     DISPATCH_DEFERRED,
-    /** I04 UNSUPPORTED: 처리 정책 미확정이라 상태를 바꾸지 않고 폴링을 계속한다. */
-    UNSUPPORTED_DEFERRED,
+    /** I04 UNSUPPORTED: deadline 전에 UNSUPPORTED로 종료(결과 행 없음, 폴링 중단). */
+    UNSUPPORTED,
     /** 원인 코드와 함께 FAILED로 종료. */
     FAILED,
     /** deadline 초과로 FAILED + AI_TIMEOUT 종료. */
