@@ -1,0 +1,69 @@
+// B2. Spring Boot 실행 진입점. B1 부품은 :wiring 하나로 들어온다(인터페이스 5개 + B1Beans).
+apply plugin: 'org.springframework.boot'
+apply plugin: 'io.spring.dependency-management'
+dependencyManagement { imports { mavenBom 'org.springframework.boot:spring-boot-dependencies:4.1.1' } }
+dependencies {
+    implementation project(':simulation')
+    implementation project(':wiring')
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    // DB·Flyway (README 4장). Boot 4는 starter-flyway가 있어야 Flyway 자동설정이 켜진다.
+    // JPA(Entity·Repository)는 아직 넣지 않는다. 시작 시 B1(b1/) + B2(b2/) 마이그레이션만 적용한다.
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+    // 컨테이너 healthcheck: liveness(프로세스)·readiness(앱 준비 + DB). 관리 포트를 따로 둔다(application.yml).
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    // appIntegrationTest(@Tag("app-it")) 전용: 실제 앱(B1 wiring 포함)을 임의 포트로 띄워 HTTP로 시험한다.
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+// 기본 test(=build)는 DB가 필요한 앱 통합 테스트를 돌리지 않는다.
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'app-it' }
+}
+
+// 실제 Spring Boot HTTP 통합 테스트. 일회용 PostgreSQL에서만 실행한다(simulation/run-jdbc-it.ps1이 함께 실행).
+// 응답 본문은 build/contract-responses/에 남겨 OpenAPI 스키마 검사에 쓴다.
+tasks.register('appIntegrationTest', Test) {
+    group = 'verification'
+    description = '일회용 PostgreSQL에서 앱 HTTP 통합 테스트를 실행한다(@Tag app-it).'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'app-it' }
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
+    systemProperty 'whatif.it.responses', layout.buildDirectory.dir('contract-responses').get().asFile.absolutePath
+    outputs.upToDateWhen { false }
+    doFirst {
+        if (!System.getenv('WHATIF_IT_DB_URL')) {
+            throw new GradleException('WHATIF_IT_DB_URL이 없다. backend2/simulation/run-jdbc-it.ps1로 일회용 DB를 만들어 실행한다.')
+        }
+    }
+}
+
+// B2 SQL 사본 검사: app의 db/migration/b2/ (실행 원본)와 deploy/backend2/db-drafts/ (DB 테스트 러너가 읽는 사본)가
+// 파일 목록·내용(줄바꿈 정규화 후 SHA-256)이 같아야 한다. 어긋나면 build(check)가 실패한다.
+def b2MigrationDir = file('src/main/resources/db/migration/b2')
+def b2DraftDir = rootProject.file('../deploy/backend2/db-drafts')
+def verifyB2MigrationCopies = tasks.register('verifyB2MigrationCopies') {
+    group = 'verification'
+    description = 'db/migration/b2 와 deploy/backend2/db-drafts 의 V*.sql 이 같은지 확인한다.'
+    inputs.files(fileTree(b2MigrationDir) { include 'V*.sql' }, fileTree(b2DraftDir) { include 'V*.sql' })
+    doLast {
+        def sha = { File f ->
+            def text = f.getText('UTF-8').replace('\r\n', '\n')
+            java.security.MessageDigest.getInstance('SHA-256').digest(text.getBytes('UTF-8')).encodeHex().toString()
+        }
+        def list = { File dir -> (dir.listFiles({ File f -> f.name ==~ /V.*\.sql/ } as FileFilter) ?: []).collectEntries { [(it.name): it] } }
+        def app = list(b2MigrationDir)
+        def draft = list(b2DraftDir)
+        if (app.isEmpty()) throw new GradleException("B2 마이그레이션이 없다: $b2MigrationDir")
+        if (app.keySet() != draft.keySet()) {
+            throw new GradleException("B2 마이그레이션 파일 목록 불일치. app=${app.keySet().sort()} drafts=${draft.keySet().sort()}")
+        }
+        def diff = app.keySet().findAll { sha(app[it]) != sha(draft[it]) }.sort()
+        if (diff) throw new GradleException("B2 마이그레이션 내용 불일치(db/migration/b2 ↔ deploy/backend2/db-drafts): $diff")
+    }
+}
+tasks.named('check') { dependsOn verifyB2MigrationCopies }

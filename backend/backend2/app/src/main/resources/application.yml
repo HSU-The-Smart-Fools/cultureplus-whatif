@@ -1,0 +1,66 @@
+# Backend2 소유 설정. B1 설정(facility.yml)은 wiring 모듈 리소스에서 가져온다.
+spring:
+  application:
+    name: whatif-backend
+  config:
+    import: classpath:facility.yml
+  jackson:
+    property-naming-strategy: SNAKE_CASE   # 계약 v1.3은 snake_case
+    deserialization:
+      fail-on-unknown-properties: true     # 모르는 키 거절
+  # DB 접속은 환경변수로만 받는다(README 4장). 기본값은 compose.local.yml과 같다. 비밀번호 기본값은 두지 않는다.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/whatif}
+    username: ${DB_USER:whatif}
+    password: ${DB_PASSWORD:}
+  flyway:
+    # B1 SQL은 wiring 모듈 리소스(b1/), B2 SQL은 이 모듈 리소스(b2/). 버전 순으로 함께 적용한다.
+    locations: classpath:db/migration/b1,classpath:db/migration/b2
+
+# 컨테이너 healthcheck용 Actuator(Spring 앱 자체 상태. FastAPI 내부 Health H01과는 다르다).
+# - 관리 포트를 공개 API 포트와 분리한다(기본 8081). compose는 이 포트를 호스트에 공개하지 않는다.
+# - liveness: 프로세스 상태만(DB 장애로 재시작시키지 않는다). readiness: 앱 준비 상태 + DB 연결.
+# - 상세·구성요소·DB URL 등은 노출하지 않는다({"status":"UP|DOWN"}만).
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+# 종료 신호(SIGTERM) 시 처리 중인 요청을 마치고 worker 스레드 풀·DB 풀을 닫는다.
+server:
+  shutdown: graceful
+spring.lifecycle.timeout-per-shutdown-phase: 20s
+
+# data_mode는 B1과 같은 whatif.data-mode(facility.yml, WHATIF_DATA_MODE)를 쓴다.
+# forecast_origin은 서울 날짜. MOCK 통합시험에서만 고정 기준일을 줄 수 있다(CONTRACT 41행, 예: 2026-10-14). REAL에서 설정하면 기동 실패.
+whatif.demo-forecast-origin: ${WHATIF_DEMO_FORECAST_ORIGIN:}
+# P06 접수: 서버 deadline(CONTRACT 55행 로컬 180초), 202 응답 poll_after_ms(examples/08)
+whatif.simulation.deadline: 180s
+whatif.simulation.poll-after-ms: 2000
+
+# Backend2 DB worker (CONTRACT 45행 로컬 시험 초기값). 기본 꺼짐: 켜면 claim한 작업에 I03/I04를 호출한다.
+whatif:
+  worker:
+    enabled: ${WHATIF_WORKER_ENABLED:false}
+    tick: 2s
+    max-concurrent-jobs: ${WHATIF_WORKER_MAX_CONCURRENT_JOBS:4}
+    lease: 30s
+    poll-interval: 2s
+    retry-initial: 2s
+    retry-max: 10s
+    # AI의 I03 멱등 보장(같은 simulation_id·payload → 같은 ai_job_id)이 구현·시험된 뒤에만 true (CONTRACT 44행)
+    i03-resend-allowed: false

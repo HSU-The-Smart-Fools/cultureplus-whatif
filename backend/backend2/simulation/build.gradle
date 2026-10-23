@@ -1,0 +1,49 @@
+// B2. 상태를 가진 실행 흐름: Plan, Simulation, SimulationResult, Idempotency, worker, 상태 전이.
+// B1 모듈은 인터페이스(*.api, *.model)로만 쓴다. 구현 클래스(*.stub.*)는 import하지 않는다.
+// Bean 조립은 :wiring이 하고 :app이 의존한다. 이 모듈은 :wiring에 의존하지 않는다.
+apply plugin: 'io.spring.dependency-management'
+dependencyManagement { imports { mavenBom 'org.springframework.boot:spring-boot-dependencies:4.1.1' } }
+dependencies {
+    implementation project(':common')
+    implementation project(':facility')
+    implementation project(':scenario')
+    implementation project(':ai-client')
+    // 영속성(persistence): JPA 없이 Spring JDBC. 스키마는 Flyway(app의 db/migration)만 만든다.
+    implementation 'org.springframework:spring-context'   // @Repository
+    implementation 'org.springframework:spring-jdbc'      // NamedParameterJdbcTemplate, spring-tx
+    implementation 'tools.jackson.core:jackson-databind'  // worker: ai_request_jsonb ↔ I03 JobRequest, error_jsonb (Boot 4 = Jackson 3)
+    implementation 'org.slf4j:slf4j-api'
+    // REST 구현 시 추가: spring-boot-starter-webmvc
+
+    // jdbcIntegrationTest(@Tag("jdbc-it")) 전용: 일회용 PostgreSQL에 Flyway로 B1+B2 스키마를 만들고 Repository를 실행한다.
+    testImplementation 'org.flywaydb:flyway-core'
+    testRuntimeOnly 'org.flywaydb:flyway-database-postgresql'
+    testRuntimeOnly 'org.postgresql:postgresql'
+}
+
+// 기본 test(=build)는 DB가 필요 없는 단위 테스트만 돌린다.
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'jdbc-it' }
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
+}
+
+// 실제 PostgreSQL JDBC 통합 테스트. 테스트가 테이블을 비우므로 일회용 DB에서만 실행한다.
+// 보통은 run-jdbc-it.ps1(일회용 PostgreSQL 16 컨테이너 생성·삭제)로 실행한다.
+// 직접 실행: WHATIF_IT_DB_URL, WHATIF_IT_DB_USER, WHATIF_IT_DB_PASSWORD 환경변수 + ./gradlew :simulation:jdbcIntegrationTest
+tasks.register('jdbcIntegrationTest', Test) {
+    group = 'verification'
+    description = '일회용 PostgreSQL에서 JDBC Repository 통합 테스트를 실행한다(@Tag jdbc-it).'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'jdbc-it' }
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
+    systemProperty 'whatif.it.migrations',
+            ['filesystem:' + rootProject.file('backend1/wiring/src/main/resources/db/migration/b1').absolutePath,
+             'filesystem:' + project(':app').file('src/main/resources/db/migration/b2').absolutePath].join(',')
+    outputs.upToDateWhen { false }
+    doFirst {
+        if (!System.getenv('WHATIF_IT_DB_URL')) {
+            throw new GradleException('WHATIF_IT_DB_URL이 없다. run-jdbc-it.ps1로 일회용 DB를 만들어 실행한다.')
+        }
+    }
+}
