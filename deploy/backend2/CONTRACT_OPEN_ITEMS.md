@@ -2,7 +2,7 @@
 
 B2 구현 중 v1.3 계약만으로 정할 수 없어 **잠정 규칙**으로 구현했거나 결정을 미룬 항목이다. B2는 이 값을 임의로 확정하지 않는다. 결정이 나면 아래 "소스 위치"만 바꾸면 되도록 모아 두었다.
 
-- 기준 커밋: main `8a7e9ea`. 경로는 `backend/backend2/` 기준 상대 경로(`simulation/...`, `app/...`).
+- 기준 커밋: main `8a7e9ea`. 단, O-02·O-05·O-06은 Phase 5D(`f049599`, 브랜치 `backend2/final-contract-hardening`) 기준이다. 5D에서 B2가 정한 **잠정 정책**은 `[5D 잠정]`으로 표시했다(상세: [PHASE5D_HARDENING.md](PHASE5D_HARDENING.md)). 경로는 `backend/backend2/` 기준 상대 경로(`simulation/...`, `app/...`).
 - "결정 주체"는 결정에 반드시 참여해야 하는 쪽이다. 계약 문서 수정은 계약 담당이 한다.
 - 관련 테스트의 `[미확정 포함]`·`[잠정]` 표시는 현재 잠정값을 고정하거나 단언을 피한 테스트다. 결정 후 이 테스트를 확정 규칙으로 바꾼다.
 
@@ -11,11 +11,11 @@ B2 구현 중 v1.3 계약만으로 정할 수 없어 **잠정 규칙**으로 구
 | ID | 항목 | 현재 B2 동작 | 결정 주체 |
 |---|---|---|---|
 | O-01 | P07 QUEUED의 `steps[]`·`current_step` | 모두 PENDING, `current_step=null` | 계약 담당, B1(C2 합의) |
-| O-02 | P07 UNSUPPORTED의 `steps`·`error`·`failed_step` | failed_step 있으면 FAILED 모양, 없으면 모두 SKIPPED. error는 저장값 그대로(없으면 null) | 계약 담당, AI, B1 |
+| O-02 | P07 UNSUPPORTED의 `steps`·`error`·`failed_step` | [5D 잠정] error는 AI가 준 422 계열 공개 코드만 저장(없거나 계약 밖이면 null). failed_step은 AI steps의 FAILED 단계만. failed_step 있으면 FAILED 모양, 없으면 모두 SKIPPED | 계약 담당, AI, B1 |
 | O-03 | RUNNING인데 `current_step=null` | PREDICT를 RUNNING으로 표시 | 계약 담당, AI |
 | O-04 | `poll_after_ms` | 진행 중 2000 고정, 종료 0 | 계약 담당, Frontend |
-| O-05 | P08 UNSUPPORTED·FAILED 오류 코드 | 422: 저장된 422 코드 또는 `UNSUPPORTED_FACILITY` / 500: 항상 `SIMULATION_FAILED` | 계약 담당 |
-| O-06 | I04 UNSUPPORTED 종료 정책 | 상태를 바꾸지 않고 polling 계속 → deadline 뒤 `FAILED AI_TIMEOUT` | 계약 담당, AI, B2 |
+| O-05 | P08 UNSUPPORTED·FAILED 오류 코드 | 422: 저장된 422 코드 또는 `UNSUPPORTED_FACILITY` / 500: 항상 `SIMULATION_FAILED`. 원인 없는 UNSUPPORTED는 P07 `error=null`인데 P08은 `UNSUPPORTED_FACILITY` | 계약 담당 |
+| O-06 | I04 UNSUPPORTED 종료 정책 | [5D 잠정] I04 `UNSUPPORTED` → 즉시 Public `UNSUPPORTED` 종료(소유자·DB 기준 deadline 전만). deadline 후 도착이면 `FAILED AI_TIMEOUT` | 계약 담당, AI, B2 |
 | O-07 | I03 재전송 허용 조건 | `i03-resend-allowed=false` 고정. 응답 유실 시 deadline까지 보류 후 FAILED | AI(멱등 구현·시험), B1, B2 |
 | O-08 | JSONB 키 순서와 공개 응답 의미, `public_request_hash` 형식 | P08은 PostgreSQL jsonb가 정규화한 키 순서로 응답. 해시는 소문자 hex 64자, DB CHECK 없음 | 계약 담당, B1 |
 | O-09 | I03 409의 `error.code` | B1 javadoc 가정 `IDEMPOTENCY_CONFLICT` → B2는 재전송 없이 FAILED | 계약 담당, AI, B1 |
@@ -36,11 +36,13 @@ B2 구현 중 v1.3 계약만으로 정할 수 없어 **잠정 규칙**으로 구
 
 ### O-02 P07 UNSUPPORTED의 steps·error·failed_step
 
-- 소스: `StepsCalculator.java:54-56`, `domain/simulation/SimulationState.java:135`(UNSUPPORTED error code null 허용, failed_step 기록 안 함), `app/src/main/resources/db/migration/b2/V202610150137__b2_create_simulation.sql:88`(CHECK가 UNSUPPORTED를 제한하지 않음).
+- 소스: `StepsCalculator.java:54-56`, `domain/simulation/SimulationState.java:137-145`(UNSUPPORTED error code null 허용, failed_step은 호출자가 준 값만), `worker/AiStatusMapper.java:75-78·96-99`(원인 코드·실패 단계 결정), `app/src/main/resources/db/migration/b2/V202610150137__b2_create_simulation.sql:88`(CHECK가 UNSUPPORTED를 제한하지 않음).
 - 현재 동작: failed_step이 있으면 FAILED와 같은 모양(앞 COMPLETED·해당 FAILED·뒤 SKIPPED), 없으면 모두 SKIPPED. `error`는 저장된 값을 그대로, 없으면 null(만들어 내지 않음). `current_step=null`, `poll_after_ms=0`.
+- [5D 잠정] worker가 저장하는 값: AI I04 `error.code`가 `ApiErrorCode`의 422 계열(`UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNCONFIRMED_ATTRIBUTES`, `INVALID_SCENARIO`, `UNSUPPORTED_MOCK_SCENARIO`)이면 그 코드, 그 외(없음, 계약 61행의 `UNSUPPORTED_TARGET_WEEK`처럼 `ApiErrorCode`에 없는 코드, 5xx 코드)는 `error=null`(AI 코드는 WARN 로그에만). failed_step은 AI steps에 FAILED가 있을 때만.
+- 알려진 차이: failed_step 없는 UNSUPPORTED는 I03가 끝났어도 DISPATCH까지 SKIPPED로 보인다(OpenAPI 위반은 아님, 표시 문제).
 - 확정 필요: UNSUPPORTED에서 `error` 필수 여부와 코드(예: `UNSUPPORTED_TARGET_WEEK`, `UNSUPPORTED_MOCK_SCENARIO`), 단계 상태(FAILED인지 SKIPPED인지), failed_step 필수 여부.
 - DB: 미확정 2·3.
-- 관련 테스트: `SimulationStatusHttpIT`(`[미확정 포함] UNSUPPORTED`, 293행), `StepsCalculatorTest` 79행.
+- 관련 테스트: `SimulationStatusHttpIT`(`[미확정 포함] UNSUPPORTED`, 293행), `StepsCalculatorTest` 79행, `AiStatusMapperTest.unsupportedCauseAndStep`, `SimulationWorkerUnsupportedIT`.
 
 ### O-03 RUNNING인데 current_step이 null
 
@@ -65,10 +67,11 @@ B2 구현 중 v1.3 계약만으로 정할 수 없어 **잠정 규칙**으로 구
 
 ### O-06 I04 UNSUPPORTED 종료 정책
 
-- 소스: `AiStatusMapper.java:73-74`(`UNSUPPORTED_DEFERRED`), `SimulationJobProcessor.java:213-216`(경고 로그 후 polling 예약), `worker/JobOutcome.java:21`.
-- 현재 동작: 상태를 바꾸지 않고 계속 조회한다. AI가 계속 UNSUPPORTED면 deadline(180초) 뒤 `FAILED + AI_TIMEOUT`이 된다. 즉 **현재 main에서 worker가 Public UNSUPPORTED를 만드는 경로는 없다.**
-- 확정 필요: AI UNSUPPORTED를 즉시 Public UNSUPPORTED로 종료할지, 그때 `error.code`(AI 코드 보존 여부)와 failed_step(O-02), P08 422 코드(O-05). AI가 어떤 경우에 I03 뒤 UNSUPPORTED를 내는지(I02에서 이미 걸러지는지)도 AI가 밝혀야 한다.
-- 관련 테스트: `AiStatusMapperTest`(`UNSUPPORTED는 정책 미확정이라 보류 …`, 93행), `SimulationWorkerIT`(`I04 UNSUPPORTED: 정책 미확정이라 … 폴링만 계속`, 400행).
+- 5C-2(main `8a7e9ea`) 동작: 상태를 바꾸지 않고 계속 조회 → deadline(180초) 뒤 `FAILED + AI_TIMEOUT`. worker가 Public UNSUPPORTED를 만드는 경로가 없었다.
+- [5D 잠정] 현재 동작: I04가 `status=UNSUPPORTED`를 주면 즉시 Public `UNSUPPORTED`로 종료한다. `dispatch_state=DONE`, lease 해제, `current_step=null`, progress·`ai_job_id` 보존, 결과 행 없음, 이후 polling 없음. 소유자(version·lease)이고 DB 시계로 deadline 전일 때만 바꾸고, deadline이 지났으면 `FAILED + AI_TIMEOUT`. 연결 오류·timeout·5xx(`AiClientException`)는 UNSUPPORTED로 보지 않는다. 원인·단계는 O-02, P08 코드는 O-05.
+- 소스: `worker/AiStatusMapper.java:75-78`, `worker/SimulationJobProcessor.java:218·392`(`unsupported()`), `persistence/jdbc/JdbcSimulationRepository.java:178`(`FINISH_UNSUPPORTED`), `worker/JobOutcome.java:22`.
+- 확정 필요: 위 잠정 정책 승인 여부, UNSUPPORTED `error` 필수 여부와 허용 코드(`UNSUPPORTED_TARGET_WEEK`를 `ApiErrorCode`에 넣을지), AI가 어떤 경우에 I03 뒤 UNSUPPORTED를 내는지(I02에서 이미 걸러지는지).
+- 관련 테스트: `AiStatusMapperTest.unsupportedAndInvalid`·`unsupportedCauseAndStep`, `SimulationWorkerIT.unsupportedTerminates`(5D에서 기대값을 "polling 계속" → "UNSUPPORTED 종료"로 변경), `SimulationWorkerUnsupportedIT` 8건.
 
 ### O-07 I03 재전송 허용 조건
 

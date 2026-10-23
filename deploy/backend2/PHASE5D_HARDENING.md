@@ -1,7 +1,7 @@
 # Phase 5D — 계약 정합성·안정성 보완 (Backend2)
 
-2026-10-24, 브랜치 `backend2/final-contract-hardening`(origin/main `8a7e9ea` 기준).
-`BACKEND2_HANDOFF.md`는 문서 PR 브랜치(`backend2/integration-readiness`)에만 있고 아직 main에 없어서, 충돌을 피하려고 이 문서를 따로 둔다. 두 브랜치가 모두 병합되면 HANDOFF 10·11장에서 이 문서를 링크한다.
+2026-10-24, 브랜치 `backend2/final-contract-hardening`(코드 커밋 `f049599`, 이후 PR #9 문서가 들어간 main `478a22b`를 병합).
+이 문서는 Phase 5D의 **상세 수정·테스트 기록**이다. 전체 요약과 인수인계는 [BACKEND2_HANDOFF.md](BACKEND2_HANDOFF.md)를 본다.
 
 모든 검증은 실제 PostgreSQL + B2 테스트 전용 Stub AI(`ScriptedAiClient`)로 했다. **실제 AI 서버와는 시험하지 않았다(MOCK/Stub 검증).**
 

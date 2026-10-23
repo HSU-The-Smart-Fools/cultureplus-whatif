@@ -21,7 +21,8 @@ PostgreSQL 16과 Spring Boot 앱(B1+B2 bootJar)을 Docker Compose로 띄운다. 
 | `FRONTEND_INTEGRATION.md` | Frontend | P01~P08 호출 순서, Idempotency-Key, polling, 오류·request_id, MOCK 문구, CORS, 새로고침 복원 |
 | `AI_ACCEPTANCE_TESTS.md` | B1·AI·B2 | 실제 AI 연동 수용 테스트(I01~I05·H01, I03 멱등), `i03-resend-allowed` 변경 조건 |
 | `CONTRACT_OPEN_ITEMS.md` | 계약 담당·B1·AI | B2 관련 CONTRACT 1.3.1 미확정 사항(소스 위치·현재 동작·관련 테스트·결정 주체) |
-| `INTEGRATION_BLOCKERS.md` | 전체 | 통합 차단 사항, 담당자별 완료 조건, 실제 AI 통합 최소 조건 |
+| `INTEGRATION_BLOCKERS.md` | 전체 | 통합 차단 사항, 담당자별 완료 조건, 실제 AI 통합 최소 조건, B2 해결 사항(Phase 5D) |
+| `PHASE5D_HARDENING.md` | B1·AI·B2 | Phase 5D 수정(UNSUPPORTED 종료, DB 시계 기준 deadline, `updated_at` 역행 방지)의 상세·시계 분석·테스트 기록 |
 
 ## 실행
 
@@ -113,4 +114,4 @@ AI는 B1 Fixture라 "외부 AI 서버에서 I03가 정확히 한 번 실행됨"�
 - B1 Fixture가 MOCK 고정 조건 밖도 예측 가능으로 답하고, `AiResultValidator`가 주차·합계·구간을 검증하지 않는다. 정상 E2E는 MOCK 고정 조건(examples/06)만 쓴다.
 - I01 Fixture는 후보를 항상 빈 배열로 준다.
 - 실제 `HttpInternalAiClient`가 없어 실제 AI 연동·I03 재전송 멱등은 시험할 수 없다.
-- P07 steps[]의 QUEUED·UNSUPPORTED·단계 없는 RUNNING 규칙과 UNSUPPORTED 처리 정책은 CONTRACT 1.3.1 미확정이다.
+- P07 steps[]의 QUEUED·UNSUPPORTED·단계 없는 RUNNING 규칙은 CONTRACT 1.3.1 미확정이다. I04 UNSUPPORTED 종료는 Phase 5D 잠정 정책으로 동작한다(`CONTRACT_OPEN_ITEMS.md` O-02·O-05·O-06).

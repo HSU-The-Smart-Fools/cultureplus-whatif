@@ -150,13 +150,13 @@ async function poll(id) {
 | `COMPLETED` | 결과 저장 완료, progress=100 | P08 호출 |
 | `FALLBACK` | 검증된 대체 모델로 완료 | P08 호출, "대체 모델" 안내(`fallback_reason_code`) |
 | `FAILED` | 실패. `error.code`에 원인(예: `AI_TIMEOUT`, `examples/23`) | P08을 부르지 않는다. 원인·request_id 표시 |
-| `UNSUPPORTED` | 이 조건은 예측 불가 | P08을 부르지 않는다. "예측 지원 범위 밖" 표시 |
+| `UNSUPPORTED` | 이 조건은 예측 불가. `error.code`에 원인이 있을 수 있다(422 계열 코드, 없으면 `error=null`) | P08을 부르지 않는다. "예측 지원 범위 밖" 표시. `error`가 null이어도 깨지지 않게 |
 
 - 간격은 서버가 준 `poll_after_ms`를 따른다(현재 진행 중 2000ms, 종료 0). 임의로 더 짧게 조회하지 않는다.
 - **화면 60초 안내**: 60초가 지나도 진행 중이면 "아직 실행 중입니다" 안내만 하고 조회를 계속한다. 자동 재실행(새 P06)은 하지 않는다. 서버 deadline은 접수 후 180초이며, 넘으면 서버가 `FAILED + AI_TIMEOUT`으로 바꾼다.
 - `progress`는 줄어들지 않는다. `RUNNING`에서 100은 나오지 않는다.
 - `steps[]`는 항상 `DISPATCH → PREDICT → SAVE_RESULT` 3개다. `QUEUED`(모두 `PENDING`), `UNSUPPORTED`, 단계 정보가 없는 `RUNNING`의 표시는 **CONTRACT 1.3.1 미확정이라 잠정 규칙**이다(`CONTRACT_OPEN_ITEMS.md`). steps 모양에 의존한 분기를 만들지 말고 `status`로 분기한다.
-- 현재 main worker는 AI가 `UNSUPPORTED`를 돌려줘도 상태를 바꾸지 않는다(정책 미확정, 결국 deadline 뒤 `FAILED AI_TIMEOUT`). 그래도 `UNSUPPORTED`는 계약 상태이므로 화면은 처리해야 한다.
+- Phase 5D부터 worker는 AI가 `UNSUPPORTED`를 주면 바로 `UNSUPPORTED`로 끝낸다(`progress`는 마지막 값, `current_step=null`, `poll_after_ms=0`). 원인 코드와 steps 모양은 **잠정**이다(`CONTRACT_OPEN_ITEMS.md` O-02·O-06): 원인이 없으면 `error=null`이고, 실패 단계가 없으면 steps가 모두 `SKIPPED`로 보인다. deadline(180초)을 넘긴 뒤 도착한 UNSUPPORTED는 `FAILED AI_TIMEOUT`이 된다. 실제 AI와는 아직 시험하지 않았다(Stub 검증).
 - 404 `SIMULATION_NOT_FOUND`: 저장해 둔 ID가 없는 경우(다른 DB·초기화). 저장소에서 지우고 처음 화면으로.
 
 ## 6. P08 결과
@@ -167,7 +167,7 @@ async function poll(id) {
 |---|---|---|
 | 200 | `SimulationResult`(저장된 결과, 다시 계산하지 않음) | 결과 화면 |
 | 409 `RESULT_NOT_READY` | 아직 `QUEUED`/`RUNNING` (`examples/19`) | P07 조회로 돌아간다 |
-| 422 | `UNSUPPORTED` 종료 | 예측 불가 안내 |
+| 422 | `UNSUPPORTED` 종료. `error.code`는 P07에 저장된 원인 코드, 원인이 없으면 잠정 기본값 `UNSUPPORTED_FACILITY`(O-05) | 예측 불가 안내. 코드별 세부 문구는 P07 `error`가 있을 때만 |
 | 500 `SIMULATION_FAILED` | `FAILED` 종료. 원인은 P07 `error.code`에 있다 | 원인은 P07 응답으로 표시 |
 | 404 `SIMULATION_NOT_FOUND` | 없는 ID | 저장소 정리 |
 
