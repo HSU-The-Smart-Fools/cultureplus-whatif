@@ -13,6 +13,15 @@ PostgreSQL 16과 Spring Boot 앱(B1+B2 bootJar)을 Docker Compose로 띄운다. 
 | `compose-multi-e2e.ps1` | 같은 DB를 쓰는 앱 2개(worker 둘 다 ON)로 P06 동시 멱등·worker 경쟁·SIGKILL·재시작·DB 장애·deadline 검사 |
 | `db-drafts/` | B2 DB 마이그레이션 초안과 DB 테스트(143건) |
 
+팀 통합 준비 문서:
+
+| 문서 | 대상 | 내용 |
+|---|---|---|
+| `FRONTEND_INTEGRATION.md` | Frontend | P01~P08 호출 순서, Idempotency-Key, polling, 오류·request_id, MOCK 문구, CORS, 새로고침 복원 |
+| `AI_ACCEPTANCE_TESTS.md` | B1·AI·B2 | 실제 AI 연동 수용 테스트(I01~I05·H01, I03 멱등), `i03-resend-allowed` 변경 조건 |
+| `CONTRACT_OPEN_ITEMS.md` | 계약 담당·B1·AI | B2 관련 CONTRACT 1.3.1 미확정 사항(소스 위치·현재 동작·관련 테스트·결정 주체) |
+| `INTEGRATION_BLOCKERS.md` | 전체 | 통합 차단 사항, 담당자별 완료 조건, 실제 AI 통합 최소 조건 |
+
 ## 실행
 
 ```powershell
