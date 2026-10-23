@@ -47,7 +47,16 @@ services:
       WHATIF_CORS_ALLOWED_ORIGINS: ${WHATIF_CORS_ALLOWED_ORIGINS:-}
       JAVA_OPTS: ${JAVA_OPTS:-}
     ports:
-      - "127.0.0.1:${APP_PORT:-8080}:8080"         # localhost에만
+      - "127.0.0.1:${APP_PORT:-8080}:8080"         # localhost에만. 관리 포트 8081(Actuator)은 공개하지 않는다
+    healthcheck:
+      # readiness(앱 준비 + DB). DB 장애 → unhealthy(재시작하지 않음), DB 복구 → healthy.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8081/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    # SIGTERM 뒤 graceful shutdown(요청 마무리 20s + worker 스레드 풀 정리 최대 30s)을 기다린다.
+    stop_grace_period: 60s
     restart: unless-stopped
 
 volumes:

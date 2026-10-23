@@ -12,6 +12,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     runtimeOnly 'org.postgresql:postgresql'
+    // 컨테이너 healthcheck: liveness(프로세스)·readiness(앱 준비 + DB). 관리 포트를 따로 둔다(application.yml).
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
     // appIntegrationTest(@Tag("app-it")) 전용: 실제 앱(B1 wiring 포함)을 임의 포트로 띄워 HTTP로 시험한다.
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

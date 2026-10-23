@@ -17,6 +17,34 @@ spring:
     # B1 SQL은 wiring 모듈 리소스(b1/), B2 SQL은 이 모듈 리소스(b2/). 버전 순으로 함께 적용한다.
     locations: classpath:db/migration/b1,classpath:db/migration/b2
 
+# 컨테이너 healthcheck용 Actuator(Spring 앱 자체 상태. FastAPI 내부 Health H01과는 다르다).
+# - 관리 포트를 공개 API 포트와 분리한다(기본 8081). compose는 이 포트를 호스트에 공개하지 않는다.
+# - liveness: 프로세스 상태만(DB 장애로 재시작시키지 않는다). readiness: 앱 준비 상태 + DB 연결.
+# - 상세·구성요소·DB URL 등은 노출하지 않는다({"status":"UP|DOWN"}만).
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+# 종료 신호(SIGTERM) 시 처리 중인 요청을 마치고 worker 스레드 풀·DB 풀을 닫는다.
+server:
+  shutdown: graceful
+spring.lifecycle.timeout-per-shutdown-phase: 20s
+
 # data_mode는 B1과 같은 whatif.data-mode(facility.yml, WHATIF_DATA_MODE)를 쓴다.
 # forecast_origin은 서울 날짜. MOCK 통합시험에서만 고정 기준일을 줄 수 있다(CONTRACT 41행, 예: 2026-10-14). REAL에서 설정하면 기동 실패.
 whatif.demo-forecast-origin: ${WHATIF_DEMO_FORECAST_ORIGIN:}

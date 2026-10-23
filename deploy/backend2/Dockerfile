@@ -21,9 +21,13 @@ RUN groupadd --system whatif && useradd --system --gid whatif --home-dir /app --
 WORKDIR /app
 COPY --from=build --chown=whatif:whatif /app.jar /app/app.jar
 USER whatif
+# 8080 = 공개 API. 8081 = Actuator 관리 포트(컨테이너 안 healthcheck용, compose는 호스트에 공개하지 않는다).
 EXPOSE 8080
 ENV JAVA_OPTS=""
-# actuator가 없어 가장 가벼운 공개 조회(P01, DB·AI 미사용)로 HTTP 기동 여부만 본다.
-HEALTHCHECK --interval=5s --timeout=3s --start-period=60s --retries=12 \
-    CMD curl -fsS -o /dev/null http://127.0.0.1:8080/api/v1/planner/options || exit 1
+# readiness = 앱 준비 상태 + DB 연결. Docker healthcheck는 하나라 서비스 가능 여부(readiness)를 쓴다.
+# Docker는 unhealthy만으로 컨테이너를 재시작하지 않는다(DB 장애가 앱 재시작으로 이어지지 않음).
+# liveness(/actuator/health/liveness)는 프로세스 생존만 보며, 오케스트레이터(ECS·K8s)에서 따로 연결한다.
+HEALTHCHECK --interval=5s --timeout=3s --start-period=60s --retries=3 \
+    CMD curl -fsS -o /dev/null http://127.0.0.1:8081/actuator/health/readiness || exit 1
+# exec로 java가 PID 1이 되어 SIGTERM을 직접 받는다(graceful shutdown: application.yml server.shutdown).
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
