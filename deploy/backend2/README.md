@@ -17,6 +17,7 @@ PostgreSQL 16과 Spring Boot 앱(B1+B2 bootJar)을 Docker Compose로 띄운다. 
 
 | 문서 | 대상 | 내용 |
 |---|---|---|
+| `BACKEND2_HANDOFF.md` | 전체 | Backend2 인수인계: 범위·구조·실행·테스트·환경변수·B1/AI 연동 지점·제한사항·시연 전 확인·서버 이전 참고 |
 | `FRONTEND_INTEGRATION.md` | Frontend | P01~P08 호출 순서, Idempotency-Key, polling, 오류·request_id, MOCK 문구, CORS, 새로고침 복원 |
 | `AI_ACCEPTANCE_TESTS.md` | B1·AI·B2 | 실제 AI 연동 수용 테스트(I01~I05·H01, I03 멱등), `i03-resend-allowed` 변경 조건 |
 | `CONTRACT_OPEN_ITEMS.md` | 계약 담당·B1·AI | B2 관련 CONTRACT 1.3.1 미확정 사항(소스 위치·현재 동작·관련 테스트·결정 주체) |

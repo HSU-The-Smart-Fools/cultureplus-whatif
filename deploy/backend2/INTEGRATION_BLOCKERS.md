@@ -24,7 +24,7 @@
 | **B1** | `HttpInternalAiClient`: I01~I05·H01 HTTP 호출, connect 2초/read 5초(P04 30초), `X-Internal-Api-Key`·`X-Request-Id` 전송, 연결 실패·5xx→`AI_UNAVAILABLE`, 스키마 불일치→`AI_RESPONSE_INVALID`, timeout→`AI_TIMEOUT`, I03 409→`IDEMPOTENCY_CONFLICT`, 없는 Job→aiCode `AI_JOB_NOT_FOUND`, I04/I05만 `retryable`, **I03 자동 재시도 없음** | B1 단위 시험(계약 예시 12~18·26으로 직렬화·역직렬화) + `AI_ACCEPTANCE_TESTS.md` B 단계 | X1 |
 | B1 | Fixture·I02 결과에서 MOCK 범위 판정(examples/06 조건 외 → `predictable=false`+`UNSUPPORTED_MOCK_SCENARIO`, `closed_dates` 비어 있지 않음 포함) | B2 `SimulationAdmissionHttpIT`·`SimulationValidationHttpIT`의 SKIP 2건이 PASS | X3 |
 | B1 | `AiResultValidator` 규칙(check_contract.py 나머지) | fixture 11/17/25/26 통과, 부정 사례 거절 단위 시험 | X4 |
-| B1 | 실제 AI 사용 설정(주소·키 환경변수 이름)과 Fixture/HTTP 선택 방법 문서 | B2가 compose에 넣을 수 있는 값 목록 | X1, B2 S6 |
+| B1 | 실제 AI 사용 설정 연결. B1 `facility.yml`에 `whatif.ai.base-url`(`AI_BASE_URL`), `whatif.ai.internal-api-key`(`AI_INTERNAL_API_KEY`), timeout, `whatif.ai.client: fixture\|http` 키는 이미 있으나 `B1Beans`가 아직 읽지 않고 항상 Fixture를 쓴다 | `whatif.ai.client=http`로 HTTP 클라이언트가 선택되고, B2가 compose에 넣을 값 목록 확정 | X1, B2 S6 |
 | **AI** | v1.3 서버: H01, I01~I05를 OpenAPI v1.3대로(JSON 키·Enum·required·additionalProperties false) | A 단계 시험 + 스키마 검사 | X2 |
 | AI | 영속 `ai_job`(simulation_id UNIQUE, request_hash), I03 멱등(같은 요청→같은 ai_job_id·최초 202, 다른 payload→409), 재시작 후 같은 Job 복구 | AT-I03-1~9 기록 | X2, O-07 |
 | AI | Docker 이미지·실행 문서(포트, 환경변수, health) | `docker run` 후 H01 READY | X2 |
@@ -42,7 +42,7 @@
 1. AI v1.3 서버가 컨테이너로 떠서 H01 READY, I02~I05가 `examples/12~17`과 같은 구조로 응답(I01은 선택 기능이라 나중에 가능).
 2. B1 `HttpInternalAiClient`가 main에 들어오고, 설정으로 Fixture와 HTTP 클라이언트를 고를 수 있음.
 3. B1 MOCK 범위 판정 완료(SKIP 2건 해소). `AiResultValidator`는 최소한 합계·주차·모델/snapshot 대조 규칙.
-4. `X-Internal-Api-Key`·AI 주소의 환경변수 이름 합의.
+4. AI 주소·내부 키 환경변수(B1 `facility.yml`의 `AI_BASE_URL`·`AI_INTERNAL_API_KEY`, 기본 주소 `http://localhost:8000`)를 AI 서버의 실제 포트·키 방식과 맞춤. 값은 임의로 정하지 않는다.
 5. `i03-resend-allowed=false` 그대로 시작(멱등 시험 전에는 바꾸지 않는다).
 
 이 다섯 가지가 되면 B2가 compose에 AI를 넣고 `AI_ACCEPTANCE_TESTS.md` B 단계를 실행한다. 1.3.1 미확정 사항은 통합을 막지 않지만, 결정 전 화면은 `status` 기준으로만 분기해야 한다.
