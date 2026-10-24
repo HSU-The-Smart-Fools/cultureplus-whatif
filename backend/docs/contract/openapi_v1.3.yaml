@@ -16,11 +16,16 @@ paths:
       description: ''
       responses:
         '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlannerOptions'
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
   /api/v1/facilities:
     get:
       operationId: P02
@@ -30,18 +35,25 @@ paths:
         시설만. 날짜별 predictable은 P05가 결정.
       responses:
         '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/FacilitiesResponse'
         '400':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
       parameters:
+      - $ref: '#/components/parameters/XRequestId'
       - name: keyword
         in: query
         required: false
@@ -77,18 +89,25 @@ paths:
       description: ''
       responses:
         '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/FacilityDetail'
         '404':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
       parameters:
+      - $ref: '#/components/parameters/XRequestId'
       - name: facility_id
         in: path
         required: true
@@ -104,24 +123,36 @@ paths:
       description: ''
       responses:
         '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StructureResponse'
         '400':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '502':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '504':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
@@ -133,6 +164,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StructureRequest'
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
   /api/v1/simulations/validate:
     post:
       operationId: P05
@@ -141,98 +174,63 @@ paths:
       description: ''
       responses:
         '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationResponse'
         '400':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '404':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '409':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '502':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '504':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ScenarioInput'
-  /api/v1/simulations:
-    post:
-      operationId: P06
-      tags:
-      - Public
-      description: 필수 요청 키. 동일 key와 정규화 body는 최초 202 응답 재사용. 접수 후 AI dispatch 장애는 status로 확인. Admission
-        실패는 저장하지 않는다.
-      responses:
-        '202':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SimulationAccepted'
-        '400':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '404':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '409':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '422':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '502':
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '504':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
@@ -245,6 +243,86 @@ paths:
             schema:
               $ref: '#/components/schemas/ScenarioInput'
       parameters:
+      - $ref: '#/components/parameters/XRequestId'
+  /api/v1/simulations:
+    post:
+      operationId: P06
+      tags:
+      - Public
+      description: 필수 요청 키. 동일 key와 정규화 body는 최초 202 응답 재사용. 접수 후 AI dispatch 장애는 status로 확인. Admission
+        실패는 저장하지 않는다.
+      responses:
+        '202':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulationAccepted'
+        '400':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '502':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '504':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioInput'
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
       - name: Idempotency-Key
         in: header
         required: true
@@ -261,18 +339,25 @@ paths:
       description: ''
       responses:
         '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimulationStatus'
         '404':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
       parameters:
+      - $ref: '#/components/parameters/XRequestId'
       - name: simulation_id
         in: path
         required: true
@@ -288,36 +373,52 @@ paths:
       description: ''
       responses:
         '200':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimulationResult'
         '404':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '409':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '422':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '500':
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
           description: Error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
       parameters:
+      - $ref: '#/components/parameters/XRequestId'
       - name: simulation_id
         in: path
         required: true
@@ -356,6 +457,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StructureRequest'
+      parameters:
+      - $ref: '#/components/parameters/XRequestIdInternal'
       security:
       - InternalKey: []
     servers:
@@ -391,6 +494,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AIValidateRequest'
+      parameters:
+      - $ref: '#/components/parameters/XRequestIdInternal'
       security:
       - InternalKey: []
     servers:
@@ -438,6 +543,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AIJobRequest'
+      parameters:
+      - $ref: '#/components/parameters/XRequestIdInternal'
       security:
       - InternalKey: []
     servers:
@@ -462,6 +569,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
       parameters:
+      - $ref: '#/components/parameters/XRequestIdInternal'
       - name: ai_job_id
         in: path
         required: true
@@ -511,6 +619,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
       parameters:
+      - $ref: '#/components/parameters/XRequestIdInternal'
       - name: ai_job_id
         in: path
         required: true
@@ -541,6 +650,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+      parameters:
+      - $ref: '#/components/parameters/XRequestId'
       security:
       - InternalKey: []
     servers:
@@ -2917,6 +3028,30 @@ components:
       - start_time
       - end_time
       - closed_dates
+  parameters:
+    XRequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: '요청 추적 ID(선택). 형식이 맞으면 서버가 그대로 쓰고, 없거나 형식이 틀리면 REQ_+32자 ID를 만든다(거절하지 않는다). H01에서도 선택이다.'
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,100}$'
+    XRequestIdInternal:
+      name: X-Request-Id
+      in: header
+      required: true
+      description: 'Spring이 항상 보내는 요청 추적 ID. P04·P05·P06 중 호출은 그 요청의 ID, worker 호출(I03~I05)은 simulation.request_id. AI가 오류 본문 request_id와 응답 헤더로 돌려줄지는 AI 확인 사항이다.'
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,100}$'
+  headers:
+    XRequestId:
+      description: '이 요청의 추적 ID. 모든 Public 응답(오류 포함)에 있고 오류 본문 error.request_id와 같다. CORS로 노출한다.'
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,100}$'
   securitySchemes:
     InternalKey:
       type: apiKey

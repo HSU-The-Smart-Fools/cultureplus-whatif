@@ -21,10 +21,18 @@ B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 �
 | 오류 코드 4개 | ROUTE_NOT_FOUND 404, METHOD_NOT_ALLOWED 405(Allow 헤더 유지), NOT_ACCEPTABLE 406, UNSUPPORTED_MEDIA_TYPE 415. 공통 ApiError, request_id 포함, message=코드 이름 | 8장, openapi ErrorDetail.code |
 | 업무 코드 5개 | INVALID_DATE_RANGE, INVALID_TIME_RANGE, FREE_WITH_AMOUNT, UNDECIDED_WITH_AMOUNT, PAID_ALL_ZERO (조건은 B1 BasicScenarioValidator 실제 동작) | 1장, 8장 표 |
 | 공통 오류 코드 표 | 코드/HTTP/의미/사용 API/구분(공개·업무·내부) 신설. openapi `ErrorDetail.code` description에 공개 코드 목록(enum은 두지 않음) | 8장 |
+| X-Request-Id | 헤더 이름·형식 `^[A-Za-z0-9_-]{1,100}$`. Public 요청은 선택(형식 밖이면 `REQ_`+32자 생성, 거절 안 함), 모든 Public 응답에 반환(= error.request_id), Spring→AI I01~I05 필수(H01 선택). AI 응답 헤더 반환 여부는 AI 확인. openapi `components.parameters.XRequestId`·`XRequestIdInternal`, `components.headers.XRequestId` | 8장, openapi |
+| O-01 | QUEUED는 current_step=null, steps 모두 PENDING(I03 수락 뒤도 같음). B2 구현 기준 | 5장 |
+| O-03 | AI RUNNING이 단계를 주지 않으면 Public은 PREDICT RUNNING으로 표시(Public 표시만 확정, AI가 단계를 항상 줄지는 AI 확인). B2 구현 기준 | 5장 |
+| O-04 | poll_after_ms: QUEUED·RUNNING(202 포함) 2000, terminal 0. 배포값은 설정, 202 최소 500 유지. B2 구현 기준 | 5장 |
+| O-06 | I04 UNSUPPORTED → 즉시 Public UNSUPPORTED 종료(DONE, 결과 없음, 이후 호출 없음), deadline 뒤 도착은 FAILED+AI_TIMEOUT, 통신 오류는 UNSUPPORTED 아님. error·steps는 O-02 결정 대기. B2 PR #10 구현 기준 | 5장 |
+| O-07 | I03 재전송은 설정 기본 false. 44행 조건이 AI 멱등 시험 기록으로 확인되고 O-09가 정해진 뒤에만 true. B2 구현 기준 | 4장 |
+| O-08 | 공개 JSON 객체 키 순서는 의미 없음(값·배열 순서·숫자 표기는 보존). public_request_hash는 소문자 hex 64자, DB CHECK 없음. B2 구현 기준 | 8장 |
+| D-6 | simulation_id `SIM_`, plan_id `PLN_` 접두어의 불투명 문자열(1~100자), 클라이언트는 접두어 뒤를 해석하지 않음. B2 구현 기준 | 8장 |
 
 ## 결정 대기 (B2·AI와 결정, 본문에는 넣지 않음)
 
-O-01 QUEUED steps·current_step, O-02 UNSUPPORTED steps·error·failed_step(UNSUPPORTED_TARGET_WEEK 공개 여부 포함), O-03 RUNNING인데 current_step=null, O-04 poll_after_ms, O-05 P08 422/500 코드, O-06 I04 UNSUPPORTED 종료 정책(B2 PR #10이 먼저 구현), O-07 I03 재전송 조건, O-08 JSONB 키 순서·해시 형식, O-09 I03 409 코드, O-10 I05 409/422 코드, O-11 X-Internal-Api-Key 실패 응답, D-6 ID 접두어 형식. 출처: `deploy/backend2/CONTRACT_OPEN_ITEMS.md`, `deploy/backend2/db-drafts/README.md`.
+O-02 UNSUPPORTED error·steps·failed_step(제안: error 필수, UNSUPPORTED_TARGET_WEEK를 422 공개 코드로 추가, failed_step 없으면 PREDICT), O-05 P08 422/500 코드(O-02가 정해지면 해소), O-09 I03 409 코드, O-10 I05 409/422 코드, O-11 X-Internal-Api-Key 실패 응답, UNSUPPORTED 원인 허용 코드(INVALID_SCENARIO·UNCONFIRMED_ATTRIBUTES 포함 여부). 출처: `deploy/backend2/CONTRACT_OPEN_ITEMS.md`, `deploy/backend2/db-drafts/README.md`.
 - `DATA_SNAPSHOT_UNAVAILABLE`(500): 서버 코드 목록에만 있고 의미·사용 API의 근거가 없다. 표에 "확인 필요"로 둔다.
 
 ## 반영 대기
