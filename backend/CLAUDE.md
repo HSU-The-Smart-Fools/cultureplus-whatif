@@ -2,7 +2,7 @@
 
 나는 Backend1(B1)이다. 내가 수정하는 곳은 backend1/ 아래뿐이다
 (common, facility, scenario, ai-client, wiring, tools/selfcheck).
-공유 파일(settings.gradle, build.gradle, compose.local.yml, docs/)은 PR로만 바꾸고 B2 리뷰를 받는다.
+공유 파일(settings.gradle, build.gradle, compose.local.yml, docs/, 루트 .github/CODEOWNERS)은 PR로만 바꾸고 B2 리뷰를 받는다.
 
 ## 기준 문서 (충돌 시 위가 이긴다)
 1. docs/contract/openapi_v1.3.yaml
@@ -11,7 +11,7 @@
 4. docs/design-v1.3.pdf (배경 참고용)
 
 ## 지킬 것
-- backend/backend2/ 아래는 읽지도 만들지도 고치지도 않는다. plan.md의 B2 항목은 B2 담당이므로 실행하지 않는다. B2 쪽에 필요한 것은 'B2 요청 목록'으로만 적는다.
+- backend/backend2/와 루트 deploy/backend2/는 읽기만 허용한다(통합 점검, 인터페이스 사용처 확인, 리뷰 목적). 생성·수정·삭제는 금지한다. B2 테스트는 일회용 DB에서만 실행한다. plan.md의 B2 항목은 여전히 실행하지 않고, 필요한 것은 'B2 요청 목록'으로만 적는다.
 - 과거 관측 자료(학습·Historical Profile·coverage·Analog)의 범위는 2025-01-01~2025-12-31뿐이다. 2024 이전·2026 자료를 가정하거나 만들지 않는다.
   이 제한은 기획 프로그램의 start_date/end_date(미래 날짜)에는 적용하지 않는다.
   실제 수령·검수 여부는 AI/Data 확인 사항이므로 MOCK에서는 coverage를 null + reason_code로 둔다(CONTRACT 120행, examples/03).
@@ -31,4 +31,5 @@
 - macOS 기본 python3(3.9)는 requirements 설치가 실패한다. Python 3.10 이상 venv를 쓴다.
 - 계약 검사: `cd docs/contract && python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python tests/check_contract.py`
 - 셀프체크: `bash backend1/tools/selfcheck/run.sh`
-- Mac 환경이다: `./gradlew`. `:app:bootRun`은 B2가 backend2/app을 만든 뒤부터 가능하다. 그 전에는 JUnit과 셀프체크로 확인한다.
+- Mac 환경이다: `./gradlew`. `:app:bootRun`이 가능하다(B2 app 있음). 통합 확인은 일회용 DB(포트 55432)로 한다(README 2장).
+  확인이 끝나면 앱을 내리고 `docker stop whatif-int-test`로 DB를 지운다.
