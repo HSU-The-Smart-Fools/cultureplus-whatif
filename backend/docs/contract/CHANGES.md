@@ -1,4 +1,4 @@
-# v1.3 → v1.3.1 변경 (2026-10-24, Draft)
+# v1.3 → v1.3.1 변경 (2026-10-24 작성, 2026-10-25 B2 결정 반영)
 
 B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 공통 오류 코드를 정리했다. 결과(P08) 형태는 바뀌지 않는다.
 
@@ -30,15 +30,34 @@ B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 �
 | O-08 | 공개 JSON 객체 키 순서는 의미 없음(값·배열 순서·숫자 표기는 보존). public_request_hash는 소문자 hex 64자, DB CHECK 없음. B2 구현 기준 | 8장 |
 | D-6 | simulation_id `SIM_`, plan_id `PLN_` 접두어의 불투명 문자열(1~100자), 클라이언트는 접두어 뒤를 해석하지 않음. B2 구현 기준 | 8장 |
 
-## 결정 대기 (B2·AI와 결정, 본문에는 넣지 않음)
+## B2 결정 완료 (2026-10-25)
 
-O-02 UNSUPPORTED error·steps·failed_step(제안: error 필수, UNSUPPORTED_TARGET_WEEK를 422 공개 코드로 추가, failed_step 없으면 PREDICT), O-05 P08 422/500 코드(O-02가 정해지면 해소), O-09 I03 409 코드, O-10 I05 409/422 코드, O-11 X-Internal-Api-Key 실패 응답, UNSUPPORTED 원인 허용 코드(INVALID_SCENARIO·UNCONFIRMED_ATTRIBUTES 포함 여부). 출처: `deploy/backend2/CONTRACT_OPEN_ITEMS.md`, `deploy/backend2/db-drafts/README.md`.
-- `DATA_SNAPSHOT_UNAVAILABLE`(500): 서버 코드 목록에만 있고 의미·사용 API의 근거가 없다. 표에 "확인 필요"로 둔다.
+| ID | 내용 | CONTRACT 위치 |
+|---|---|---|
+| O-02 | UNSUPPORTED는 원인 error 필수. UNSUPPORTED_TARGET_WEEK(422)를 공개 코드로 추가. failed_step은 AI가 준 단계, 없으면 PREDICT(**B2 최종 확인 대기** 표시 유지). steps는 failed_step이 있는 FAILED와 같은 계산(B2 현재 구현) | 5장 53행, 8장 표 |
+| O-02 정책 | I04 UNSUPPORTED인데 원인 코드가 없거나 허용 목록 밖 → Public FAILED + AI_RESPONSE_INVALID, P08 500 SIMULATION_FAILED. 임의로 UNSUPPORTED_FACILITY 등으로 바꾸지 않음. 이때 failed_step도 O-02와 같음(B2 최종 확인 대기) | 5장 53행, 8장 표 AI_RESPONSE_INVALID |
+| O-05 | P08 UNSUPPORTED 422의 error.code = status.error.code(UNSUPPORTED_FACILITY 기본값 없음). FAILED 500 = SIMULATION_FAILED | 5장 56행 |
+| 허용 목록 | UNSUPPORTED 원인 = UNSUPPORTED_FACILITY, OUT_OF_SUPPORTED_RANGE, UNSUPPORTED_MOCK_SCENARIO, UNSUPPORTED_TARGET_WEEK. INVALID_SCENARIO·UNCONFIRMED_ATTRIBUTES 제외(접수 전 검증 코드) | 5장 53행, 8장 표 머리말·의미 칸 |
+| 삭제 | DATA_SNAPSHOT_UNAVAILABLE(500): 근거·사용처 없음 → 오류 코드 표와 openapi `ErrorDetail.code` 설명에서 삭제 | 8장 표, openapi |
+
+## AI 확인 대기 (잠정 규칙, 확정 아님)
+
+현재 B1·B2 구현 기준을 CONTRACT 8장 "내부 API 4xx 처리"에 **잠정 규칙**으로 적었다. AI가 실제 상태·코드를 확인하면 확정하거나 고친다.
+
+| ID | 잠정 규칙 | 남은 것 |
+|---|---|---|
+| O-09 | I03 409 → IDEMPOTENCY_CONFLICT, 재전송 없이 FAILED(DISPATCH) | AI가 넣는 error.code |
+| O-10 | I05 409 → RESULT_NOT_READY로 대기. I03·I05 422 → 공개 422 코드면 그 코드, 아니면 AI_RESPONSE_INVALID. I04·I05 404 AI_JOB_NOT_FOUND → FAILED | AI 코드 확인. **AI_JOB_NOT_FOUND의 Public code: B1 클라이언트 AI_UNAVAILABLE / B2 테스트 SIMULATION_FAILED 가정 → B2와 통일 필요** |
+| O-11 | X-Internal-Api-Key 실패(401·403)와 그 밖의 4xx → AI_UNAVAILABLE, 재시도 안 함. 키는 `AI_INTERNAL_API_KEY` | AI가 주는 상태(401/403)와 openapi 응답 목록 추가 여부 |
+
+그 밖의 AI 확인 사항(본문에 "AI 확인"으로 표시): O-03 AI RUNNING 단계 제공 여부, X-Request-Id 응답 헤더 반환 여부. 출처: `deploy/backend2/CONTRACT_OPEN_ITEMS.md`.
 
 ## 반영 대기
 
 - 통합설계서(Word/PDF) DB 절과 부록 D: 1.3.1 미반영.
-- B1 코드(ApiErrorCode·ApiExceptionHandler의 오류 코드 4개): 이 계약이 머지된 뒤 B1 후속 PR.
+- B1 코드(`feature/b1-api-error-codes`, 이 계약 머지 뒤): `ApiErrorCode`에 ROUTE_NOT_FOUND·METHOD_NOT_ALLOWED·NOT_ACCEPTABLE·UNSUPPORTED_MEDIA_TYPE·UNSUPPORTED_TARGET_WEEK 추가, DATA_SNAPSHOT_UNAVAILABLE 삭제, ApiExceptionHandler 404/405/406/415.
+- B2 코드: O-02·O-05·허용 목록 반영(AiStatusMapper, StepsCalculator, SimulationResultQueryService). UNSUPPORTED_TARGET_WEEK는 위 B1 PR이 먼저 머지돼야 `ApiErrorCode`로 쓸 수 있다.
+- B2 문서: `deploy/backend2/FRONTEND_INTEGRATION.md` 500 행의 DATA_SNAPSHOT_UNAVAILABLE.
 
 # v1.2 → v1.3 변경 비교
 
