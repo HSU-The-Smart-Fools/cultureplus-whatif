@@ -1,9 +1,17 @@
-// B1. 인터페이스·DTO·결과 검증기는 순수 Java. HTTP 구현(HttpInternalAiClient)은 이후 Spring RestClient 의존 추가.
+// B1. 인터페이스·DTO·결과 검증기는 순수 Java.
+// HttpInternalAiClient(http 패키지): JDK HttpClient + Jackson 3. 응답 스키마 검사는 계약 openapi_v1.3.json을 그대로 읽는다.
 dependencies {
     api project(':common')
     api project(':scenario')
-    testImplementation 'tools.jackson.core:jackson-databind'   // 테스트에서 examples JSON 읽기용(main은 그대로)
+    implementation 'tools.jackson.core:jackson-databind'   // Boot 4 = Jackson 3. 버전은 common의 Boot BOM
+    implementation 'org.slf4j:slf4j-api'
+    testImplementation 'ch.qos.logback:logback-classic'    // 테스트에서 로그에 키가 없는지 확인
+}
+// 계약 사본을 두지 않는다: 빌드 때 docs/contract의 JSON을 jar의 contract/로 넣는다.
+tasks.named('processResources') {
+    from(rootProject.file('docs/contract/openapi_v1.3.json')) { into 'contract' }
 }
 tasks.named('test') {
     systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
+    systemProperty 'schema.verdicts', layout.buildDirectory.file('schema-verdicts.json').get().asFile.absolutePath
 }
