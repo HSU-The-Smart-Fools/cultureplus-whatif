@@ -61,7 +61,7 @@ AI 서버를 단독으로 띄우고 curl 등으로 부른다. 응답은 OpenAPI 
 | AT-I04-2 | 완료까지 반복 | 최종 COMPLETED 또는 FALLBACK(`examples/16`). 진행률이 줄지 않음 |
 | AT-I04-3 | 없는 `ai_job_id` | 404 `ApiError`, `error.code=AI_JOB_NOT_FOUND`(B2가 이 코드로 FAILED 처리, `SimulationJobProcessor.AI_JOB_NOT_FOUND`) |
 | AT-I04-4 | 실패 Job | `status=FAILED`, `error`에 계약 코드(`ApiErrorCode` 이름과 정확히 같아야 B2가 그대로 공개. 아니면 `SIMULATION_FAILED`) |
-| AT-I04-5 | 예측 불가 Job | `status=UNSUPPORTED`. B2 처리 정책 미확정(O-06) |
+| AT-I04-5 | 예측 불가 Job | 200 `status=UNSUPPORTED`(예외·5xx가 아니라 **응답**). `error.code`는 422 계열 공개 코드(`UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNCONFIRMED_ATTRIBUTES`, `INVALID_SCENARIO`, `UNSUPPORTED_MOCK_SCENARIO`) 중 하나, 지원 불가가 정해진 단계는 `steps`에 `FAILED`. 최종 판정일 때만 보낸다(일시 장애에 쓰지 않음). 어떤 입력에서 I03 뒤 UNSUPPORTED가 나는지 AI가 명시 |
 
 ### I05 `GET /internal/ai/v1/simulation-jobs/{ai_job_id}/result`
 
@@ -125,6 +125,9 @@ B2 앱 로그: worker DEBUG(`LOGGING_LEVEL_COM_WHATIF_SIMULATION_WORKER=DEBUG`)�
 | AT-B-7 | 없는 Job(AI DB 초기화) | `FAILED`, 새 Job 만들지 않음 |
 | AT-B-8 | 잘못된 결과(합계 오염, 다른 snapshot) — AI 시험용 응답 | `FAILED AI_RESPONSE_INVALID`(E14). B1 Validator 완성 후 |
 | AT-B-9 | I03 409(다른 payload) | B2는 재전송 없이 `FAILED` + 원인 코드 보존(`dispatchFailed`) |
+| AT-B-10 | AI I04가 `UNSUPPORTED` + 422 계열 `error.code`(AT-I04-5 입력) | P07 200 `status=UNSUPPORTED`, `error.code`=AI 코드, `request_id`=최초 P06 요청, `current_step=null`, `poll_after_ms=0`, progress 유지. P08 422 같은 코드. 결과 행 없음, 이후 I04 호출 없음. (Stub으로는 `SimulationWorkerUnsupportedIT`에서 확인, 실제 AI 미확인) |
+| AT-B-11 | AI I04가 `UNSUPPORTED`인데 `error` 없음 또는 `ApiErrorCode`에 없는 코드(예: `UNSUPPORTED_TARGET_WEEK`) | P07 `UNSUPPORTED` + `error=null`(B2가 코드를 만들지 않음), P08 422 `UNSUPPORTED_FACILITY`(잠정, O-05). 이 결과를 기록하고 계약 결정(O-02·O-06)에 넘긴다 |
+| AT-B-12 | I04 연결 실패·timeout·5xx 중 | UNSUPPORTED가 되지 않는다. I04는 deadline 안 재시도, 끝내 실패하면 `FAILED`(원인 코드) 또는 `AI_TIMEOUT` |
 
 AT-B-4의 "응답 유실" 만드는 법(둘 중 하나, 시험 전용):
 - 실제 kill: AI에 지연(예: I03 처리 5초)을 주는 시험 설정 + 그 사이 `docker kill` (AI 측 시험 설정 필요).

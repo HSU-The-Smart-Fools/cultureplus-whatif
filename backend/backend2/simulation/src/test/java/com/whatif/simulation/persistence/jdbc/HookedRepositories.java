@@ -77,5 +77,8 @@ final class HookedRepositories {
         @Override public QueueUpdateResult failOnDeadline(String id, long v, SimulationStep step, String message, Instant at) {
             return delegate.failOnDeadline(id, v, step, message, at);
         }
+        @Override public QueueUpdateResult finishUnsupported(String id, long v, SimulationStep step, String errorJson, Instant at) {
+            return delegate.finishUnsupported(id, v, step, errorJson, at);
+        }
     }
 }

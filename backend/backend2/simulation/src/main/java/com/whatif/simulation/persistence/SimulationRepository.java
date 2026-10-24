@@ -18,7 +18,8 @@ import java.util.Optional;
  *   <li>소유권은 dispatch_state가 아니라 lease_until과 version이다. claim은 dispatch_state·ai_job_id를 바꾸지 않는다.</li>
  *   <li>소유자 갱신은 claim이 돌려준 version이 그대로이고, 비종료 상태이며, lease가 DB 시계로 아직 유효할 때만 1건 갱신된다.
  *       0건(Optional.empty)은 경쟁에서 졌거나 소유권을 잃은 것이다. 갱신마다 version이 1 오른다.</li>
- *   <li>lease 판정은 모두 DB 시계(now())를 쓴다. updated_at 등 Public 시각은 애플리케이션 시계 값을 받는다.</li>
+ *   <li>lease·deadline 판정은 모두 DB 시계(now())를 쓴다. updated_at 등 Public 시각은 애플리케이션 시계 값을 받되,
+ *       소유자 갱신은 updated_at을 기존 값보다 뒤로 돌리지 않는다(GREATEST, 인스턴스 간 시계 차이 대비).</li>
  *   <li>version은 claim·lease 연장·소유자 상태 변경마다 1 오르는 소유권·낙관적 잠금 값이다.
  *       attempts는 실패 후 재시도 예약 횟수이며 재시도 예약에서만 올린다. claim·lease 재선점·I04 폴링으로는 오르지 않는다.</li>
  * </ul>
@@ -47,7 +48,10 @@ public interface SimulationRepository {
      */
     List<SimulationRow> claim(int limit, Duration lease);
 
-    /** 소유자가 lease를 DB now() + lease로 연장한다. version + 1. 소유권이 없으면 empty. */
+    /**
+     * 소유자가 lease를 DB now() + lease로 연장한다(I03 직전 확인). version + 1.
+     * 소유권이 없거나 DB now() ≥ deadline_at이면 empty(deadline 뒤에는 I03를 보내지 않는다).
+     */
     Optional<SimulationRow> renewLease(String simulationId, long expectedVersion, Duration lease);
 
     /**
@@ -104,4 +108,16 @@ public interface SimulationRepository {
      */
     QueueUpdateResult completeOwned(String simulationId, long expectedVersion, SimulationStatus resultStatus,
                                     Instant updatedAt);
+
+    /**
+     * AI가 지원 불가라고 답한 작업 종료(소유자만, DB now() &lt; deadline_at일 때만, CONTRACT 53·55행):
+     * status = UNSUPPORTED, current_step = NULL, failed_step = failedStep, error_jsonb = errorJson, dispatch_state = DONE,
+     * lease_until = NULL, version + 1, updated_at = updatedAt. progress(마지막 0~99)와 ai_job_id는 보존한다. 결과 행은 만들지 않는다.
+     *
+     * @param failedStep AI가 알려 준 실패 단계. 모르면 null
+     * @param errorJson  원인 error_jsonb(ApiError.error 형식). 원인 코드가 없으면 null
+     * @return APPLIED, NOT_OWNED, DEADLINE_REACHED(이미 deadline이 지나 바꾸지 않음)
+     */
+    QueueUpdateResult finishUnsupported(String simulationId, long expectedVersion, SimulationStep failedStep, String errorJson,
+                                        Instant updatedAt);
 }

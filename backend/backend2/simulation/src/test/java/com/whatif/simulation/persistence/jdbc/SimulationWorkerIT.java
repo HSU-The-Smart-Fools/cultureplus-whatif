@@ -397,12 +397,12 @@ class SimulationWorkerIT extends JdbcQueueTestSupport {
     }
 
     @Test
-    @DisplayName("I04 UNSUPPORTED: 정책 미확정이라 상태를 바꾸지 않고 폴링만 계속")
-    void unsupportedDeferred() {
+    @DisplayName("I04 UNSUPPORTED: Phase 5D 정책으로 UNSUPPORTED 종료(세부 검증은 SimulationWorkerUnsupportedIT)")
+    void unsupportedTerminates() {
         insertWithJob("W1", SimulationStatus.RUNNING, 20, SimulationStep.PREDICT);
         ai.onStatus = id -> status(id, "UNSUPPORTED", 20);
-        assertEquals(JobOutcome.UNSUPPORTED_DEFERRED, worker().runOnce().outcomeOf("W1"));
-        assertEquals(SimulationStatus.RUNNING, row("W1").status());
+        assertEquals(JobOutcome.UNSUPPORTED, worker().runOnce().outcomeOf("W1"));
+        assertEquals(SimulationStatus.UNSUPPORTED, row("W1").status());
     }
 
     @Test

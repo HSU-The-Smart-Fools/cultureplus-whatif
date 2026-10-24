@@ -37,7 +37,10 @@ import java.util.Set;
  *
  * <p>흐름: deadline 확인 → ai_job_id 없으면 I03(dispatch), 있으면 I04(poll) → 상태 반영 → 폴링·재시도 예약 또는 종료.
  * I04가 COMPLETED/FALLBACK이면 RUNNING + SAVE_RESULT(≤99)로 둔 뒤 I05 → AiResultValidator → Public 결과 조합 →
- * 결과 INSERT + 완료 전환을 한 트랜잭션으로 저장한다(I05 호출·검증은 트랜잭션 밖).
+ * 결과 INSERT + 완료 전환을 한 트랜잭션으로 저장한다(I05 호출·검증은 트랜잭션 밖). I04가 UNSUPPORTED면 결과 없이 UNSUPPORTED로 끝낸다.
+ *
+ * <p>시각: lease·deadline 판정은 모두 DB 시계(조건부 UPDATE의 now())다. 애플리케이션 시계는 updated_at 값과
+ * claim 직후 deadline 사전 확인(DB 조회를 아끼는 용도, 최종 판정은 DB)에만 쓴다.
  */
 final class SimulationJobProcessor {
 
@@ -113,10 +116,12 @@ final class SimulationJobProcessor {
             return fail(claimed, ApiErrorCode.INTERNAL_ERROR, SimulationStep.DISPATCH);
         }
 
-        // 보내기 직전에 소유권을 DB에서 다시 확인하고 I03 동안 lease를 보장한다(늦은 worker의 중복 전송 방지).
+        // 보내기 직전에 소유권과 deadline을 DB 시계로 다시 확인하고 I03 동안 lease를 보장한다
+        // (늦은 worker의 중복 전송 방지, 앱 시계가 DB보다 늦어도 deadline 뒤에는 보내지 않음).
         Optional<SimulationRow> owned = simulations.renewLease(claimed.simulationId(), claimed.version(), settings.lease());
         if (owned.isEmpty()) {
-            return JobOutcome.OWNERSHIP_LOST;
+            QueueUpdateResult r = failOnDeadline(claimed);
+            return r.outcome() == QueueUpdateResult.Outcome.APPLIED ? JobOutcome.DEADLINE_FAILED : JobOutcome.OWNERSHIP_LOST;
         }
         SimulationRow row = owned.get();
 
@@ -210,11 +215,7 @@ final class SimulationJobProcessor {
                 yield saving.map(this::fetchAndSaveResult).orElse(JobOutcome.OWNERSHIP_LOST);
             }
             case FAIL -> fail(row, d.failCode(), d.failedStep());
-            case UNSUPPORTED_DEFERRED -> {
-                log.warn("simulation {}: AI reported UNSUPPORTED; policy not decided yet (CONTRACT 1.3.1), keep polling",
-                        row.simulationId());
-                yield schedulePoll(row, JobOutcome.UNSUPPORTED_DEFERRED);
-            }
+            case UNSUPPORTED -> unsupported(row, d.failCode(), d.failedStep(), status);
             case INVALID -> {
                 log.warn("simulation {}: I04 response not understood: {}", row.simulationId(), status);
                 yield retryOrDeadline(row, JobOutcome.RETRY_SCHEDULED);
@@ -382,6 +383,25 @@ final class SimulationJobProcessor {
                 new SimulationStateChange(failed, json.errorJson(effective, row.requestId()), DispatchState.DONE, null,
                         clock.instant()));
         return saved.isPresent() ? JobOutcome.FAILED : JobOutcome.OWNERSHIP_LOST;
+    }
+
+    /**
+     * I04 UNSUPPORTED 종료. 결과 행을 만들지 않고, deadline 전(DB 시계)이고 소유자일 때만 바꾼다.
+     * deadline이 지났으면 CONTRACT 55행대로 FAILED+AI_TIMEOUT.
+     */
+    private JobOutcome unsupported(SimulationRow row, ApiErrorCode code, SimulationStep failedStep, JobStatus status) {
+        if (code == null) {
+            log.warn("simulation {}: AI reported UNSUPPORTED without a 422 public error code (ai error: {}); error stays null",
+                    row.simulationId(), status.error() == null ? null : status.error().get("code"));
+        }
+        SimulationState unsupported = stateOf(row).toUnsupported(code == null ? null : code.name(), failedStep);
+        QueueUpdateResult r = simulations.finishUnsupported(row.simulationId(), row.version(), unsupported.failedStep(),
+                code == null ? null : json.errorJson(code, row.requestId()), clock.instant());
+        return switch (r.outcome()) {
+            case APPLIED -> JobOutcome.UNSUPPORTED;
+            case DEADLINE_REACHED -> deadlineOutcome(failOnDeadline(row));
+            case NOT_OWNED, DEADLINE_NOT_REACHED -> JobOutcome.OWNERSHIP_LOST;
+        };
     }
 
     private SimulationState stateOf(SimulationRow row) {
