@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: CulturePlus What-if API
-  version: 1.3.0
-  description: 2026-10-12 개발 기준 v1.3. v1.2 실행 정책을 유지하고 Before(baseline)를 동일 모델의 신규 프로그램 제외 예측으로 정의했다.
+  version: 1.3.1
+  description: 2026-10-24 v1.3.1(공통 오류 코드·저장 규칙 보강, CHANGES.md). 2026-10-12 개발 기준 v1.3. v1.2 실행 정책을 유지하고 Before(baseline)를 동일 모델의 신규 프로그램 제외 예측으로 정의했다.
     실제 서버 구현·E2E·모델 검증 통과를 뜻하지 않는다. 의미 규칙은 CONTRACT.md 참조.
 servers:
 - url: http://localhost:8080
@@ -574,6 +574,7 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          description: 'Public 공개 코드(HTTP): VALIDATION_ERROR(400), FACILITY_NOT_FOUND(404), PLAN_NOT_FOUND(404), SIMULATION_NOT_FOUND(404), ROUTE_NOT_FOUND(404), METHOD_NOT_ALLOWED(405), NOT_ACCEPTABLE(406), UNSUPPORTED_MEDIA_TYPE(415), PLAN_VERSION_CONFLICT(409), PLAN_CONTENT_CONFLICT(409), PLAN_ALREADY_USED(409), IDEMPOTENCY_CONFLICT(409), RESULT_NOT_READY(409), UNSUPPORTED_FACILITY(422), OUT_OF_SUPPORTED_RANGE(422), UNCONFIRMED_ATTRIBUTES(422), INVALID_SCENARIO(422), UNSUPPORTED_MOCK_SCENARIO(422), SIMULATION_FAILED(500), DATA_SNAPSHOT_UNAVAILABLE(500), INTERNAL_ERROR(500), AI_UNAVAILABLE(502), AI_RESPONSE_INVALID(502), AI_TIMEOUT(504). 의미·사용 API는 CONTRACT.md 8장 공통 오류 코드 표. 업무 코드(INVALID_DATE_RANGE 등)는 issues[]에, AI 내부 코드(AI_JOB_NOT_FOUND 등)는 내부 API에서만 쓴다. enum으로 고정하지 않는다.'
         message:
           type: string
           minLength: 1

@@ -1,4 +1,6 @@
-# CulturePlus API v1.3 개발 계약
+# CulturePlus API v1.3.1 개발 계약
+
+v1.3.1은 v1.3의 결과 형태를 바꾸지 않고 공통 오류 코드와 저장·worker 규칙을 보강했다. 파일 이름(openapi_v1.3.*)은 그대로 둔다. 변경 목록은 CHANGES.md 맨 위.
 
 1. CONTRACT.md에서 의미 규칙과 구현 순서를 읽는다. v1.3에서 바뀐 부분은 6A(Before/After)와 5장 FALLBACK 항목이다. 변경 목록은 CHANGES.md.
 2. openapi_v1.3.yaml을 Swagger Editor나 각 서버의 OpenAPI 도구에서 열어 DTO를 맞춘다. openapi_v1.3.json은 같은 내용이다(검사 스크립트가 일치 여부를 확인한다).

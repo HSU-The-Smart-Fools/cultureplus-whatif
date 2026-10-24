@@ -1,3 +1,37 @@
+# v1.3 → v1.3.1 변경 (2026-10-24, Draft)
+
+B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 공통 오류 코드를 정리했다. 결과(P08) 형태는 바뀌지 않는다.
+
+## 버전 표기
+
+- openapi `info.version`: 1.3.0 → 1.3.1. CONTRACT.md·README.md 제목도 v1.3.1.
+- 응답의 `contract_version`은 결과(P08) 스키마 버전이며, 1.3.1은 결과 형태를 바꾸지 않아 **1.3.0을 유지**한다. examples 11·25와 서버 코드는 바뀌지 않는다.
+- 파일 이름 `openapi_v1.3.yaml`/`.json`은 그대로 둔다(빌드·검사 스크립트·문서가 이 이름을 참조).
+
+## 확정 반영
+
+| ID | 내용 | CONTRACT 위치 |
+|---|---|---|
+| C1 | `simulation.fallback_model_versions_jsonb` jsonb NOT NULL DEFAULT '[]', 배열. I02가 준 목록을 저장해 결과 검증에 쓴다 | 5장 FALLBACK, 8장 |
+| C2 | steps[]는 저장하지 않고 계산. `simulation.failed_step` nullable. 진행 중 앞 COMPLETED/현재 RUNNING/뒤 PENDING, COMPLETED·FALLBACK 전부 COMPLETED, FAILED 앞 COMPLETED/failed_step FAILED/뒤 SKIPPED. examples 09·10·23과 일치 | 5장, 8장 |
+| C3 | `simulation.request_id` varchar(100) NOT NULL = 최초 P06 request_id. 저장 error.request_id는 이 값, P07 응답 헤더 X-Request-Id는 조회 요청 자신의 ID | 8장 |
+| C4 | dispatch_state PENDING/POLLING/DONE(IN_PROGRESS 없음). 점유는 lease_until > now()와 version. 재시도 attempts·next_attempt_at, 상한 deadline_at. PENDING의 I03 재전송은 44행 조건 충족 뒤에만, lease 만료된 POLLING은 I04부터 복구. DONE 전환은 결과·오류 저장과 한 트랜잭션 | 4장 |
+| C5 | plan DRAFT/SEALED 규칙과 CHECK 4개(`ck_plan_draft_structure`, `ck_plan_sealed`, `ck_plan_structure_pair`, `ck_plan_no_structure_empty_attributes`), B2 SQL 식 그대로 | 8장 |
+| Flyway | `V{yyyyMMddHHmm}__{b1\|b2}_{설명}.sql`, 중복 금지, main 최신보다 큰 버전, 머지 직전 재확인, 폴더로 소유 구분, B2→B1 FK 금지, 적용된 파일 수정 금지 (이전 문구 "B1 = V1_xx, B2 = V2_xx" 삭제) | 4장 |
+| 오류 코드 4개 | ROUTE_NOT_FOUND 404, METHOD_NOT_ALLOWED 405(Allow 헤더 유지), NOT_ACCEPTABLE 406, UNSUPPORTED_MEDIA_TYPE 415. 공통 ApiError, request_id 포함, message=코드 이름 | 8장, openapi ErrorDetail.code |
+| 업무 코드 5개 | INVALID_DATE_RANGE, INVALID_TIME_RANGE, FREE_WITH_AMOUNT, UNDECIDED_WITH_AMOUNT, PAID_ALL_ZERO (조건은 B1 BasicScenarioValidator 실제 동작) | 1장, 8장 표 |
+| 공통 오류 코드 표 | 코드/HTTP/의미/사용 API/구분(공개·업무·내부) 신설. openapi `ErrorDetail.code` description에 공개 코드 목록(enum은 두지 않음) | 8장 |
+
+## 결정 대기 (B2·AI와 결정, 본문에는 넣지 않음)
+
+O-01 QUEUED steps·current_step, O-02 UNSUPPORTED steps·error·failed_step(UNSUPPORTED_TARGET_WEEK 공개 여부 포함), O-03 RUNNING인데 current_step=null, O-04 poll_after_ms, O-05 P08 422/500 코드, O-06 I04 UNSUPPORTED 종료 정책(B2 PR #10이 먼저 구현), O-07 I03 재전송 조건, O-08 JSONB 키 순서·해시 형식, O-09 I03 409 코드, O-10 I05 409/422 코드, O-11 X-Internal-Api-Key 실패 응답, D-6 ID 접두어 형식. 출처: `deploy/backend2/CONTRACT_OPEN_ITEMS.md`, `deploy/backend2/db-drafts/README.md`.
+- `DATA_SNAPSHOT_UNAVAILABLE`(500): 서버 코드 목록에만 있고 의미·사용 API의 근거가 없다. 표에 "확인 필요"로 둔다.
+
+## 반영 대기
+
+- 통합설계서(Word/PDF) DB 절과 부록 D: 1.3.1 미반영.
+- B1 코드(ApiErrorCode·ApiExceptionHandler의 오류 코드 4개): 이 계약이 머지된 뒤 B1 후속 PR.
+
 # v1.2 → v1.3 변경 비교
 
 ## A. v1.3 1차 수정(Word, 2026-10-12 오후)에서 바뀐 것
