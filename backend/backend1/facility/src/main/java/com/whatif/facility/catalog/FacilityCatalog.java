@@ -8,7 +8,7 @@ import java.util.Optional;
 
 /**
  * B1 내부 시설 목록(P02·P03용). B2는 쓰지 않는다(B2는 FacilityCatalogGateway만 쓴다).
- * 4주차에 JPA 구현으로 바꾼다. search는 소규모 목록 전제(CONTRACT 1장, 페이지네이션 없음).
+ * 구현: InMemoryFacilityCatalog(기본) | jdbc.JdbcFacilityCatalog(whatif.facility.gateway=jdbc). search는 소규모 목록 전제(CONTRACT 1장, 페이지네이션 없음).
  */
 public interface FacilityCatalog {
     List<FacilityRecord> all();

@@ -5,6 +5,10 @@ import com.whatif.aiclient.api.InternalAiClient;
 import com.whatif.common.hash.CanonicalHasher;
 import com.whatif.facility.api.FacilityCatalogGateway;
 import com.whatif.facility.catalog.FacilityCatalog;
+import com.whatif.facility.jdbc.JdbcFacilityCatalog;
+import com.whatif.facility.jdbc.JdbcFacilityCatalogGateway;
+import com.whatif.facility.stub.InMemoryFacilityCatalog;
+import com.whatif.facility.stub.InMemoryFacilityCatalogGateway;
 import com.whatif.scenario.api.ScenarioValidator;
 import com.whatif.aiclient.http.HttpInternalAiClient;
 import com.whatif.aiclient.stub.FixtureInternalAiClient;
@@ -13,6 +17,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.SimpleDriverDataSource;
+
+import javax.sql.DataSource;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import java.util.Map;
 
@@ -89,5 +100,44 @@ class B1BeansTest {
         e = assertThrows(BeanCreationException.class, () -> context(Map.of("whatif.ai.client", "http",
                 "whatif.ai.base-url", "", "whatif.ai.internal-api-key", "k")));
         assertInstanceOf(IllegalStateException.class, rootCause(e));
+    }
+
+    @Test
+    @DisplayName("whatif.facility.gateway 기본값·memory는 InMemory, facility.yml 기본값도 memory")
+    void facilityGatewayDefaultIsMemory() throws Exception {
+        for (Map<String, Object> props : List.<Map<String, Object>>of(Map.of(), Map.of("whatif.facility.gateway", "memory"))) {
+            try (var ctx = context(props)) {
+                assertInstanceOf(InMemoryFacilityCatalog.class, ctx.getBean(FacilityCatalog.class));
+                assertInstanceOf(InMemoryFacilityCatalogGateway.class, ctx.getBean(FacilityCatalogGateway.class));
+            }
+        }
+        try (InputStream in = new ClassPathResource("facility.yml").getInputStream()) {
+            assertTrue(new String(in.readAllBytes(), StandardCharsets.UTF_8).contains("gateway: ${WHATIF_FACILITY_GATEWAY:memory}"));
+        }
+    }
+
+    @Test
+    @DisplayName("whatif.facility.gateway=jdbc + DataSource → Jdbc 구현 (생성만, DB 접속 없음)")
+    void facilityGatewayJdbcSelected() {
+        var ctx = new AnnotationConfigApplicationContext();
+        ctx.getEnvironment().getPropertySources().addFirst(new MapPropertySource("test", Map.of("whatif.facility.gateway", "jdbc")));
+        ctx.registerBean(DataSource.class, () -> new SimpleDriverDataSource());
+        ctx.register(B1Beans.class);
+        ctx.refresh();
+        try (ctx) {
+            assertInstanceOf(JdbcFacilityCatalog.class, ctx.getBean(FacilityCatalog.class));
+            assertInstanceOf(JdbcFacilityCatalogGateway.class, ctx.getBean(FacilityCatalogGateway.class));
+            assertEquals(1, ctx.getBeanNamesForType(FacilityCatalogGateway.class).length);
+        }
+    }
+
+    @Test
+    @DisplayName("모르는 gateway 값, jdbc인데 DataSource 없음 → 기동 실패")
+    void invalidFacilityGatewayFailsStartup() {
+        Throwable e = assertThrows(BeanCreationException.class, () -> context(Map.of("whatif.facility.gateway", "jpa")));
+        assertInstanceOf(IllegalStateException.class, rootCause(e));
+        e = assertThrows(BeanCreationException.class, () -> context(Map.of("whatif.facility.gateway", "jdbc")));
+        assertInstanceOf(IllegalStateException.class, rootCause(e));
+        assertTrue(rootCause(e).getMessage().contains("DataSource"));
     }
 }

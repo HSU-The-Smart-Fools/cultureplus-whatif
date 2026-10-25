@@ -9,7 +9,7 @@ import com.whatif.facility.catalog.FacilityRecord;
 
 import java.util.List;
 
-/** STUB: MOCK 시설 FAC_DEMO_001만 (examples/02·03). MOCK은 실제 coverage가 없다 → Coverage.mockNone(). 4주차 JPA로 교체. */
+/** STUB: MOCK 시설 FAC_DEMO_001만 (examples/02·03). MOCK은 실제 coverage가 없다 → Coverage.mockNone(). whatif.facility.gateway=memory(기본)일 때 쓴다. jdbc 구현이 있어도 테스트 대역으로 남긴다. */
 public final class InMemoryFacilityCatalog implements FacilityCatalog {
     private static final List<FacilityRecord> DATA = List.of(
             new FacilityRecord(

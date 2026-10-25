@@ -11,6 +11,7 @@ dependencies {
     implementation 'org.springframework:spring-context'
     implementation 'org.springframework.boot:spring-boot'   // DurationStyle(facility.yml의 2s·5s 형식)
     implementation 'org.springframework:spring-webmvc'
+    implementation 'org.springframework:spring-jdbc'       // whatif.facility.gateway=jdbc: DataSource → JdbcClient
     implementation 'org.slf4j:slf4j-api'
     implementation 'tools.jackson.core:jackson-databind'   // Boot 4 = Jackson 3
     implementation 'org.springframework.boot:spring-boot-jackson'   // JsonMapperBuilderCustomizer (모르는 키 400)
