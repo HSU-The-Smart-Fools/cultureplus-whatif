@@ -54,7 +54,7 @@ Spring 앱 실행(`./gradlew :app:bootRun`)은 B2가 `backend2/app`을 만든 �
 | 1 | `com.whatif.facility.api.FacilityCatalogGateway` | `Optional<FacilitySnapshot> findById(id)` | empty → 404 FACILITY_NOT_FOUND, supported=false → P05 valid=false / P06 422 UNSUPPORTED_FACILITY | InMemoryFacilityCatalogGateway (FAC_DEMO_001) |
 | 2 | `com.whatif.scenario.api.ScenarioValidator` | `ValidationOutcome validate(ScenarioInput)` | formatErrors → 400, businessIssues → P05 200 valid=false / P06 422 INVALID_SCENARIO, warnings → 응답 warnings[] | BasicScenarioValidator |
 | 3 | `com.whatif.common.hash.CanonicalHasher` | `canonicalJson(tree)`, `sha256Hex(tree)` | P06 Idempotency 요청 해시 | Sha256CanonicalHasher (실사용 가능) |
-| 4 | `com.whatif.aiclient.api.InternalAiClient` | structure / validate / createJob / getJobStatus / getJobResult / health | 실패는 `AiClientException(code, aiCode, retryable)` | FixtureInternalAiClient (MOCK 고정) |
+| 4 | `com.whatif.aiclient.api.InternalAiClient` | structure / validate / createJob / getJobStatus / getJobResult / health | 실패는 `AiClientException(code, aiCode, retryable)` | FixtureInternalAiClient (MOCK 고정, 기본). `WHATIF_AI_CLIENT=http`이면 HttpInternalAiClient |
 | 5 | `com.whatif.aiclient.api.AiResultValidator` | `ResultCheck check(ExpectedRun, JobResult)` | 결과 저장 직전 호출. `!ok()` → FAILED + AI_RESPONSE_INVALID | EnvelopeAiResultValidator (1차) |
 
 ## 4. B2가 app을 만들 때 맞춰야 할 것 (B1이 B2 폴더에 만들지 않은 것)
@@ -79,7 +79,7 @@ B1은 `backend2/` 안에 아무것도 만들지 않았다. B2가 `backend2/app`,
 ## 5. 남은 TODO (B1)
 
 - `EnvelopeAiResultValidator`: check_contract.py의 나머지 규칙 이식 + JUnit (plan.md 3주차).
-- `HttpInternalAiClient`: URL·키는 환경변수, connect 2s / read 5s, I01만 30s (4주차).
-  AI 응답의 모르는 키·파싱 실패는 `AI_RESPONSE_INVALID`로 매핑한다(전역 JsonMapper가 모르는 키를 거절하므로 클라이언트 안에서 잡아 바꾼다).
+- `HttpInternalAiClient` 4xx 매핑 확정(1.3.1 O-09~O-11 결정 대기, 지금은 가정 — `AiErrorMapper` 주석). 켜는 법: `WHATIF_AI_CLIENT=http`,
+  `AI_BASE_URL`, `AI_INTERNAL_API_KEY`(비어 있으면 기동 실패). connect 2s / read 5s, I01만 30s.
 - facility JPA Gateway (4주차).
 - CONTRACT 1장에 업무 코드 5개 추가: INVALID_DATE_RANGE, INVALID_TIME_RANGE, FREE_WITH_AMOUNT, UNDECIDED_WITH_AMOUNT, PAID_ALL_ZERO (3주차).

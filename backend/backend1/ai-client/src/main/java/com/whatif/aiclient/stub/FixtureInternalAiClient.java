@@ -16,7 +16,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * STUB: MOCK 고정 응답 (examples/13·15·16·17·18 값). 10/14 오전 HttpInternalAiClient로 교체.
+ * STUB: MOCK 고정 응답 (examples/13·15·16·17·18 값). whatif.ai.client=fixture(기본)일 때 B1Beans가 쓴다. http는 HttpInternalAiClient.
+ * B2 테스트 대역으로도 남긴다(삭제하지 않음).
  * prediction은 wiring(B1Beans)이 examples/17의 prediction을 JSON 파싱해 Supplier로 넘긴다.
  * simulation_id → 같은 job id를 돌려줘 I03 멱등을 흉내 낸다.
  * I02: CONTRACT 20행(FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN / 14:00~20:00)과 16행(closed_dates 비어 있음)의

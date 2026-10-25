@@ -9,6 +9,7 @@ dependencies {
     api project(':scenario')
     api project(':ai-client')
     implementation 'org.springframework:spring-context'
+    implementation 'org.springframework.boot:spring-boot'   // DurationStyle(facility.yml의 2s·5s 형식)
     implementation 'org.springframework:spring-webmvc'
     implementation 'org.slf4j:slf4j-api'
     implementation 'tools.jackson.core:jackson-databind'   // Boot 4 = Jackson 3

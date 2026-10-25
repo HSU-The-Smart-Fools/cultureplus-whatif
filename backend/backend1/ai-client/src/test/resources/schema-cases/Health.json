@@ -1,0 +1,9 @@
+[
+{"name": "Health/18/valid", "schema": "Health", "body": {"status": "READY", "service": "cultureplus-ai", "data_mode": "MOCK", "model_version": "mock_fixture_1.3"}, "expect": "valid"},
+{"name": "Health/18/unknown_key@$.zz_unknown", "schema": "Health", "body": {"status": "READY", "service": "cultureplus-ai", "data_mode": "MOCK", "model_version": "mock_fixture_1.3", "zz_unknown": 1}, "expect": "invalid"},
+{"name": "Health/18/required_missing@$.status", "schema": "Health", "body": {"service": "cultureplus-ai", "data_mode": "MOCK", "model_version": "mock_fixture_1.3"}, "expect": "invalid"},
+{"name": "Health/18/type@$.status", "schema": "Health", "body": {"status": 123, "service": "cultureplus-ai", "data_mode": "MOCK", "model_version": "mock_fixture_1.3"}, "expect": "invalid"},
+{"name": "Health/18/null_not_nullable@$.status", "schema": "Health", "body": {"status": null, "service": "cultureplus-ai", "data_mode": "MOCK", "model_version": "mock_fixture_1.3"}, "expect": "invalid"},
+{"name": "Health/18/enum@$.status", "schema": "Health", "body": {"status": "ZZZ_NOT_IN_ENUM", "service": "cultureplus-ai", "data_mode": "MOCK", "model_version": "mock_fixture_1.3"}, "expect": "invalid"},
+{"name": "Health/18/root_not_object@$", "schema": "Health", "body": [], "expect": "invalid"}
+]
