@@ -424,6 +424,26 @@ class HttpInternalAiClientTest {
     }
 
     @Test
+    @DisplayName("[8] I05 409 다른 코드 → AI_RESPONSE_INVALID, aiCode=원래 코드, retryable=false(O-10은 RESULT_NOT_READY만)")
+    void i05ConflictWithOtherCodeIsResponseInvalid() {
+        reply(409, apiError("SOMETHING_NEW"));
+        AiClientException e = fails(() -> client.getJobResult("JOB_DEMO_001", RID));
+        assertEquals(ApiErrorCode.AI_RESPONSE_INVALID, e.code());
+        assertEquals("SOMETHING_NEW", e.aiCode());
+        assertFalse(e.retryable());
+    }
+
+    @Test
+    @DisplayName("[8] I05 409 빈 본문 → AI_RESPONSE_INVALID, aiCode=null, retryable=false")
+    void i05ConflictWithoutBodyIsResponseInvalid() {
+        reply(409, "");
+        AiClientException e = fails(() -> client.getJobResult("JOB_DEMO_001", RID));
+        assertEquals(ApiErrorCode.AI_RESPONSE_INVALID, e.code());
+        assertNull(e.aiCode());
+        assertFalse(e.retryable());
+    }
+
+    @Test
     @DisplayName("[8] I04·I05 404 → AI_UNAVAILABLE, aiCode=AI_JOB_NOT_FOUND, retryable=false(O-10, 변경 없음 고정)")
     void jobNotFoundIsUnavailableNotRetryable() {
         reply(404, apiError("AI_JOB_NOT_FOUND"));

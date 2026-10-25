@@ -15,11 +15,14 @@ import com.whatif.common.error.ApiErrorCode;
  * | I03 409                     | IDEMPOTENCY_CONFLICT                         | false |
  * | I04·I05 404 AI_JOB_NOT_FOUND | AI_UNAVAILABLE (aiCode=AI_JOB_NOT_FOUND)     | false |
  * | I05 409 RESULT_NOT_READY     | AI_UNAVAILABLE (aiCode=RESULT_NOT_READY)     | true  | B2는 aiCode로 polling 분기
+ * | I05 409 그 밖의 코드          | AI_RESPONSE_INVALID (aiCode=원래 코드)        | false | O-10은 RESULT_NOT_READY만 정한다
  * | I03 422                     | 공개 422 코드면 그 코드, 아니면 AI_RESPONSE_INVALID | false |
  * | I05 422                     | AI_RESPONSE_INVALID (aiCode=원래 코드). UNSUPPORTED는 I04만 판정 | false |
  * | 그 밖의 4xx(400·401·403 등)   | AI_UNAVAILABLE                               | false |
  */
 final class AiErrorMapper {
+    private static final String RESULT_NOT_READY = "RESULT_NOT_READY";
+
     private AiErrorMapper() { }
 
     static AiClientException timeout(AiOperation op, Throwable cause) {
@@ -59,6 +62,10 @@ final class AiErrorMapper {
         } else if ((op == AiOperation.I04 || op == AiOperation.I05) && status == 404) {
             code = ApiErrorCode.AI_UNAVAILABLE;   // aiCode=AI_JOB_NOT_FOUND → B2가 새 Job 없이 FAILED
         } else if (op == AiOperation.I05 && status == 409) {
+            if (!RESULT_NOT_READY.equals(aiCode)) {
+                // O-10은 RESULT_NOT_READY만 정한다. 미등록 코드는 계약과 다른 응답으로 본다.
+                return new AiClientException(ApiErrorCode.AI_RESPONSE_INVALID, aiCode, false, msg, null);
+            }
             // 결과 준비 전. Public RESULT_NOT_READY(P08)와 별개라 code로 내보내지 않고 aiCode로만 전달한다.
             return new AiClientException(ApiErrorCode.AI_UNAVAILABLE, aiCode, true, msg, null);
         } else if (op == AiOperation.I03 && status == 422) {
