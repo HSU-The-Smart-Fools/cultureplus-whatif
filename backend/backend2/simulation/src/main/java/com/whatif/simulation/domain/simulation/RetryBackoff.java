@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.util.Objects;
 
 /**
- * 실패 후 재시도 간격 (CONTRACT 45행: 재시도 간격 2/4/8초 후 최대 10초, deadline이 상한).
+ * 실패 후 재시도 간격 (CONTRACT 4장 DB worker 큐 항목: 재시도 간격 2/4/8초 후 최대 10초, deadline이 상한).
  *
  * <p>간격 = min(initial × 2^이전 재시도 횟수, max). 기본값 2초·10초면 2, 4, 8, 10, 10, … 초다.
  * deadline 상한은 DB 시계로 판단해야 하므로 이 클래스가 아니라 재시도 예약 UPDATE가 적용한다.

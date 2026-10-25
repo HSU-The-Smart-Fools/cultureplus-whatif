@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * P05 POST /api/v1/simulations/validate (CONTRACT 1장 14·17행). Plan·Simulation을 만들거나 바꾸지 않고, I03~I05를 부르지 않는다.
+ * P05 POST /api/v1/simulations/validate (CONTRACT 1장 업무 오류·P05 판정 항목). Plan·Simulation을 만들거나 바꾸지 않고, I03~I05를 부르지 않는다.
  * 결과는 저장하지 않는다(P06이 I02를 다시 호출한다).
  *
  * <ul>
@@ -42,7 +42,7 @@ public final class ScenarioValidationService {
                     "facility_id"));
         }
         if (!localIssues.isEmpty()) {
-            // CONTRACT 17행: 로컬 업무 오류가 있으면 AI를 호출하지 않는다.
+            // CONTRACT 1장 P05 판정 항목: 로컬 업무 오류가 있으면 AI를 호출하지 않는다.
             return new ValidationResponse(false, prepared.facility().supported(), false, policy.dataMode(), null, null,
                     List.of(), prepared.warnings(), localIssues);
         }

@@ -150,13 +150,13 @@ async function poll(id) {
 | `COMPLETED` | 결과 저장 완료, progress=100 | P08 호출 |
 | `FALLBACK` | 검증된 대체 모델로 완료 | P08 호출, "대체 모델" 안내(`fallback_reason_code`) |
 | `FAILED` | 실패. `error.code`에 원인(예: `AI_TIMEOUT`, `examples/23`) | P08을 부르지 않는다. 원인·request_id 표시 |
-| `UNSUPPORTED` | 이 조건은 예측 불가. `error.code`에 원인이 있을 수 있다(422 계열 코드, 없으면 `error=null`) | P08을 부르지 않는다. "예측 지원 범위 밖" 표시. `error`가 null이어도 깨지지 않게 |
+| `UNSUPPORTED` | 이 조건은 예측 불가. `error.code`는 항상 원인 4개 중 하나(`UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNSUPPORTED_MOCK_SCENARIO`, `UNSUPPORTED_TARGET_WEEK`) | P08을 부르지 않는다. "예측 지원 범위 밖" 표시, 원인별 문구 |
 
 - 간격은 서버가 준 `poll_after_ms`를 따른다(현재 진행 중 2000ms, 종료 0). 임의로 더 짧게 조회하지 않는다.
 - **화면 60초 안내**: 60초가 지나도 진행 중이면 "아직 실행 중입니다" 안내만 하고 조회를 계속한다. 자동 재실행(새 P06)은 하지 않는다. 서버 deadline은 접수 후 180초이며, 넘으면 서버가 `FAILED + AI_TIMEOUT`으로 바꾼다.
 - `progress`는 줄어들지 않는다. `RUNNING`에서 100은 나오지 않는다.
-- `steps[]`는 항상 `DISPATCH → PREDICT → SAVE_RESULT` 3개다. `QUEUED`(모두 `PENDING`), `UNSUPPORTED`, 단계 정보가 없는 `RUNNING`의 표시는 **CONTRACT 1.3.1 미확정이라 잠정 규칙**이다(`CONTRACT_OPEN_ITEMS.md`). steps 모양에 의존한 분기를 만들지 말고 `status`로 분기한다.
-- Phase 5D부터 worker는 AI가 `UNSUPPORTED`를 주면 바로 `UNSUPPORTED`로 끝낸다(`progress`는 마지막 값, `current_step=null`, `poll_after_ms=0`). 원인 코드와 steps 모양은 **잠정**이다(`CONTRACT_OPEN_ITEMS.md` O-02·O-06): 원인이 없으면 `error=null`이고, 실패 단계가 없으면 steps가 모두 `SKIPPED`로 보인다. deadline(180초)을 넘긴 뒤 도착한 UNSUPPORTED는 `FAILED AI_TIMEOUT`이 된다. 실제 AI와는 아직 시험하지 않았다(Stub 검증).
+- `steps[]`는 항상 `DISPATCH → PREDICT → SAVE_RESULT` 3개다. `QUEUED`(모두 `PENDING`)와 단계 정보가 없는 `RUNNING`의 표시는 B2 구현 기준이다(`CONTRACT_OPEN_ITEMS.md`). steps 모양에 의존한 분기를 만들지 말고 `status`로 분기한다.
+- worker는 AI가 허용 원인과 함께 `UNSUPPORTED`를 주면 바로 `UNSUPPORTED`로 끝낸다(`progress`는 마지막 값, `current_step=null`, `poll_after_ms=0`). steps는 `FAILED`와 같은 모양이다(AI가 준 실패 단계, 없으면 `PREDICT`: `COMPLETED·FAILED·SKIPPED`). AI가 원인 없이 또는 허용 목록 밖 원인으로 UNSUPPORTED를 주면 `FAILED` + `AI_RESPONSE_INVALID`가 된다(CONTRACT 5장 O-02). 1.3.1 이전에 원인 없이 저장된 UNSUPPORTED도 조회 시 `FAILED` + `AI_RESPONSE_INVALID`로 보인다(O-05 기존 행). deadline(180초)을 넘긴 뒤 도착한 UNSUPPORTED는 `FAILED AI_TIMEOUT`이 된다. 실제 AI와는 아직 시험하지 않았다(Stub 검증).
 - 404 `SIMULATION_NOT_FOUND`: 저장해 둔 ID가 없는 경우(다른 DB·초기화). 저장소에서 지우고 처음 화면으로.
 
 ## 6. P08 결과
@@ -167,7 +167,7 @@ async function poll(id) {
 |---|---|---|
 | 200 | `SimulationResult`(저장된 결과, 다시 계산하지 않음) | 결과 화면 |
 | 409 `RESULT_NOT_READY` | 아직 `QUEUED`/`RUNNING` (`examples/19`) | P07 조회로 돌아간다 |
-| 422 | `UNSUPPORTED` 종료. `error.code`는 P07에 저장된 원인 코드, 원인이 없으면 잠정 기본값 `UNSUPPORTED_FACILITY`(O-05) | 예측 불가 안내. 코드별 세부 문구는 P07 `error`가 있을 때만 |
+| 422 | `UNSUPPORTED` 종료. `error.code`는 P07 `status.error.code`와 같다(기본값 없음, O-05) | 예측 불가 안내, 원인별 문구 |
 | 500 `SIMULATION_FAILED` | `FAILED` 종료. 원인은 P07 `error.code`에 있다 | 원인은 P07 응답으로 표시 |
 | 404 `SIMULATION_NOT_FOUND` | 없는 ID | 저장소 정리 |
 
@@ -220,14 +220,15 @@ P08은 502/504를 돌려주지 않는다(계약). 같은 ID를 몇 번 조회해
 | 422 | `INVALID_SCENARIO` | P06 | `details.issues`를 P05 `issues`처럼 표시 |
 | 422 | `UNCONFIRMED_ATTRIBUTES` | P05, P06 | 속성 선택 초기화 |
 | 422 | `UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNSUPPORTED_MOCK_SCENARIO` | P06, P08 | "예측 지원 범위 밖" |
-| 500 | `INTERNAL_ERROR`, `DATA_SNAPSHOT_UNAVAILABLE` | 전체 | 잠시 후 다시 시도 + request_id 표시 |
+| 422 | `UNSUPPORTED_TARGET_WEEK` | P08 (P07 `status.error`) | "일부 대상 주차는 예측할 수 없습니다" |
+| 500 | `INTERNAL_ERROR` | 전체 | 잠시 후 다시 시도 + request_id 표시 |
 | 500 | `SIMULATION_FAILED` | P08 | P07 `error.code`로 원인 표시 |
 | 502 | `AI_UNAVAILABLE`, `AI_RESPONSE_INVALID` | P04, P05, P06 | 접수되지 않음. 잠시 후 같은 key로 다시 시도 가능. P04면 직접 경로 안내 |
 | 504 | `AI_TIMEOUT` | P04, P05, P06 | 위와 같음 |
 
 - P06에서 502/504가 오면 Simulation은 만들어지지 않았다(key 미소비). 같은 key·같은 본문 재전송이 안전하다.
 - 응답을 아예 못 받았으면(네트워크 끊김) 접수됐는지 알 수 없으므로 반드시 **같은 key·같은 본문**으로 재전송한다.
-- 주의: 존재하지 않는 경로(404)·허용되지 않은 메서드(405)·잘못된 Content-Type(415) 같은 Spring 기본 오류는 아직 `ApiError` 형식이 아닐 수 있다(B1 `ApiExceptionHandler` TODO, CONTRACT 1.3.1). 본문이 `ApiError`가 아니어도 화면이 깨지지 않게 하고, request_id는 응답 헤더에서 읽는다.
+- 프레임워크 오류도 `ApiError`로 온다(CONTRACT 8장): 정의되지 않은 경로 404 `ROUTE_NOT_FOUND`(리소스 없음 `*_NOT_FOUND`와 구분), 허용되지 않은 메서드 405 `METHOD_NOT_ALLOWED`(`Allow` 헤더 유지), Accept 협상 실패 406 `NOT_ACCEPTABLE`, JSON이 아닌 Content-Type 415 `UNSUPPORTED_MEDIA_TYPE`(P04~P06). 모두 화면 버그·잘못된 호출이므로 사용자에게는 일반 오류 + request_id만 보여 준다. 프록시 등 앱 앞단의 오류는 `ApiError`가 아닐 수 있으니 본문이 없어도 깨지지 않게 하고, request_id는 응답 헤더에서도 읽는다.
 
 ## 8. request_id
 
@@ -281,6 +282,6 @@ WHATIF_CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 
 ## 12. 현재 MOCK에서 알아 둘 것
 
-- 예측되는 입력은 `examples/06` 조건 하나다. 계약상 다른 예측 조건은 P05 `predictable=false + UNSUPPORTED_MOCK_SCENARIO`, P06 422여야 하지만, **현재 B1 Fixture는 이 판정을 하지 않아** 다른 기간도 예측 가능으로 답할 수 있다(B2 HTTP 시험 2건이 이 때문에 SKIP). 이 동작에 맞춰 화면을 만들지 말고 계약 동작을 기준으로 한다.
+- 예측되는 입력은 `examples/06` 조건 하나다. 다른 예측 조건은 P05 `predictable=false + UNSUPPORTED_MOCK_SCENARIO`, P06 422 `UNSUPPORTED_MOCK_SCENARIO`로 거절된다(CONTRACT 1장 MOCK 고정 조건 항목, B1 Fixture 판정, B2 HTTP 시험으로 확인).
 - `STORED` 필드(`program_name`, `description`, `fee`, `indoor_outdoor`, `target_audience`)만 바꾸면 같은 가상 수치가 나온다(CONTRACT 1장).
 - MOCK 결과 수치: Before 17200 → After 19900, +2700, +15.7% (`examples/11`, ACCEPTANCE E05).

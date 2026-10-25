@@ -135,36 +135,167 @@ class SimulationWorkerUnsupportedIT extends JdbcQueueTestSupport {
     }
 
     @Test
-    @DisplayName("QUEUED → UNSUPPORTED: AI error 없음 → error null(만들어 내지 않음), 실패 단계 없음, progress 0 보존")
+    @DisplayName("QUEUED + I04 UNSUPPORTED인데 AI error 없음 → UNSUPPORTED로 저장하지 않고 FAILED+AI_RESPONSE_INVALID, 실패 단계 PREDICT, progress 0 보존")
     void queuedToUnsupportedWithoutCause() {
         insertWithJob("U2", SimulationStatus.QUEUED, 0, null);
         ai.onStatus = id -> unsupported(id, 0, null);
-        assertEquals(JobOutcome.UNSUPPORTED, worker().runOnce().outcomeOf("U2"));
+        assertEquals(JobOutcome.FAILED, worker().runOnce().outcomeOf("U2"));
         SimulationRow after = row("U2");
-        assertEquals(SimulationStatus.UNSUPPORTED, after.status());
-        assertNull(after.errorJson());
-        assertNull(after.failedStep());
+        assertEquals(SimulationStatus.FAILED, after.status());
+        assertJsonEquals("{\"code\":\"AI_RESPONSE_INVALID\",\"message\":\"AI_RESPONSE_INVALID\",\"field\":null,"
+                + "\"details\":{},\"request_id\":\"REQ_U2\"}", after.errorJson());
+        assertEquals(SimulationStep.PREDICT, after.failedStep());
         assertEquals(0, after.progress());
         assertEquals(DispatchState.DONE, after.dispatchState());
+        assertEquals("JOB_U2", after.aiJobId());
+        assertEquals(0, resultRows("U2"));
+        assertEquals(0, ai.results("JOB_U2"));
     }
 
     @Test
-    @DisplayName("계약 밖·422 아닌 AI 코드(UNSUPPORTED_TARGET_WEEK·AI_UNAVAILABLE)는 공개 코드로 만들지 않고 error null, 상태는 UNSUPPORTED")
-    void nonPublicCauseIsNotFabricated() {
+    @DisplayName("[O-02] UNSUPPORTED_TARGET_WEEK는 허용 원인으로 보존(UNSUPPORTED, AI 단계 없으면 PREDICT), P07 원인 그대로 / P08 422 같은 코드")
+    void targetWeekCauseIsPreserved() {
         insertWithJob("U3", SimulationStatus.RUNNING, 30, SimulationStep.PREDICT);
-        insertWithJob("U4", SimulationStatus.RUNNING, 30, SimulationStep.PREDICT);
-        ai.onStatus = id -> unsupported(id, 30, aiError(id.equals("JOB_U3") ? "UNSUPPORTED_TARGET_WEEK" : "AI_UNAVAILABLE"));
-        TickResult r = worker().runOnce();
-        for (String id : List.of("U3", "U4")) {
-            assertEquals(JobOutcome.UNSUPPORTED, r.outcomeOf(id), id);
-            assertEquals(SimulationStatus.UNSUPPORTED, row(id).status(), id);
-            assertNull(row(id).errorJson(), id);
-            assertEquals(30, row(id).progress(), id);
-        }
+        ai.onStatus = id -> unsupported(id, 30, aiError("UNSUPPORTED_TARGET_WEEK"));
+        assertEquals(JobOutcome.UNSUPPORTED, worker().runOnce().outcomeOf("U3"));
+        SimulationRow after = row("U3");
+        assertEquals(SimulationStatus.UNSUPPORTED, after.status());
+        assertEquals(SimulationStep.PREDICT, after.failedStep(), "no AI step -> PREDICT");
+        assertEquals(30, after.progress());
+        assertJsonEquals("{\"code\":\"UNSUPPORTED_TARGET_WEEK\",\"message\":\"UNSUPPORTED_TARGET_WEEK\",\"field\":null,"
+                + "\"details\":{},\"request_id\":\"REQ_U3\"}", after.errorJson());
+        assertEquals(0, resultRows("U3"));
+
+        SimulationStatusView v = new SimulationStatusQueryService(simulations, new PollAfterPolicy(2000)).find("U3");
+        assertEquals("UNSUPPORTED", v.status());
+        assertEquals("UNSUPPORTED_TARGET_WEEK", v.error().get("code").asString());
+        assertEquals("REQ_U3", v.error().get("request_id").asString());
+        assertNull(v.currentStep());
+        assertEquals(0, v.pollAfterMs());
+        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"), v.steps().stream().map(SimulationStatusView.StepView::status).toList());
+        ApiException e = assertThrows(ApiException.class, () -> new SimulationResultQueryService(simulations, results).find("U3"));
+        assertEquals(ApiErrorCode.UNSUPPORTED_TARGET_WEEK, e.code());
+        assertEquals(422, e.code().httpStatus());
     }
 
     @Test
-    @DisplayName("P07: UNSUPPORTED 200 모양(current_step null, poll 0, 원인 error, 단계 COMPLETED·FAILED·SKIPPED) / P08: 422 + 저장 원인 코드")
+    @DisplayName("[O-02] 허용 목록 밖 원인(INVALID_SCENARIO·UNCONFIRMED_ATTRIBUTES·AI_UNAVAILABLE)·원인 누락 → 코드를 만들지 않고 "
+            + "FAILED+AI_RESPONSE_INVALID(PREDICT), P07 FAILED / P08 500 SIMULATION_FAILED")
+    void nonPublicCauseIsNotFabricated() {
+        Map<String, Map<String, Object>> cases = new java.util.LinkedHashMap<>();
+        cases.put("U4", aiError("INVALID_SCENARIO"));
+        cases.put("UA", aiError("UNCONFIRMED_ATTRIBUTES"));
+        cases.put("UB", aiError("AI_UNAVAILABLE"));
+        cases.put("UD", null);
+        cases.keySet().forEach(id -> insertWithJob(id, SimulationStatus.RUNNING, 30, SimulationStep.PREDICT));
+        ai.onStatus = id -> unsupported(id, 30, cases.get(id.substring(4)));
+        SimulationWorker w = worker();
+        Map<String, JobOutcome> outcomes = new java.util.HashMap<>();
+        for (int tick = 0; tick < cases.size() && outcomes.size() < cases.size(); tick++) {   // tick당 최대 2건 claim
+            w.runOnce().jobs().forEach(j -> outcomes.put(j.simulationId(), j.outcome()));
+        }
+
+        SimulationStatusQueryService p07 = new SimulationStatusQueryService(simulations, new PollAfterPolicy(2000));
+        SimulationResultQueryService p08 = new SimulationResultQueryService(simulations, results);
+        for (String id : cases.keySet()) {
+            assertEquals(JobOutcome.FAILED, outcomes.get(id), id);
+            assertEquals(1, ai.statuses("JOB_" + id), id);
+            SimulationRow after = row(id);
+            assertEquals(SimulationStatus.FAILED, after.status(), id);
+            assertEquals(DispatchState.DONE, after.dispatchState(), id);
+            assertEquals(SimulationStep.PREDICT, after.failedStep(), id);
+            assertEquals(30, after.progress(), id);
+            assertJsonEquals("{\"code\":\"AI_RESPONSE_INVALID\",\"message\":\"AI_RESPONSE_INVALID\",\"field\":null,"
+                    + "\"details\":{},\"request_id\":\"REQ_" + id + "\"}", after.errorJson());
+            assertEquals(0, resultRows(id), id);
+
+            SimulationStatusView v = p07.find(id);
+            assertEquals("FAILED", v.status(), id);
+            assertEquals("AI_RESPONSE_INVALID", v.error().get("code").asString(), id);
+            assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"),
+                    v.steps().stream().map(SimulationStatusView.StepView::status).toList(), id);
+            ApiException e = assertThrows(ApiException.class, () -> p08.find(id));
+            assertEquals(ApiErrorCode.SIMULATION_FAILED, e.code(), id);
+            assertEquals(500, e.code().httpStatus(), id);
+        }
+        // 이후 tick은 종료 작업을 claim하지 않는다.
+        int calls = ai.totalCalls();
+        assertTrue(worker().runOnce().jobs().isEmpty());
+        assertEquals(calls, ai.totalCalls());
+    }
+
+    @Test
+    @DisplayName("[O-05 기존 행] 1.3.1 이전 error null UNSUPPORTED 행: DB는 그대로, P07 FAILED+AI_RESPONSE_INVALID(PREDICT) / "
+            + "P08 500 SIMULATION_FAILED. 정상 새 UNSUPPORTED 행과 구분")
+    void legacyUnsupportedWithoutErrorConvertedOnRead() {
+        insertRunnable("UL", SimulationStatus.UNSUPPORTED, 20, null, null, null, DispatchState.DONE, "JOB_UL");
+        insertRunnable("UN", SimulationStatus.UNSUPPORTED, 20, null, SimulationStep.PREDICT,
+                new AiJson().errorJson(ApiErrorCode.UNSUPPORTED_FACILITY, "REQ_UN"), DispatchState.DONE, "JOB_UN");
+        SimulationRow legacyBefore = row("UL");
+        SimulationRow normalBefore = row("UN");
+
+        SimulationStatusQueryService p07 = new SimulationStatusQueryService(simulations, new PollAfterPolicy(2000));
+        SimulationStatusView legacy = p07.find("UL");
+        assertEquals("FAILED", legacy.status());
+        assertEquals(20, legacy.progress());
+        assertNull(legacy.currentStep());
+        assertEquals(0, legacy.pollAfterMs());
+        assertJsonEquals("{\"code\":\"AI_RESPONSE_INVALID\",\"message\":\"AI_RESPONSE_INVALID\",\"field\":null,"
+                + "\"details\":{},\"request_id\":\"REQ_UL\"}", legacy.error().toString());
+        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"),
+                legacy.steps().stream().map(SimulationStatusView.StepView::status).toList(), "failed_step PREDICT");
+
+        SimulationStatusView normal = p07.find("UN");
+        assertEquals("UNSUPPORTED", normal.status());
+        assertEquals("UNSUPPORTED_FACILITY", normal.error().get("code").asString());
+
+        SimulationResultQueryService p08 = new SimulationResultQueryService(simulations, results);
+        ApiException legacyResult = assertThrows(ApiException.class, () -> p08.find("UL"));
+        assertEquals(ApiErrorCode.SIMULATION_FAILED, legacyResult.code());
+        assertEquals(500, legacyResult.code().httpStatus());
+        ApiException normalResult = assertThrows(ApiException.class, () -> p08.find("UN"));
+        assertEquals(ApiErrorCode.UNSUPPORTED_FACILITY, normalResult.code());
+
+        // 조회는 DB 행을 바꾸지 않는다.
+        assertEquals(legacyBefore, row("UL"));
+        assertEquals(SimulationStatus.UNSUPPORTED, row("UL").status());
+        assertNull(row("UL").errorJson());
+        assertEquals(normalBefore, row("UN"));
+    }
+
+    @Test
+    @DisplayName("[O-05 기존 행] error null인데 failed_step DISPATCH가 저장된 과거 행 → P07 failed_step은 저장값과 관계없이 PREDICT, "
+            + "DB 행 그대로. 정상 UNSUPPORTED의 저장 failed_step(DISPATCH)은 그대로 쓴다")
+    void legacyUnsupportedWithStoredStepShownAsPredict() {
+        insertRunnable("ULD", SimulationStatus.UNSUPPORTED, 15, null, SimulationStep.DISPATCH, null, DispatchState.DONE, "JOB_ULD");
+        insertRunnable("UND", SimulationStatus.UNSUPPORTED, 15, null, SimulationStep.DISPATCH,
+                new AiJson().errorJson(ApiErrorCode.OUT_OF_SUPPORTED_RANGE, "REQ_UND"), DispatchState.DONE, "JOB_UND");
+        SimulationRow legacyBefore = row("ULD");
+        SimulationRow normalBefore = row("UND");
+        SimulationStatusQueryService p07 = new SimulationStatusQueryService(simulations, new PollAfterPolicy(2000));
+
+        SimulationStatusView legacy = p07.find("ULD");
+        assertEquals("FAILED", legacy.status());
+        assertEquals("AI_RESPONSE_INVALID", legacy.error().get("code").asString());
+        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"),
+                legacy.steps().stream().map(SimulationStatusView.StepView::status).toList(), "PREDICT, not the stored DISPATCH");
+        ApiException e = assertThrows(ApiException.class, () -> new SimulationResultQueryService(simulations, results).find("ULD"));
+        assertEquals(ApiErrorCode.SIMULATION_FAILED, e.code());
+
+        SimulationStatusView normal = p07.find("UND");
+        assertEquals("UNSUPPORTED", normal.status());
+        assertEquals(List.of("FAILED", "SKIPPED", "SKIPPED"),
+                normal.steps().stream().map(SimulationStatusView.StepView::status).toList(), "valid UNSUPPORTED keeps its step");
+
+        assertEquals(legacyBefore, row("ULD"));
+        assertEquals(SimulationStep.DISPATCH, row("ULD").failedStep(), "DB row not modified");
+        assertNull(row("ULD").errorJson());
+        assertEquals(normalBefore, row("UND"));
+    }
+
+    @Test
+    @DisplayName("P07: UNSUPPORTED 200 모양(current_step null, poll 0, 원인 error, 단계 COMPLETED·FAILED·SKIPPED) / P08: 422 + 저장 원인 코드. "
+            + "원인 없는 UNSUPPORTED는 FAILED+AI_RESPONSE_INVALID / P08 500")
     void statusAndResultQueries() {
         insertWithJob("U5", SimulationStatus.RUNNING, 40, SimulationStep.PREDICT);
         insertWithJob("U6", SimulationStatus.RUNNING, 10, SimulationStep.PREDICT);
@@ -184,15 +315,20 @@ class SimulationWorkerUnsupportedIT extends JdbcQueueTestSupport {
         assertEquals("REQ_U5", v.error().get("request_id").asString());
         assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"), v.steps().stream().map(SimulationStatusView.StepView::status).toList());
         SimulationStatusView noCause = p07.find("U6");
-        assertNull(noCause.error());
+        assertEquals("FAILED", noCause.status());
+        assertEquals("AI_RESPONSE_INVALID", noCause.error().get("code").asString());
+        assertEquals("REQ_U6", noCause.error().get("request_id").asString());
         assertEquals(0, noCause.pollAfterMs());
+        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"),
+                noCause.steps().stream().map(SimulationStatusView.StepView::status).toList());
 
         SimulationResultQueryService p08 = new SimulationResultQueryService(simulations, results);
         ApiException e = assertThrows(ApiException.class, () -> p08.find("U5"));
         assertEquals(ApiErrorCode.OUT_OF_SUPPORTED_RANGE, e.code());
         assertEquals(422, e.code().httpStatus());
         ApiException noCauseResult = assertThrows(ApiException.class, () -> p08.find("U6"));
-        assertEquals(422, noCauseResult.code().httpStatus());
+        assertEquals(ApiErrorCode.SIMULATION_FAILED, noCauseResult.code());
+        assertEquals(500, noCauseResult.code().httpStatus());
     }
 
     @Test
@@ -215,6 +351,62 @@ class SimulationWorkerUnsupportedIT extends JdbcQueueTestSupport {
         assertEquals(SimulationStatus.FAILED, row("U7").status());
         assertEquals("AI_TIMEOUT", new AiJson().errorCode(row("U7").errorJson()));
         assertEquals(50, row("U7").progress());
+    }
+
+    @Test
+    @DisplayName("[O-02] claim 뒤 I04 응답 전에 DB 시계로 deadline이 지나면 원인 없음·허용 목록 밖 UNSUPPORTED도 "
+            + "AI_RESPONSE_INVALID가 아니라 FAILED+AI_TIMEOUT")
+    void invalidUnsupportedAfterDeadlineFailsWithTimeout() throws Exception {
+        Map<String, Map<String, Object>> cases = new java.util.LinkedHashMap<>();
+        cases.put("UT1", null);
+        cases.put("UT2", aiError("INVALID_SCENARIO"));
+        for (Map.Entry<String, Map<String, Object>> c : cases.entrySet()) {
+            String id = c.getKey();
+            insertWithJob(id, SimulationStatus.RUNNING, 50, SimulationStep.PREDICT);
+            CountDownLatch inCall = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            ai.onStatus = jobId -> unsupported(jobId, 50, c.getValue());
+            ai.duringCall = () -> {
+                inCall.countDown();
+                await(release);
+            };
+            Future<TickResult> a = pool.submit(worker()::runOnce);
+            assertTrue(inCall.await(20, TimeUnit.SECONDS), id);
+            setDeadline(id, "-1 second");   // claim은 deadline 전, 응답 도착은 deadline 후(DB 시계)
+            release.countDown();
+
+            assertEquals(JobOutcome.DEADLINE_FAILED, a.get(30, TimeUnit.SECONDS).outcomeOf(id), id);
+            SimulationRow after = row(id);
+            assertEquals(SimulationStatus.FAILED, after.status(), id);
+            assertEquals("AI_TIMEOUT", new AiJson().errorCode(after.errorJson()), id);
+            assertEquals(SimulationStep.PREDICT, after.failedStep(), id);
+            assertEquals(50, after.progress(), id);
+            assertEquals(DispatchState.DONE, after.dispatchState(), id);
+            assertEquals(0, resultRows(id), id);
+        }
+    }
+
+    @Test
+    @DisplayName("I04 호출 중 lease를 잃으면 늦은 원인 없음 UNSUPPORTED 응답으로도 FAILED로 바꾸지 않는다(소유권·version 보호)")
+    void lateInvalidUnsupportedAfterLeaseLoss() throws Exception {
+        insertWithJob("UTL", SimulationStatus.RUNNING, 20, SimulationStep.PREDICT);
+        CountDownLatch inCall = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ai.onStatus = id -> unsupported(id, 20, null);
+        ai.duringCall = () -> {
+            inCall.countDown();
+            await(release);
+        };
+        Future<TickResult> a = pool.submit(worker()::runOnce);
+        assertTrue(inCall.await(20, TimeUnit.SECONDS));
+        expireLease("UTL");
+        SimulationRow byB = simulations.claim(1, LEASE).get(0);
+        release.countDown();
+
+        assertEquals(JobOutcome.OWNERSHIP_LOST, a.get(30, TimeUnit.SECONDS).outcomeOf("UTL"));
+        assertEquals(SimulationStatus.RUNNING, row("UTL").status());
+        assertEquals(byB.version(), row("UTL").version());
+        assertNull(row("UTL").errorJson());
     }
 
     @Test

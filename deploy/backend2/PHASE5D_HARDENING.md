@@ -1,5 +1,13 @@
 # Phase 5D — 계약 정합성·안정성 보완 (Backend2)
 
+> **기록용 문서(2026-10-24 시점).** 여기 적힌 UNSUPPORTED 원인·steps·P08 코드 규칙(422 계열 코드 보존, 원인 없으면 `error=null`, P08 기본값 `UNSUPPORTED_FACILITY` 등)은 **CONTRACT 1.3.1 이전의 잠정 정책이며 지금은 쓰지 않는다.** 현재 정책(공동 브랜치 `feature/b1-api-error-codes`):
+> - I04 UNSUPPORTED는 허용 원인 4개(`UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNSUPPORTED_MOCK_SCENARIO`, `UNSUPPORTED_TARGET_WEEK`)일 때만 UNSUPPORTED이고, failed_step은 AI가 준 단계, 없으면 PREDICT다.
+> - 원인이 없거나 목록 밖이면 FAILED + `AI_RESPONSE_INVALID`다. 정상·비정상 모두 DB 시계 기준 deadline 뒤에 도착하면 FAILED + `AI_TIMEOUT`이다.
+> - P08 UNSUPPORTED 422 `error.code`는 저장된 원인 그대로다.
+> - 1.3.1 이전 원인 없는 행은 조회 시 FAILED + `AI_RESPONSE_INVALID`(failed_step PREDICT) / P08 500으로 보인다.
+>
+> 현재 동작은 [BACKEND2_HANDOFF.md](BACKEND2_HANDOFF.md)와 [FRONTEND_INTEGRATION.md](FRONTEND_INTEGRATION.md)를 기준으로 한다.
+
 2026-10-24, 브랜치 `backend2/final-contract-hardening`(코드 커밋 `f049599`, 이후 PR #9 문서가 들어간 main `478a22b`를 병합).
 이 문서는 Phase 5D의 **상세 수정·테스트 기록**이다. 전체 요약과 인수인계는 [BACKEND2_HANDOFF.md](BACKEND2_HANDOFF.md)를 본다.
 
@@ -9,7 +17,7 @@
 
 | # | 수정 전 문제 | 수정 후 동작 | 파일 |
 |---|---|---|---|
-| A | I04 `UNSUPPORTED`를 "정책 미확정"으로 보고 상태를 바꾸지 않은 채 계속 폴링했다. deadline(180초)이 지나면 `FAILED`+`AI_TIMEOUT`으로 끝나 실제 원인(지원 불가)이 사라졌다 | I04가 명시적으로 `UNSUPPORTED`를 주면 Public `UNSUPPORTED`로 종료한다. `dispatch_state=DONE`, `lease_until=NULL`, `current_step=NULL`, progress·`ai_job_id` 보존, 결과 행 없음, 이후 claim·폴링 없음. 소유자(version·lease)이고 **DB 시계로 deadline 전일 때만** 바꾸며, deadline이 지났으면 계약 55행대로 `FAILED`+`AI_TIMEOUT` | `AiStatusMapper`, `SimulationJobProcessor`, `SimulationRepository`·`JdbcSimulationRepository.finishUnsupported`, `SimulationState.toUnsupported(code, failedStep)`, `JobOutcome.UNSUPPORTED` |
+| A | I04 `UNSUPPORTED`를 "정책 미확정"으로 보고 상태를 바꾸지 않은 채 계속 폴링했다. deadline(180초)이 지나면 `FAILED`+`AI_TIMEOUT`으로 끝나 실제 원인(지원 불가)이 사라졌다 | I04가 명시적으로 `UNSUPPORTED`를 주면 Public `UNSUPPORTED`로 종료한다. `dispatch_state=DONE`, `lease_until=NULL`, `current_step=NULL`, progress·`ai_job_id` 보존, 결과 행 없음, 이후 claim·폴링 없음. 소유자(version·lease)이고 **DB 시계로 deadline 전일 때만** 바꾸며, deadline이 지났으면 계약 5장 UNSUPPORTED·FAILED 종료 항목대로 `FAILED`+`AI_TIMEOUT` | `AiStatusMapper`, `SimulationJobProcessor`, `SimulationRepository`·`JdbcSimulationRepository.finishUnsupported`, `SimulationState.toUnsupported(code, failedStep)`, `JobOutcome.UNSUPPORTED` |
 | B1 | I03 직전 확인(`renewLease`)이 소유권만 보고 deadline은 보지 않았다. claim 직후 deadline 사전 확인은 앱 시계라서, **앱 시계가 DB보다 느리면 DB 기준 deadline이 지난 뒤에도 I03를 보냈다** | `renewLease`에 `now() < deadline_at`(DB 시계)을 더했다. 연장이 안 되면 deadline 종료를 시도하고(`FAILED`+`AI_TIMEOUT`), 아니면 소유권 상실로 손을 뗀다 | `JdbcSimulationRepository.RENEW_LEASE`, `SimulationJobProcessor.dispatch` |
 | B2 | `updated_at`은 앱 시계 값을 그대로 썼다. 앱 시계가 접수한 인스턴스보다 느린 인스턴스가 갱신하면 `CHECK(updated_at >= created_at)` 위반 → 처리 ERROR → lease 만료 후 같은 실패 반복. **deadline 종료도 같은 이유로 실패해 작업이 RUNNING에 남았다**(수정 전 코드로 테스트 4건 재현) | 소유자 갱신 4종(상태 변경·deadline 종료·완료·UNSUPPORTED)이 `updated_at = GREATEST(:updated_at, updated_at)`. 뒤로 가지 않고 CHECK를 지킨다 | `JdbcSimulationRepository` |
 
@@ -94,7 +102,7 @@
 **B1:**
 - `InternalAiClient.getJobStatus`가 I04 `UNSUPPORTED`를 예외로 바꾸지 말고 `JobStatus(status="UNSUPPORTED", error=...)` **응답으로** 돌려줘야 한다. B2는 그 응답으로만 UNSUPPORTED 종료를 한다.
 - 연결 실패·timeout·5xx는 지금처럼 `AiClientException`이다(`retryable`은 I04/I05만).
-- `ApiErrorCode`에 계약 61행의 `UNSUPPORTED_TARGET_WEEK`가 없다. 추가 여부와 HTTP 상태(422?)는 계약 담당과 정한다. 추가되면 B2는 코드 변경 없이 보존한다(422 계열이면).
+- `ApiErrorCode`에 계약 6장 Core 결과 범위 항목의 `UNSUPPORTED_TARGET_WEEK`가 없다. 추가 여부와 HTTP 상태(422?)는 계약 담당과 정한다. 추가되면 B2는 코드 변경 없이 보존한다(422 계열이면).
 - `HttpInternalAiClient`, MOCK 범위 판정, `AiResultValidator` 규칙은 기존 차단 사항 그대로다.
 
 **AI:**

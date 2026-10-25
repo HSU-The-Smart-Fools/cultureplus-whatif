@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
 /**
  * P06 POST /api/v1/simulations (CONTRACT 2·3·4장).
  *
- * <p>순서(CONTRACT 34행): Idempotency-Key 형식 → B1 정규화(형식 400) → 정규화 Public body 해시 → <b>기존 key 확인</b>
+ * <p>순서(CONTRACT 3장 key 검사 순서 항목): Idempotency-Key 형식 → B1 정규화(형식 400) → 정규화 Public body 해시 → <b>기존 key 확인</b>
  * (같은 해시 = 최초 202 재사용, 다른 해시 = 409) → 시설·Plan·속성(404·409·422) → SEALED Plan 409 → 업무 오류·미지원 시설 422
  * → I02 재검증(502·504, 예측 불가 422) → <b>DB 트랜잭션</b>(key 재확인 → Plan 생성/DRAFT 봉인 → Simulation QUEUED + 최초 202 저장).
  * I02 호출 중에는 트랜잭션이 없다. 거절된 요청은 아무것도 저장하지 않으므로 key를 소비하지 않는다.
@@ -98,7 +98,7 @@ public final class SimulationAdmissionService {
         Map<String, Object> publicBody = publicBody(outcome.normalized(), input);
         String hash = hasher.sha256Hex(publicBody);
 
-        // CONTRACT 34행: 이미 접수된 key는 Plan 소비·AI 재검증보다 먼저 본다.
+        // CONTRACT 3장 key 검사 순서 항목: 이미 접수된 key는 Plan 소비·AI 재검증보다 먼저 본다.
         Optional<SimulationAccepted> earlier = replayOrConflict(idempotencyKey, hash);
         if (earlier.isPresent()) {
             return earlier.get();
@@ -166,7 +166,7 @@ public final class SimulationAdmissionService {
     }
 
     /**
-     * 정규화된 전체 Public body(CONTRACT 33행): B1 정규화 Scenario JSON 트리 + Plan 메타(plan_id·plan_version, 보낸 경우).
+     * 정규화된 전체 Public body(CONTRACT 3장 요청 해시 항목): B1 정규화 Scenario JSON 트리 + Plan 메타(plan_id·plan_version, 보낸 경우).
      * 서버가 정하는 값(forecast_origin·data_mode·시각)과 DB 상태는 넣지 않는다 → 재전송해도 해시가 같다.
      */
     private static Map<String, Object> publicBody(NormalizedScenario scenario, ScenarioInput input) {

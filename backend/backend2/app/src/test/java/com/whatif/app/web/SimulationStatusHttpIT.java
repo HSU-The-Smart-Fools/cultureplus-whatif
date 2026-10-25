@@ -65,7 +65,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * P07 실제 HTTP 시험: 앱 전체 + 일회용 PostgreSQL. 확정 규칙(examples/09·10·23)은 응답 전체를 예시와 비교하고,
- * 미확정 조합(QUEUED·UNSUPPORTED·단계 없는 RUNNING)은 계약으로 정해진 부분만 검사한다(단계 상태값은 단언하지 않음).
+ * 미확정 조합(QUEUED·단계 없는 RUNNING)은 계약으로 정해진 부분만 검사한다(단계 상태값은 단언하지 않음).
+ * UNSUPPORTED(O-02)와 원인 없는 기존 UNSUPPORTED 행의 조회 시 변환(O-05)은 1.3.1 확정 규칙으로 단계까지 검사한다.
  */
 @Tag("app-it")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -290,22 +291,58 @@ class SimulationStatusHttpIT {
     }
 
     @Test
-    @DisplayName("[미확정 포함] UNSUPPORTED → 200, 저장된 error 그대로(없으면 null, 만들어 내지 않음), current_step null, poll 0. 단계 상태값은 잠정")
+    @DisplayName("UNSUPPORTED → 200, 저장된 원인 error 그대로, current_step null, poll 0, 단계는 failed_step의 FAILED 모양(없으면 PREDICT)")
     void unsupported() throws Exception {
         insert("SIM_U1", SimulationStatus.UNSUPPORTED, 20, null, null,
                 errorJson("UNSUPPORTED_MOCK_SCENARIO", "UNSUPPORTED_MOCK_SCENARIO", "REQ_ORIGINAL_SIM_U1"), DispatchState.DONE, null);
-        insert("SIM_U2", SimulationStatus.UNSUPPORTED, 0, null, null, null, DispatchState.DONE, null);
+        insert("SIM_U3", SimulationStatus.UNSUPPORTED, 30, null, SimulationStep.PREDICT,
+                errorJson("UNSUPPORTED_TARGET_WEEK", "UNSUPPORTED_TARGET_WEEK", "REQ_ORIGINAL_SIM_U3"), DispatchState.DONE, "JOB_U3");
         Reply u1 = status("SIM_U1");
         keep("SimulationStatus", "unsupported_error", u1);
+        assertEquals("UNSUPPORTED", u1.body().get("status").asString());
         assertEquals(JSON.readTree(errorJson("UNSUPPORTED_MOCK_SCENARIO", "UNSUPPORTED_MOCK_SCENARIO", "REQ_ORIGINAL_SIM_U1")),
                 u1.body().get("error"));
         assertEquals(20, u1.body().get("progress").asInt());
         assertEquals(0, u1.body().get("poll_after_ms").asInt());
         assertTrue(u1.body().get("current_step").isNull());
-        Reply u2 = status("SIM_U2");
-        keep("SimulationStatus", "unsupported_no_error", u2);
-        assertTrue(u2.body().get("error").isNull(), "no fabricated error");
-        assertEquals(List.of("DISPATCH", "PREDICT", "SAVE_RESULT"), stepCodes(u2.body()));
+        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"), stepStatuses(u1.body()), "no failed_step -> PREDICT");
+
+        Reply u3 = status("SIM_U3");
+        keep("SimulationStatus", "unsupported_target_week", u3);
+        assertEquals("UNSUPPORTED", u3.body().get("status").asString());
+        assertEquals(JSON.readTree(errorJson("UNSUPPORTED_TARGET_WEEK", "UNSUPPORTED_TARGET_WEEK", "REQ_ORIGINAL_SIM_U3")),
+                u3.body().get("error"));
+        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"), stepStatuses(u3.body()));
+    }
+
+    @Test
+    @DisplayName("[O-05 기존 행] error 없는(1.3.1 이전)·허용 목록 밖 원인 UNSUPPORTED 행 → 200 FAILED + AI_RESPONSE_INVALID"
+            + "(request_id = 최초 요청, failed_step PREDICT = examples/23 단계 모양), DB 행은 그대로")
+    void legacyUnsupportedShownAsFailed() throws Exception {
+        insert("SIM_U2", SimulationStatus.UNSUPPORTED, 0, null, null, null, DispatchState.DONE, null);
+        insert("SIM_U4", SimulationStatus.UNSUPPORTED, 30, null, null,
+                errorJson("INVALID_SCENARIO", "INVALID_SCENARIO", "REQ_ORIGINAL_SIM_U4"), DispatchState.DONE, "JOB_U4");
+        // 과거 행에 failed_step DISPATCH가 저장돼 있어도 변환 결과는 PREDICT(O-05).
+        insert("SIM_U5", SimulationStatus.UNSUPPORTED, 10, null, SimulationStep.DISPATCH, null, DispatchState.DONE, "JOB_U5");
+        JsonNode ex23Steps = JSON.readTree(example("23_status_failed.json")).get("steps");
+        for (String id : List.of("SIM_U2", "SIM_U4", "SIM_U5")) {
+            Reply r = status(id, "REQ_P07_" + id);
+            keep("SimulationStatus", "unsupported_legacy_" + id, r);
+            assertEquals(200, r.status(), id);
+            assertEquals(STATUS_KEYS, names(r.body()), id);
+            assertEquals("FAILED", r.body().get("status").asString(), id);
+            assertTrue(r.body().get("current_step").isNull(), id);
+            assertEquals(0, r.body().get("poll_after_ms").asInt(), id);
+            assertEquals(ex23Steps, r.body().get("steps"), id);
+            assertEquals(JSON.readTree(errorJson("AI_RESPONSE_INVALID", "AI_RESPONSE_INVALID", "REQ_ORIGINAL_" + id)),
+                    r.body().get("error"), id);
+            assertEquals("REQ_P07_" + id, r.requestIdHeader(), id);
+            assertEquals(SimulationStatus.UNSUPPORTED, simulations.findById(id).orElseThrow().status(), id);
+        }
+        assertEquals(0, status("SIM_U2").body().get("progress").asInt());
+        assertEquals(30, status("SIM_U4").body().get("progress").asInt());
+        assertEquals(SimulationStep.DISPATCH, simulations.findById("SIM_U5").orElseThrow().failedStep(), "DB row not modified");
+        assertTrue(simulations.findById("SIM_U5").orElseThrow().errorJson() == null);
     }
 
     // ---------------- error·오류 응답·읽기 전용 ----------------

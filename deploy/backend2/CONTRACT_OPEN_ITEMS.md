@@ -1,5 +1,7 @@
 # B2 관련 계약 미확정 사항 (CONTRACT 1.3.1 후보)
 
+> **기록용 문서.** CONTRACT 1.3.1에서 대부분 결정됐다(`backend/docs/contract/CHANGES.md` "B2 결정 완료"·"AI 확인 대기"). 각 항목의 "현재 동작"·`[5D 잠정]`은 **결정 전 시점의 기록**이다. 위에 "1.3.1 확정·구현" 표시가 있는 항목(O-02·O-05)은 그 표시가 현재 동작이다. 표시가 없는 항목의 현재 상태는 CHANGES.md를 기준으로 한다. 아직 열린 것은 AI 확인 대기 항목(O-09~O-11 잠정 규칙, O-03 AI 단계 제공 여부, AI의 X-Request-Id 반환 여부)이다.
+
 B2 구현 중 v1.3 계약만으로 정할 수 없어 **잠정 규칙**으로 구현했거나 결정을 미룬 항목이다. B2는 이 값을 임의로 확정하지 않는다. 결정이 나면 아래 "소스 위치"만 바꾸면 되도록 모아 두었다.
 
 - 기준 커밋: main `8a7e9ea`. 단, O-02·O-05·O-06은 Phase 5D(`f049599`, 브랜치 `backend2/final-contract-hardening`) 기준이다. 5D에서 B2가 정한 **잠정 정책**은 `[5D 잠정]`으로 표시했다(상세: [PHASE5D_HARDENING.md](PHASE5D_HARDENING.md)). 경로는 `backend/backend2/` 기준 상대 경로(`simulation/...`, `app/...`).
@@ -36,9 +38,11 @@ B2 구현 중 v1.3 계약만으로 정할 수 없어 **잠정 규칙**으로 구
 
 ### O-02 P07 UNSUPPORTED의 steps·error·failed_step
 
+> **1.3.1 확정·구현(공동 브랜치 `feature/b1-api-error-codes`).** 아래 `[5D 잠정]` 내용은 기록용이다. 현재: 원인은 허용 목록 4개(`UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNSUPPORTED_MOCK_SCENARIO`, `UNSUPPORTED_TARGET_WEEK`, `domain/simulation/UnsupportedCause.java`)만 UNSUPPORTED로 저장한다. 원인이 없거나 목록 밖이면 FAILED + `AI_RESPONSE_INVALID`다. failed_step은 AI가 준 단계, 없으면 PREDICT이고 steps는 FAILED와 같은 모양이다(`worker/AiStatusMapper.java`, `status/StepsCalculator.java`).
+
 - 소스: `StepsCalculator.java:54-56`, `domain/simulation/SimulationState.java:137-145`(UNSUPPORTED error code null 허용, failed_step은 호출자가 준 값만), `worker/AiStatusMapper.java:75-78·96-99`(원인 코드·실패 단계 결정), `app/src/main/resources/db/migration/b2/V202610150137__b2_create_simulation.sql:88`(CHECK가 UNSUPPORTED를 제한하지 않음).
 - 현재 동작: failed_step이 있으면 FAILED와 같은 모양(앞 COMPLETED·해당 FAILED·뒤 SKIPPED), 없으면 모두 SKIPPED. `error`는 저장된 값을 그대로, 없으면 null(만들어 내지 않음). `current_step=null`, `poll_after_ms=0`.
-- [5D 잠정] worker가 저장하는 값: AI I04 `error.code`가 `ApiErrorCode`의 422 계열(`UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNCONFIRMED_ATTRIBUTES`, `INVALID_SCENARIO`, `UNSUPPORTED_MOCK_SCENARIO`)이면 그 코드, 그 외(없음, 계약 61행의 `UNSUPPORTED_TARGET_WEEK`처럼 `ApiErrorCode`에 없는 코드, 5xx 코드)는 `error=null`(AI 코드는 WARN 로그에만). failed_step은 AI steps에 FAILED가 있을 때만.
+- [5D 잠정] worker가 저장하는 값: AI I04 `error.code`가 `ApiErrorCode`의 422 계열(`UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNCONFIRMED_ATTRIBUTES`, `INVALID_SCENARIO`, `UNSUPPORTED_MOCK_SCENARIO`)이면 그 코드, 그 외(없음, 계약 6장 Core 결과 범위 항목의 `UNSUPPORTED_TARGET_WEEK`처럼 `ApiErrorCode`에 없는 코드, 5xx 코드)는 `error=null`(AI 코드는 WARN 로그에만). failed_step은 AI steps에 FAILED가 있을 때만.
 - 알려진 차이: failed_step 없는 UNSUPPORTED는 I03가 끝났어도 DISPATCH까지 SKIPPED로 보인다(OpenAPI 위반은 아님, 표시 문제).
 - 확정 필요: UNSUPPORTED에서 `error` 필수 여부와 코드(예: `UNSUPPORTED_TARGET_WEEK`, `UNSUPPORTED_MOCK_SCENARIO`), 단계 상태(FAILED인지 SKIPPED인지), failed_step 필수 여부.
 - DB: 미확정 2·3.
@@ -60,6 +64,8 @@ B2 구현 중 v1.3 계약만으로 정할 수 없어 **잠정 규칙**으로 구
 
 ### O-05 P08 UNSUPPORTED·FAILED 오류 코드
 
+> **1.3.1 확정·구현(공동 브랜치 `feature/b1-api-error-codes`).** 아래 내용은 기록용이다. 현재: UNSUPPORTED 422의 `error.code` = 저장된 `status.error.code`(허용 목록 안, 기본값 없음). 원인 없이(1.3.1 이전) 또는 목록 밖 원인으로 저장된 UNSUPPORTED 행은 DB를 바꾸지 않고 조회 때 P07 FAILED + `AI_RESPONSE_INVALID`(failed_step은 저장값과 관계없이 PREDICT), P08 500 `SIMULATION_FAILED`로 보인다(`status/SimulationStatusQueryService.java`, `result/SimulationResultQueryService.java`).
+
 - 소스: `simulation/.../result/SimulationResultQueryService.java` `find`·`unsupportedCode`.
 - 현재 동작: UNSUPPORTED → 422, 저장된 원인 코드가 422 계열 공개 코드면 그 코드, 아니면 `UNSUPPORTED_FACILITY`(examples/20 형식). FAILED → 500 `SIMULATION_FAILED`(원인은 P07 `status.error`에만).
 - 확정 필요: CONTRACT 5장은 "UNSUPPORTED=422, FAILED=500"만 정하고 `error.code`를 정하지 않는다. 기본값 `UNSUPPORTED_FACILITY`가 맞는지(시설이 아니라 주차·기간 문제일 수 있음), FAILED에서 원인 코드를 노출할지.
@@ -77,7 +83,7 @@ B2 구현 중 v1.3 계약만으로 정할 수 없어 **잠정 규칙**으로 구
 
 - 소스: `application.yml` `whatif.worker.i03-resend-allowed: false`, `worker/WorkerSettings.java:15`, `SimulationJobProcessor.java:94-101`(첫 송신이 아니면 재전송 금지 → deadline까지 보류), `SimulationJobProcessor.java:155-162`(`dispatchFailed`: 재전송 금지면 원인 코드로 FAILED).
 - 현재 동작: I03는 "첫 claim(version 1, attempts 0)"에서만 보낸다. I03 timeout·응답 유실·앱 kill 후에는 다시 보내지 않고 deadline 뒤 `FAILED AI_TIMEOUT`.
-- 확정 필요(계약 44행 "보장이 구현되고 시험된 후"의 구체 기준): AI 멱등 구현(`AI_ACCEPTANCE_TESTS.md` AT-I03-1~9), 409 코드(O-09), B1 클라이언트가 I03를 자동 재시도하지 않을 것, 재전송 간격·횟수 상한(현재 2/4/8/10초, deadline 상한).
+- 확정 필요(계약 4장 I03 멱등 항목 "보장이 구현되고 시험된 후"의 구체 기준): AI 멱등 구현(`AI_ACCEPTANCE_TESTS.md` AT-I03-1~9), 409 코드(O-09), B1 클라이언트가 I03를 자동 재시도하지 않을 것, 재전송 간격·횟수 상한(현재 2/4/8/10초, deadline 상한).
 - 관련 테스트: `SimulationWorkerIT`(`I03 timeout, 재전송 미허용(기본) …` 304행, `… 재전송 허용(멱등 확인 후) …` 320행), `compose-e2e.ps1` R-E, `compose-multi-e2e.ps1` S.
 
 ### O-08 JSONB 키 순서와 공개 응답 의미, public_request_hash 형식

@@ -54,4 +54,7 @@ final class FailingSimulationRepository implements SimulationRepository {
     @Override public QueueUpdateResult finishUnsupported(String id, long v, SimulationStep step, String errorJson, Instant at) {
         return delegate.finishUnsupported(id, v, step, errorJson, at);
     }
+    @Override public QueueUpdateResult failBeforeDeadline(String id, long v, SimulationStep step, String errorJson, Instant at) {
+        return delegate.failBeforeDeadline(id, v, step, errorJson, at);
+    }
 }

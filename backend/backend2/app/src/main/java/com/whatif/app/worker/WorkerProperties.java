@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import java.time.Duration;
 
 /**
- * whatif.worker.* (application.yml). 기본값은 CONTRACT 45행 로컬 시험 초기 설정이며, worker 자체는 기본 꺼짐이다.
+ * whatif.worker.* (application.yml). 기본값은 CONTRACT 4장 DB worker 큐 항목의 로컬 시험 초기 설정이며, worker 자체는 기본 꺼짐이다.
  *
  * @param enabled           true일 때만 스케줄러가 등록된다(테스트·로컬에서 의도치 않게 AI를 호출하지 않도록 기본 false)
  * @param tick              tick 간격(fixed delay: 앞 tick이 끝난 뒤부터 잰다)
@@ -15,7 +15,7 @@ import java.time.Duration;
  * @param pollInterval      정상 폴링 간격
  * @param retryInitial      첫 재시도 간격(이후 2배씩)
  * @param retryMax          재시도 간격 상한
- * @param i03ResendAllowed  I03 재전송 허용. AI의 I03 멱등 보장이 시험된 뒤에만 true (CONTRACT 44행)
+ * @param i03ResendAllowed  I03 재전송 허용. AI의 I03 멱등 보장이 시험된 뒤에만 true (CONTRACT 4장 I03 멱등 항목)
  */
 @ConfigurationProperties("whatif.worker")
 public record WorkerProperties(

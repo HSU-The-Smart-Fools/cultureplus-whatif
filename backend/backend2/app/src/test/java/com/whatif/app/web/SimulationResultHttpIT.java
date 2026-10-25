@@ -58,6 +58,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -306,19 +307,38 @@ class SimulationResultHttpIT {
     }
 
     @Test
-    @DisplayName("UNSUPPORTED → 422: 저장된 원인이 422 계열이면 그 코드, 원인 없음이면 UNSUPPORTED_FACILITY(examples/20 형식)")
+    @DisplayName("UNSUPPORTED → 422 + 저장된 원인 코드 그대로(허용 목록 4개, 기본값 없음, examples/20 형식). "
+            + "원인 없음(1.3.1 이전 행)·목록 밖 → 500 SIMULATION_FAILED(O-05 기존 행)")
     void unsupported() throws Exception {
         insert("SIM_U1", SimulationStatus.UNSUPPORTED, 20, null, null, "{\"code\":\"UNSUPPORTED_MOCK_SCENARIO\"}",
                 DispatchState.DONE, null);
         insert("SIM_U2", SimulationStatus.UNSUPPORTED, 0, null, null, null, DispatchState.DONE, null);
+        insert("SIM_U3", SimulationStatus.UNSUPPORTED, 30, null, SimulationStep.PREDICT, "{\"code\":\"UNSUPPORTED_TARGET_WEEK\"}",
+                DispatchState.DONE, "JOB_U3");
+        insert("SIM_U4", SimulationStatus.UNSUPPORTED, 30, null, null, "{\"code\":\"INVALID_SCENARIO\"}",
+                DispatchState.DONE, "JOB_U4");
+        insert("SIM_U5", SimulationStatus.UNSUPPORTED, 30, null, null, "{\"code\":\"UNSUPPORTED_FACILITY\"}",
+                DispatchState.DONE, "JOB_U5");
         Reply u1 = get("SIM_U1");
         keep("ApiError", "unsupported_cause", u1);
         assertError(u1, 422, "UNSUPPORTED_MOCK_SCENARIO");
-        Reply u2 = get("SIM_U2");
-        keep("ApiError", "unsupported", u2);
-        assertError(u2, 422, "UNSUPPORTED_FACILITY");
+        Reply u3 = get("SIM_U3");
+        keep("ApiError", "unsupported_target_week", u3);
+        assertError(u3, 422, "UNSUPPORTED_TARGET_WEEK");
+        Reply u5 = get("SIM_U5");
+        assertError(u5, 422, "UNSUPPORTED_FACILITY");
         JsonNode ex20 = JSON.readTree(example("20_error_unsupported_facility.json")).get("error");
-        assertEquals(ex20.get("field"), u2.body().get("error").get("field"));
+        assertEquals(ex20.get("field"), u5.body().get("error").get("field"));
+        assertEquals(ex20.get("details"), u5.body().get("error").get("details"));
+
+        Reply u2 = get("SIM_U2");
+        keep("ApiError", "unsupported_legacy_no_error", u2);
+        assertError(u2, 500, "SIMULATION_FAILED");
+        Reply u4 = get("SIM_U4");
+        assertError(u4, 500, "SIMULATION_FAILED");
+        // 조회는 DB를 바꾸지 않는다.
+        assertEquals(SimulationStatus.UNSUPPORTED, simulations.findById("SIM_U2").orElseThrow().status());
+        assertNull(simulations.findById("SIM_U2").orElseThrow().errorJson());
     }
 
     @Test

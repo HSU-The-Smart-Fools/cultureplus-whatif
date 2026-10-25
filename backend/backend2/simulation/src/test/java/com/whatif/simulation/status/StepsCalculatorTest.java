@@ -73,10 +73,24 @@ class StepsCalculatorTest {
                 statuses(StepsCalculator.calculate(SimulationStatus.FAILED, null, SimulationStep.SAVE_RESULT)));
     }
 
+    @Test
+    @DisplayName("[확정 O-02] UNSUPPORTED는 failed_step이 있는 FAILED와 같은 모양, failed_step 없으면 PREDICT")
+    void unsupportedLikeFailed() {
+        Steps withStep = StepsCalculator.calculate(SimulationStatus.UNSUPPORTED, null, SimulationStep.PREDICT);
+        assertEquals(Basis.CONFIRMED, withStep.basis());
+        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"), statuses(withStep));
+        assertEquals(List.of("FAILED", "SKIPPED", "SKIPPED"),
+                statuses(StepsCalculator.calculate(SimulationStatus.UNSUPPORTED, null, SimulationStep.DISPATCH)));
+
+        Steps noStep = StepsCalculator.calculate(SimulationStatus.UNSUPPORTED, null, null);
+        assertEquals(Basis.CONFIRMED, noStep.basis());
+        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"), statuses(noStep));
+    }
+
     // ---------------- PROVISIONAL ----------------
 
     @Test
-    @DisplayName("[잠정] QUEUED, current_step 없는 RUNNING, UNSUPPORTED는 PROVISIONAL로 표시된다(현재 잠정값 고정)")
+    @DisplayName("[잠정] QUEUED, current_step 없는 RUNNING은 PROVISIONAL로 표시된다(현재 잠정값 고정)")
     void provisionalCombinationsAreMarked() {
         Steps queued = StepsCalculator.calculate(SimulationStatus.QUEUED, null, null);
         assertEquals(Basis.PROVISIONAL, queued.basis());
@@ -85,14 +99,6 @@ class StepsCalculatorTest {
         Steps runningNoStep = StepsCalculator.calculate(SimulationStatus.RUNNING, null, null);
         assertEquals(Basis.PROVISIONAL, runningNoStep.basis());
         assertEquals(List.of("COMPLETED", "RUNNING", "PENDING"), statuses(runningNoStep));
-
-        Steps unsupportedNoStep = StepsCalculator.calculate(SimulationStatus.UNSUPPORTED, null, null);
-        assertEquals(Basis.PROVISIONAL, unsupportedNoStep.basis());
-        assertEquals(List.of("SKIPPED", "SKIPPED", "SKIPPED"), statuses(unsupportedNoStep));
-
-        Steps unsupportedWithStep = StepsCalculator.calculate(SimulationStatus.UNSUPPORTED, null, SimulationStep.PREDICT);
-        assertEquals(Basis.PROVISIONAL, unsupportedWithStep.basis());
-        assertEquals(List.of("COMPLETED", "FAILED", "SKIPPED"), statuses(unsupportedWithStep));
     }
 
     @Test

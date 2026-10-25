@@ -225,7 +225,7 @@ class SimulationValidationHttpIT {
         december.put("end_date", "2026-12-13");
         Reply r = post(december, null);
         assertEquals(200, r.status());
-        // CONTRACT 20행. 현재 B1 FixtureInternalAiClient는 MOCK 조건을 판정하지 않고 predictable=true를 준다(B1 계약 차이).
+        // CONTRACT 1장 MOCK 고정 조건 항목. 현재 B1 FixtureInternalAiClient는 MOCK 조건을 판정하지 않고 predictable=true를 준다(B1 계약 차이).
         assumeTrue(!r.body().get("predictable").asBoolean(), "KNOWN B1 GAP: fixture I02 says predictable=true outside "
                 + "the MOCK scenario (CONTRACT 20 expects predictable=false + UNSUPPORTED_MOCK_SCENARIO)");
         assertFalse(r.body().get("valid").asBoolean());

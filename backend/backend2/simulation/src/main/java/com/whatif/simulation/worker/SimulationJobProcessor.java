@@ -33,11 +33,12 @@ import java.util.Set;
 
 /**
  * claim한 작업 하나를 처리한다. 모든 DB 갱신은 한 문장짜리 소유자 조건부 UPDATE(auto-commit)라
- * AI 네트워크 호출 동안 DB 트랜잭션·행 잠금을 잡지 않는다(CONTRACT 42행). 갱신이 0건이면 소유권을 잃은 것이므로 손을 뗀다.
+ * AI 네트워크 호출 동안 DB 트랜잭션·행 잠금을 잡지 않는다(CONTRACT 4장 단일 트랜잭션 항목). 갱신이 0건이면 소유권을 잃은 것이므로 손을 뗀다.
  *
  * <p>흐름: deadline 확인 → ai_job_id 없으면 I03(dispatch), 있으면 I04(poll) → 상태 반영 → 폴링·재시도 예약 또는 종료.
  * I04가 COMPLETED/FALLBACK이면 RUNNING + SAVE_RESULT(≤99)로 둔 뒤 I05 → AiResultValidator → Public 결과 조합 →
- * 결과 INSERT + 완료 전환을 한 트랜잭션으로 저장한다(I05 호출·검증은 트랜잭션 밖). I04가 UNSUPPORTED면 결과 없이 UNSUPPORTED로 끝낸다.
+ * 결과 INSERT + 완료 전환을 한 트랜잭션으로 저장한다(I05 호출·검증은 트랜잭션 밖). I04가 UNSUPPORTED면 결과 없이 UNSUPPORTED로 끝낸다
+ * (원인이 없거나 허용 목록 밖이면 FAILED + AI_RESPONSE_INVALID).
  *
  * <p>시각: lease·deadline 판정은 모두 DB 시계(조건부 UPDATE의 now())다. 애플리케이션 시계는 updated_at 값과
  * claim 직후 deadline 사전 확인(DB 조회를 아끼는 용도, 최종 판정은 DB)에만 쓴다.
@@ -46,7 +47,7 @@ final class SimulationJobProcessor {
 
     private static final Logger log = LoggerFactory.getLogger(SimulationJobProcessor.class);
 
-    /** I04/I05 없는 Job (AiClientException.aiCode). CONTRACT 55행: FAILED, 새 Job으로 대체하지 않음. */
+    /** I04/I05 없는 Job (AiClientException.aiCode). CONTRACT 5장 deadline 항목(AI_JOB_NOT_FOUND): FAILED, 새 Job으로 대체하지 않음. */
     static final String AI_JOB_NOT_FOUND = "AI_JOB_NOT_FOUND";
     /** I05 결과가 아직 없음(B1 예외의 code 또는 aiCode). 정상 대기로 다음 폴링에서 다시 본다. */
     static final String RESULT_NOT_READY = ApiErrorCode.RESULT_NOT_READY.name();
@@ -209,13 +210,21 @@ final class SimulationJobProcessor {
                 if (d.newState().equals(stateOf(row))) {
                     yield fetchAndSaveResult(row);
                 }
-                // 결과 저장 전 공개 상태: RUNNING + SAVE_RESULT + ≤99 (CONTRACT 51행)
+                // 결과 저장 전 공개 상태: RUNNING + SAVE_RESULT + ≤99 (CONTRACT 5장 상태 대응 항목)
                 Optional<SimulationRow> saving = simulations.updateOwnedState(row.simulationId(), row.version(),
                         new SimulationStateChange(d.newState(), null, DispatchState.POLLING, null, clock.instant()));
                 yield saving.map(this::fetchAndSaveResult).orElse(JobOutcome.OWNERSHIP_LOST);
             }
-            case FAIL -> fail(row, d.failCode(), d.failedStep());
-            case UNSUPPORTED -> unsupported(row, d.failCode(), d.failedStep(), status);
+            case FAIL -> {
+                if ("UNSUPPORTED".equals(status.status())) {
+                    // 원인 없음·허용 목록 밖: 코드를 바꾸거나 만들지 않고 FAILED + AI_RESPONSE_INVALID (O-02)
+                    log.warn("simulation {}: AI reported UNSUPPORTED without an allowed cause (ai error code: {}); failing with {}",
+                            row.simulationId(), status.error() == null ? null : status.error().get("code"), d.failCode());
+                    yield failInvalidUnsupported(row, d.failCode(), d.failedStep());
+                }
+                yield fail(row, d.failCode(), d.failedStep());
+            }
+            case UNSUPPORTED -> unsupported(row, d.failCode(), d.failedStep());
             case INVALID -> {
                 log.warn("simulation {}: I04 response not understood: {}", row.simulationId(), status);
                 yield retryOrDeadline(row, JobOutcome.RETRY_SCHEDULED);
@@ -294,7 +303,7 @@ final class SimulationJobProcessor {
         } catch (DuplicateKeyException e) {
             return explainDuplicateResult(row);
         } catch (DataAccessException e) {
-            // DB 저장 실패: 트랜잭션은 롤백됐다. 같은 Job 결과를 다시 조회·저장하도록 재시도(deadline 후 FAILED, CONTRACT 52행).
+            // DB 저장 실패: 트랜잭션은 롤백됐다. 같은 Job 결과를 다시 조회·저장하도록 재시도(deadline 후 FAILED, CONTRACT 5장 결과 저장 항목).
             log.warn("simulation {}: saving the result failed; will fetch and save again", row.simulationId(), e);
             return retryOrDeadline(row, JobOutcome.RESULT_SAVE_RETRY);
         }
@@ -386,19 +395,31 @@ final class SimulationJobProcessor {
     }
 
     /**
-     * I04 UNSUPPORTED 종료. 결과 행을 만들지 않고, deadline 전(DB 시계)이고 소유자일 때만 바꾼다.
-     * deadline이 지났으면 CONTRACT 55행대로 FAILED+AI_TIMEOUT.
+     * I04 UNSUPPORTED 종료. code는 허용 목록 안의 원인(AiStatusMapper가 보장), failedStep은 AI 단계 또는 PREDICT.
+     * 결과 행을 만들지 않고, deadline 전(DB 시계)이고 소유자일 때만 바꾼다.
+     * deadline이 지났으면 CONTRACT 5장 UNSUPPORTED·FAILED 종료 항목대로 FAILED+AI_TIMEOUT.
      */
-    private JobOutcome unsupported(SimulationRow row, ApiErrorCode code, SimulationStep failedStep, JobStatus status) {
-        if (code == null) {
-            log.warn("simulation {}: AI reported UNSUPPORTED without a 422 public error code (ai error: {}); error stays null",
-                    row.simulationId(), status.error() == null ? null : status.error().get("code"));
-        }
-        SimulationState unsupported = stateOf(row).toUnsupported(code == null ? null : code.name(), failedStep);
+    private JobOutcome unsupported(SimulationRow row, ApiErrorCode code, SimulationStep failedStep) {
+        SimulationState unsupported = stateOf(row).toUnsupported(code.name(), failedStep);
         QueueUpdateResult r = simulations.finishUnsupported(row.simulationId(), row.version(), unsupported.failedStep(),
-                code == null ? null : json.errorJson(code, row.requestId()), clock.instant());
+                json.errorJson(code, row.requestId()), clock.instant());
         return switch (r.outcome()) {
             case APPLIED -> JobOutcome.UNSUPPORTED;
+            case DEADLINE_REACHED -> deadlineOutcome(failOnDeadline(row));
+            case NOT_OWNED, DEADLINE_NOT_REACHED -> JobOutcome.OWNERSHIP_LOST;
+        };
+    }
+
+    /**
+     * 원인 없음·허용 목록 밖 I04 UNSUPPORTED의 FAILED 종료. 정상 UNSUPPORTED({@link #unsupported})와 같이 deadline 전(DB 시계)이고
+     * 소유자일 때만 바꾸고, deadline이 지났으면 FAILED+AI_TIMEOUT(CONTRACT 5장 UNSUPPORTED·FAILED 종료 항목).
+     */
+    private JobOutcome failInvalidUnsupported(SimulationRow row, ApiErrorCode code, SimulationStep failedStep) {
+        SimulationState failed = stateOf(row).toFailed(code.name(), failedStep);
+        QueueUpdateResult r = simulations.failBeforeDeadline(row.simulationId(), row.version(), failed.failedStep(),
+                json.errorJson(code, row.requestId()), clock.instant());
+        return switch (r.outcome()) {
+            case APPLIED -> JobOutcome.FAILED;
             case DEADLINE_REACHED -> deadlineOutcome(failOnDeadline(row));
             case NOT_OWNED, DEADLINE_NOT_REACHED -> JobOutcome.OWNERSHIP_LOST;
         };

@@ -577,7 +577,7 @@ class SimulationAdmissionHttpIT {
         december.put("start_date", "2026-12-05");
         december.put("end_date", "2026-12-13");
         Reply r = post(december, "KEY_MOCK_SCOPE_1");
-        // CONTRACT 20행: MOCK 고정 조건 밖이면 P06 422 UNSUPPORTED_MOCK_SCENARIO, 아무것도 저장하지 않는다.
+        // CONTRACT 1장 MOCK 고정 조건 항목: MOCK 고정 조건 밖이면 P06 422 UNSUPPORTED_MOCK_SCENARIO, 아무것도 저장하지 않는다.
         // 현재 B1 FixtureInternalAiClient는 이를 판정하지 않아 202가 된다(B1 계약 차이). 그동안 이 시험은 '중단(skipped)'으로
         // 결과에 남고, B1이 고치면 자동으로 아래 계약 검사가 실행된다(B2가 잘못된 동작을 정상으로 고정하지 않는다).
         assumeTrue(r.status() != 202, "KNOWN B1 GAP: fixture I02 says predictable=true outside the MOCK scenario "

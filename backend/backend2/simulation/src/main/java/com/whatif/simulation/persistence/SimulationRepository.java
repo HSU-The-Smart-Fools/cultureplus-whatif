@@ -12,7 +12,7 @@ import java.util.Optional;
 /**
  * simulation 저장·조회와 DB worker 큐(claim·lease·소유자 갱신). 트랜잭션은 호출자가 연다.
  *
- * <p>큐 규칙(CONTRACT 45행, C4):
+ * <p>큐 규칙(CONTRACT 4장 DB worker 큐 항목, C4):
  * <ul>
  *   <li>실행 가능 = status QUEUED/RUNNING, next_attempt_at ≤ DB now(), lease 없음 또는 만료(lease_until &lt; DB now()).</li>
  *   <li>소유권은 dispatch_state가 아니라 lease_until과 version이다. claim은 dispatch_state·ai_job_id를 바꾸지 않는다.</li>
@@ -98,7 +98,7 @@ public interface SimulationRepository {
                                      Instant updatedAt);
 
     /**
-     * 결과 저장과 같은 트랜잭션에서 완료 전환(소유자만, DB now() &lt; deadline_at일 때만, CONTRACT 52행):
+     * 결과 저장과 같은 트랜잭션에서 완료 전환(소유자만, DB now() &lt; deadline_at일 때만, CONTRACT 5장 결과 저장 항목):
      * status = COMPLETED|FALLBACK, progress = 100, current_step·failed_step·error_jsonb = NULL, dispatch_state = DONE,
      * lease_until = NULL, version + 1, updated_at = updatedAt. ai_job_id는 보존한다.
      * 반드시 simulation_result INSERT와 한 트랜잭션에서 호출하고, APPLIED가 아니면 그 트랜잭션을 롤백한다.
@@ -110,7 +110,7 @@ public interface SimulationRepository {
                                     Instant updatedAt);
 
     /**
-     * AI가 지원 불가라고 답한 작업 종료(소유자만, DB now() &lt; deadline_at일 때만, CONTRACT 53·55행):
+     * AI가 지원 불가라고 답한 작업 종료(소유자만, DB now() &lt; deadline_at일 때만, CONTRACT 5장 UNSUPPORTED·FAILED 종료 항목·deadline 항목):
      * status = UNSUPPORTED, current_step = NULL, failed_step = failedStep, error_jsonb = errorJson, dispatch_state = DONE,
      * lease_until = NULL, version + 1, updated_at = updatedAt. progress(마지막 0~99)와 ai_job_id는 보존한다. 결과 행은 만들지 않는다.
      *
@@ -120,4 +120,18 @@ public interface SimulationRepository {
      */
     QueueUpdateResult finishUnsupported(String simulationId, long expectedVersion, SimulationStep failedStep, String errorJson,
                                         Instant updatedAt);
+
+    /**
+     * deadline 전(DB 시계)에만 FAILED로 끝낸다(소유자만). I04 UNSUPPORTED인데 원인이 없거나 허용 목록 밖인 경우용(O-02):
+     * finishUnsupported와 같은 deadline 판정이라, deadline이 지난 뒤 받은 응답은 호출자가 FAILED+AI_TIMEOUT으로 끝낸다
+     * (CONTRACT 5장 UNSUPPORTED·FAILED 종료 항목). status = FAILED, current_step = NULL, failed_step = failedStep,
+     * error_jsonb = errorJson, dispatch_state = DONE, lease_until = NULL, version + 1, updated_at = updatedAt.
+     * progress(마지막 0~99)와 ai_job_id는 보존한다.
+     *
+     * @param failedStep 실패 단계(FAILED라 필수)
+     * @param errorJson  원인 error_jsonb(ApiError.error 형식, 필수)
+     * @return APPLIED, NOT_OWNED, DEADLINE_REACHED(이미 deadline이 지나 바꾸지 않음)
+     */
+    QueueUpdateResult failBeforeDeadline(String simulationId, long expectedVersion, SimulationStep failedStep, String errorJson,
+                                         Instant updatedAt);
 }
