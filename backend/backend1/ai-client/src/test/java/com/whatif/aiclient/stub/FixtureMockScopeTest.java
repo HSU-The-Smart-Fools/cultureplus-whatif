@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-/** I02 MOCK 범위: CONTRACT 16·20행. 고정 조건이면 examples/13, 아니면 predictable=false + UNSUPPORTED_MOCK_SCENARIO. */
+/** I02 MOCK 범위: CONTRACT 1장 closed_dates·MOCK 고정 조건 항목. 고정 조건이면 examples/13, 아니면 predictable=false + UNSUPPORTED_MOCK_SCENARIO. */
 class FixtureMockScopeTest {
     static final JsonMapper SNAKE = JsonMapper.builder().propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE).build();
     final FixtureInternalAiClient cli = new FixtureInternalAiClient(Map::of);
@@ -94,7 +94,7 @@ class FixtureMockScopeTest {
     }
 
     @Test
-    @DisplayName("운영 요일이 아닌 휴무일은 정규화에서 빠져 범위 안(CONTRACT 16행)")
+    @DisplayName("운영 요일이 아닌 휴무일은 정규화에서 빠져 범위 안(CONTRACT 1장 closed_dates 항목)")
     void nonOperatingClosedDateStaysInScope() {
         AiDtos.ValidateResponse r = validate(base(s -> with(s, "FAC_DEMO_001", "EXHIBITION", "2026-11-16", "2026-11-29",
                 sch(List.of("SAT", "SUN"), "14:00", "20:00", List.of("2026-11-18")))));
@@ -102,7 +102,7 @@ class FixtureMockScopeTest {
     }
 
     @Test
-    @DisplayName("STORED 필드만 바꾸면 같은 고정 응답(CONTRACT 20행)")
+    @DisplayName("STORED 필드만 바꾸면 같은 고정 응답(CONTRACT 1장 MOCK 고정 조건 항목)")
     void storedFieldsOnly() {
         AiDtos.ValidateResponse ref = validate(base(s -> s));
         AiDtos.ValidateResponse r = validate(base(s -> new ScenarioInput("다른 이름", s.eventType(), "다른 설명", s.facilityId(), s.startDate(),

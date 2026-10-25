@@ -361,24 +361,26 @@ class HttpInternalAiClientTest {
         assertFalse(fails(() -> client.createJob(JOB, RID)).retryable(), "I03 timeout은 retryable=false");
     }
 
-    // ---------- 8. 4xx (1.3.1 O-09~O-11 결정 대기, 가정) ----------
+    // ---------- 8. 4xx (CONTRACT 8장 내부 API 4xx 잠정 규칙 O-09~O-11) ----------
 
     @Test
-    @DisplayName("[8] 4xx 가정 매핑: I03 409, I04·I05 404, I05 409, I03·I05 422, 400·401·403. 모두 retryable=false, aiCode=원래 코드")
+    @DisplayName("[8] 4xx 잠정 매핑: I03 409, I04·I05 404, I05 409, I03·I05 422, 400·401·403. I05 409만 retryable, aiCode=원래 코드")
     void clientErrorMapping() {
-        record Case(String op, int status, String aiCode, ApiErrorCode expected) { }
+        record Case(String op, int status, String aiCode, ApiErrorCode expected, boolean retryable) { }
         List<Case> cases = List.of(
-                new Case("I03", 409, "IDEMPOTENCY_CONFLICT", ApiErrorCode.IDEMPOTENCY_CONFLICT),
-                new Case("I04", 404, "AI_JOB_NOT_FOUND", ApiErrorCode.AI_UNAVAILABLE),
-                new Case("I05", 404, "AI_JOB_NOT_FOUND", ApiErrorCode.AI_UNAVAILABLE),
-                new Case("I05", 409, "RESULT_NOT_READY", ApiErrorCode.RESULT_NOT_READY),
-                new Case("I03", 422, "UNSUPPORTED_MOCK_SCENARIO", ApiErrorCode.UNSUPPORTED_MOCK_SCENARIO),
-                new Case("I05", 422, "UNSUPPORTED_FACILITY", ApiErrorCode.UNSUPPORTED_FACILITY),
-                new Case("I03", 422, "SOMETHING_NEW", ApiErrorCode.AI_RESPONSE_INVALID),
-                new Case("I05", 422, "RESULT_NOT_READY", ApiErrorCode.AI_RESPONSE_INVALID),   // 422 코드가 아님
-                new Case("I02", 400, "VALIDATION_ERROR", ApiErrorCode.AI_UNAVAILABLE),
-                new Case("I04", 401, "UNAUTHORIZED", ApiErrorCode.AI_UNAVAILABLE),
-                new Case("I01", 403, "FORBIDDEN", ApiErrorCode.AI_UNAVAILABLE));
+                new Case("I03", 409, "IDEMPOTENCY_CONFLICT", ApiErrorCode.IDEMPOTENCY_CONFLICT, false),
+                new Case("I04", 404, "AI_JOB_NOT_FOUND", ApiErrorCode.AI_UNAVAILABLE, false),
+                new Case("I05", 404, "AI_JOB_NOT_FOUND", ApiErrorCode.AI_UNAVAILABLE, false),
+                new Case("I05", 409, "RESULT_NOT_READY", ApiErrorCode.AI_UNAVAILABLE, true),
+                new Case("I03", 422, "UNSUPPORTED_MOCK_SCENARIO", ApiErrorCode.UNSUPPORTED_MOCK_SCENARIO, false),
+                new Case("I03", 422, "UNSUPPORTED_TARGET_WEEK", ApiErrorCode.UNSUPPORTED_TARGET_WEEK, false),
+                new Case("I03", 422, "SOMETHING_NEW", ApiErrorCode.AI_RESPONSE_INVALID, false),
+                new Case("I05", 422, "UNSUPPORTED_TARGET_WEEK", ApiErrorCode.AI_RESPONSE_INVALID, false),
+                new Case("I05", 422, "UNSUPPORTED_FACILITY", ApiErrorCode.AI_RESPONSE_INVALID, false),
+                new Case("I05", 422, "SOMETHING_NEW", ApiErrorCode.AI_RESPONSE_INVALID, false),
+                new Case("I02", 400, "VALIDATION_ERROR", ApiErrorCode.AI_UNAVAILABLE, false),
+                new Case("I04", 401, "UNAUTHORIZED", ApiErrorCode.AI_UNAVAILABLE, false),
+                new Case("I01", 403, "FORBIDDEN", ApiErrorCode.AI_UNAVAILABLE, false));
         for (Case c : cases) {
             reply(c.status(), apiError(c.aiCode()));
             Executable call = switch (c.op()) {
@@ -391,7 +393,7 @@ class HttpInternalAiClientTest {
             AiClientException e = fails(call);
             assertEquals(c.expected(), e.code(), c.toString());
             assertEquals(c.aiCode(), e.aiCode(), c.toString());
-            assertFalse(e.retryable(), c.toString());
+            assertEquals(c.retryable(), e.retryable(), c.toString());
         }
         reply(404, "<html>not found</html>");
         AiClientException e = fails(() -> client.getJobStatus("JOB_DEMO_001", RID));
@@ -399,6 +401,59 @@ class HttpInternalAiClientTest {
         assertNull(e.aiCode());
         reply(409, "{\"error\":{\"code\":\"IDEMPOTENCY_CONFLICT\"}}");
         assertEquals(ApiErrorCode.AI_RESPONSE_INVALID, fails(() -> client.createJob(JOB, RID)).code(), "ApiError 필수 키 누락");
+    }
+
+    @Test
+    @DisplayName("[8] I05 422 → AI_RESPONSE_INVALID, aiCode=원래 코드(UNSUPPORTED는 I04만 판정, O-10)")
+    void i05UnprocessableIsResponseInvalid() {
+        reply(422, apiError("UNSUPPORTED_TARGET_WEEK"));
+        AiClientException e = fails(() -> client.getJobResult("JOB_DEMO_001", RID));
+        assertEquals(ApiErrorCode.AI_RESPONSE_INVALID, e.code());
+        assertEquals("UNSUPPORTED_TARGET_WEEK", e.aiCode());
+        assertFalse(e.retryable());
+    }
+
+    @Test
+    @DisplayName("[8] I05 409 → AI_UNAVAILABLE, aiCode=RESULT_NOT_READY 그대로, retryable=true(B2 schedulePoll이 aiCode로 분기, O-10)")
+    void i05ResultNotReadyIsRetryablePoll() {
+        reply(409, apiError("RESULT_NOT_READY"));
+        AiClientException e = fails(() -> client.getJobResult("JOB_DEMO_001", RID));
+        assertEquals(ApiErrorCode.AI_UNAVAILABLE, e.code());
+        assertEquals("RESULT_NOT_READY", e.aiCode());
+        assertTrue(e.retryable());
+    }
+
+    @Test
+    @DisplayName("[8] I05 409 다른 코드 → AI_RESPONSE_INVALID, aiCode=원래 코드, retryable=false(O-10은 RESULT_NOT_READY만)")
+    void i05ConflictWithOtherCodeIsResponseInvalid() {
+        reply(409, apiError("SOMETHING_NEW"));
+        AiClientException e = fails(() -> client.getJobResult("JOB_DEMO_001", RID));
+        assertEquals(ApiErrorCode.AI_RESPONSE_INVALID, e.code());
+        assertEquals("SOMETHING_NEW", e.aiCode());
+        assertFalse(e.retryable());
+    }
+
+    @Test
+    @DisplayName("[8] I05 409 빈 본문 → AI_RESPONSE_INVALID, aiCode=null, retryable=false")
+    void i05ConflictWithoutBodyIsResponseInvalid() {
+        reply(409, "");
+        AiClientException e = fails(() -> client.getJobResult("JOB_DEMO_001", RID));
+        assertEquals(ApiErrorCode.AI_RESPONSE_INVALID, e.code());
+        assertNull(e.aiCode());
+        assertFalse(e.retryable());
+    }
+
+    @Test
+    @DisplayName("[8] I04·I05 404 → AI_UNAVAILABLE, aiCode=AI_JOB_NOT_FOUND, retryable=false(O-10, 변경 없음 고정)")
+    void jobNotFoundIsUnavailableNotRetryable() {
+        reply(404, apiError("AI_JOB_NOT_FOUND"));
+        for (Executable call : List.<Executable>of(() -> client.getJobStatus("JOB_DEMO_001", RID),
+                () -> client.getJobResult("JOB_DEMO_001", RID))) {
+            AiClientException e = fails(call);
+            assertEquals(ApiErrorCode.AI_UNAVAILABLE, e.code());
+            assertEquals("AI_JOB_NOT_FOUND", e.aiCode());
+            assertFalse(e.retryable());
+        }
     }
 
     // ---------- 9. 키 노출 ----------

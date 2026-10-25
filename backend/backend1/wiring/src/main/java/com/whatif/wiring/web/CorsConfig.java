@@ -8,7 +8,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.util.Arrays;
 
 /**
- * CORS는 승인된 Frontend origin만 허용한다(CONTRACT 132행).
+ * CORS는 승인된 Frontend origin만 허용한다(CONTRACT 8장 저장 경계와 배포, CORS 항목).
  * whatif.cors.allowed-origins(환경변수 WHATIF_CORS_ALLOWED_ORIGINS, 쉼표 구분). 기본값 비어 있음 = 교차 출처 전부 거절(403).
  */
 @Configuration(proxyBeanMethods = false)

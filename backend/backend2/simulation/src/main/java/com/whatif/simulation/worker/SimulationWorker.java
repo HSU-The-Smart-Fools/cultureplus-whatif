@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * DB 큐 worker (CONTRACT 45·46행). tick마다 실행 가능한 작업을 최대 maxConcurrentJobs건 claim하고
+ * DB 큐 worker (CONTRACT 4장 DB worker 큐·복구 항목). tick마다 실행 가능한 작업을 최대 maxConcurrentJobs건 claim하고
  * 고정 크기 스레드 풀에서 병렬 처리한 뒤, 모두 끝나야 tick이 반환된다(작업이 무한히 쌓이지 않음).
  *
  * <p>같은 인스턴스에서 tick이 겹치면 뒤 tick은 바로 건너뛴다. 스케줄러(app의 fixed-delay)와 별개로 테스트·운영 점검에서

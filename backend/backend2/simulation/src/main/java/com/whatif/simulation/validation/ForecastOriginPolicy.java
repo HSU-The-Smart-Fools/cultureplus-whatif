@@ -8,7 +8,7 @@ import java.time.ZoneId;
 import java.util.Objects;
 
 /**
- * 서버가 정하는 data_mode와 forecast_origin (CONTRACT 10·41행: Public 요청으로 받지 않는다).
+ * 서버가 정하는 data_mode와 forecast_origin (CONTRACT 1장 Public 요청 키 항목·4장 forecast_origin 항목: Public 요청으로 받지 않는다).
  *
  * <ul>
  *   <li>forecast_origin = 서울(Asia/Seoul) 날짜.</li>

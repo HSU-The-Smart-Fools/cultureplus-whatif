@@ -26,9 +26,9 @@ final class ScriptedAiClient implements InternalAiClient {
             new JobAccepted("JOB_" + r.simulationId(), r.simulationId(), "ACCEPTED", r.dataSnapshotId(), r.modelVersion(),
                     r.dataMode());
     volatile Function<String, JobStatus> onStatus = jobId -> status(jobId, "QUEUED", 0);
-    /** I05. 기본: 결과 아직 없음(RESULT_NOT_READY). */
+    /** I05. 기본: 결과 아직 없음(I05 409 RESULT_NOT_READY의 B1 AiErrorMapper 전달값, CONTRACT 8장 O-10 잠정 규칙). */
     volatile Function<String, AiDtos.JobResult> onResult = jobId -> {
-        throw new AiClientException(ApiErrorCode.RESULT_NOT_READY, "RESULT_NOT_READY", false, "result not ready", null);
+        throw new AiClientException(ApiErrorCode.AI_UNAVAILABLE, "RESULT_NOT_READY", true, "I05 HTTP 409 RESULT_NOT_READY", null);
     };
     /** 모든 호출 시작 시 실행(트랜잭션 상태 확인, 잠시 멈추기 등). */
     volatile Runnable duringCall = () -> { };

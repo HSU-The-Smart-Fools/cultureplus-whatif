@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** 테스트 전용: 실제 JDBC Repository에 고장·멈춤 지점을 끼운다(결과 저장 트랜잭션 안의 동작을 관찰하려고). */
 final class HookedRepositories {
@@ -44,10 +45,12 @@ final class HookedRepositories {
         }
     }
 
-    /** 완료 전환(completeOwned) 직후 훅. 트랜잭션 커밋 전에 실행된다. */
+    /** 완료 전환(completeOwned) 직후 훅. 트랜잭션 커밋 전에 실행된다. 폴링·재시도 예약 호출 횟수도 센다. */
     static final class Simulations implements SimulationRepository {
         private final SimulationRepository delegate;
         volatile Runnable afterComplete = () -> { };
+        final AtomicInteger schedulePolls = new AtomicInteger();
+        final AtomicInteger scheduleRetries = new AtomicInteger();
 
         Simulations(SimulationRepository delegate) {
             this.delegate = delegate;
@@ -71,14 +74,21 @@ final class HookedRepositories {
             return delegate.updateOwnedState(id, v, c);
         }
         @Override public QueueUpdateResult scheduleRetry(SimulationRow owned, RetryBackoff backoff) {
+            scheduleRetries.incrementAndGet();
             return delegate.scheduleRetry(owned, backoff);
         }
-        @Override public QueueUpdateResult schedulePoll(String id, long v, Duration delay) { return delegate.schedulePoll(id, v, delay); }
+        @Override public QueueUpdateResult schedulePoll(String id, long v, Duration delay) {
+            schedulePolls.incrementAndGet();
+            return delegate.schedulePoll(id, v, delay);
+        }
         @Override public QueueUpdateResult failOnDeadline(String id, long v, SimulationStep step, String message, Instant at) {
             return delegate.failOnDeadline(id, v, step, message, at);
         }
         @Override public QueueUpdateResult finishUnsupported(String id, long v, SimulationStep step, String errorJson, Instant at) {
             return delegate.finishUnsupported(id, v, step, errorJson, at);
+        }
+        @Override public QueueUpdateResult failBeforeDeadline(String id, long v, SimulationStep step, String errorJson, Instant at) {
+            return delegate.failBeforeDeadline(id, v, step, errorJson, at);
         }
     }
 }

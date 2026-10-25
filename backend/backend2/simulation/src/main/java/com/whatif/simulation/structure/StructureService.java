@@ -35,10 +35,10 @@ import java.util.UUID;
  * P04 POST /api/v1/plans/structure (CONTRACT 2장, openapi StructureRequest·StructureResponse, examples/04·05).
  *
  * <ol>
- *   <li>형식 검증·정규화: 세 필드 필수, 양끝 공백 제거·CRLF→LF(CONTRACT 11행, B1 ScenarioValidator와 같은 규칙),
+ *   <li>형식 검증·정규화: 세 필드 필수, 양끝 공백 제거·CRLF→LF(CONTRACT 1장 문자열 정규화 항목, B1 ScenarioValidator와 같은 규칙),
  *       program_name 1~100자, description 1~5000자, event_type enum. 위반 → 400 VALIDATION_ERROR</li>
  *   <li>I01(B1 InternalAiClient.structure)을 정규화한 요청과 request_id로 호출. 트랜잭션 없음. 오류 → 502/504(B1 code)</li>
- *   <li>후보 검증(openapi AIAttributeCandidates·Attribute, CONTRACT 27·28행). 위반 → 502 AI_RESPONSE_INVALID, 아무것도 저장 안 함</li>
+ *   <li>후보 검증(openapi AIAttributeCandidates·Attribute, CONTRACT 2장 속성 해소·evidence_text 항목). 위반 → 502 AI_RESPONSE_INVALID, 아무것도 저장 안 함</li>
  *   <li>서버가 plan_id 발급 → DRAFT Plan INSERT(version 1, 원문·후보·사전 버전, scenario·sealed_at NULL). 실패 → 500</li>
  * </ol>
  * 후보는 그대로 저장·반환한다(자동 확정·정보 추가 없음). 빈 후보 배열은 계약상 허용되는 정상 응답이다(minItems 없음).
@@ -89,7 +89,7 @@ public final class StructureService {
                 Plan.VERSION);
     }
 
-    /** CONTRACT 11행: 양끝 공백 제거·CRLF→LF 후 길이·enum 검사. B1 BasicScenarioValidator와 같은 규칙이어야 P05·P06 원문 비교가 맞는다. */
+    /** CONTRACT 1장 문자열 정규화 항목: 양끝 공백 제거·CRLF→LF 후 길이·enum 검사. B1 BasicScenarioValidator와 같은 규칙이어야 P05·P06 원문 비교가 맞는다. */
     static StructureRequest normalize(StructureRequest input) {
         String name = input == null ? null : clean(input.programName());
         String type = input == null ? null : input.eventType();

@@ -90,9 +90,10 @@ class AiStatusMapperTest {
     }
 
     @Test
-    @DisplayName("UNSUPPORTED는 종료 결정(Phase 5D 정책), 정의 외 상태·단계 코드는 INVALID")
+    @DisplayName("허용 원인이 있는 UNSUPPORTED는 종료 결정, 정의 외 상태·단계 코드는 INVALID")
     void unsupportedAndInvalid() {
-        assertEquals(Kind.UNSUPPORTED, AiStatusMapper.decide(QUEUED, true, status("UNSUPPORTED", 0, null, null)).kind());
+        assertEquals(Kind.UNSUPPORTED, AiStatusMapper.decide(QUEUED, true,
+                status("UNSUPPORTED", 0, null, Map.of("code", "UNSUPPORTED_FACILITY"))).kind());
         assertEquals(Kind.INVALID, AiStatusMapper.decide(QUEUED, true, status("CANCELLED", 0, null, null)).kind());
         assertEquals(Kind.INVALID, AiStatusMapper.decide(QUEUED, true, status(null, 0, null, null)).kind());
         assertEquals(Kind.INVALID, AiStatusMapper.decide(QUEUED, true, null).kind());
@@ -101,7 +102,7 @@ class AiStatusMapperTest {
     }
 
     @Test
-    @DisplayName("[5D] UNSUPPORTED 원인: 422 계열 공개 코드만 보존, 없음·계약 밖·5xx 코드는 만들지 않음(null). 실패 단계는 AI가 준 FAILED 단계만")
+    @DisplayName("[O-02] UNSUPPORTED 원인: 허용 목록 4개만 UNSUPPORTED로 보존. 실패 단계는 AI가 준 FAILED 단계, 없으면 PREDICT")
     void unsupportedCauseAndStep() {
         Decision withCause = AiStatusMapper.decide(RUNNING_40, true, status("UNSUPPORTED", 40,
                 steps("COMPLETED", "FAILED", "SKIPPED"), Map.of("code", "UNSUPPORTED_MOCK_SCENARIO")));
@@ -110,18 +111,48 @@ class AiStatusMapperTest {
         assertEquals(SimulationStep.PREDICT, withCause.failedStep());
         assertNull(withCause.newState());
 
-        for (String code : List.of("UNSUPPORTED_FACILITY", "OUT_OF_SUPPORTED_RANGE", "UNCONFIRMED_ATTRIBUTES", "INVALID_SCENARIO")) {
-            assertEquals(ApiErrorCode.valueOf(code), AiStatusMapper.decide(QUEUED, true,
-                    status("UNSUPPORTED", 0, null, Map.of("code", code))).failCode(), code);
-        }
-        for (String code : List.of("UNSUPPORTED_TARGET_WEEK", "AI_UNAVAILABLE", "SIMULATION_FAILED", "unsupported_facility", "")) {
+        Decision aiStep = AiStatusMapper.decide(RUNNING_40, true, status("UNSUPPORTED", 40,
+                steps("FAILED", "SKIPPED", "SKIPPED"), Map.of("code", "UNSUPPORTED_FACILITY")));
+        assertEquals(SimulationStep.DISPATCH, aiStep.failedStep(), "AI-reported FAILED step wins");
+
+        for (String code : List.of("UNSUPPORTED_FACILITY", "OUT_OF_SUPPORTED_RANGE", "UNSUPPORTED_MOCK_SCENARIO",
+                "UNSUPPORTED_TARGET_WEEK")) {
             Decision d = AiStatusMapper.decide(QUEUED, true, status("UNSUPPORTED", 0, null, Map.of("code", code)));
             assertEquals(Kind.UNSUPPORTED, d.kind(), code);
-            assertNull(d.failCode(), code);
+            assertEquals(ApiErrorCode.valueOf(code), d.failCode(), code);
+            assertEquals(SimulationStep.PREDICT, d.failedStep(), code + ": no AI step -> PREDICT");
         }
-        Decision noSteps = AiStatusMapper.decide(RUNNING_40, true, status("UNSUPPORTED", 40, null, null));
-        assertNull(noSteps.failCode());
-        assertNull(noSteps.failedStep(), "no guessed failed step");
+        Decision targetWeek = AiStatusMapper.decide(RUNNING_40, true, status("UNSUPPORTED", 40, null,
+                Map.of("code", "UNSUPPORTED_TARGET_WEEK")));
+        assertEquals(Kind.UNSUPPORTED, targetWeek.kind());
+        assertEquals(ApiErrorCode.UNSUPPORTED_TARGET_WEEK, targetWeek.failCode(), "1.3.1 public cause is preserved");
+    }
+
+    @Test
+    @DisplayName("[O-02] UNSUPPORTED인데 원인 없음·허용 목록 밖(다른 422 포함) → 코드를 만들지 않고 FAILED + AI_RESPONSE_INVALID, 단계 AI 값·없으면 PREDICT")
+    void unsupportedWithoutAllowedCauseFails() {
+        for (String code : List.of("INVALID_SCENARIO", "UNCONFIRMED_ATTRIBUTES", "AI_UNAVAILABLE", "SIMULATION_FAILED",
+                "unsupported_facility", "NOT_A_CONTRACT_CODE", "")) {
+            Decision d = AiStatusMapper.decide(QUEUED, true, status("UNSUPPORTED", 0, null, Map.of("code", code)));
+            assertEquals(Kind.FAIL, d.kind(), code);
+            assertEquals(ApiErrorCode.AI_RESPONSE_INVALID, d.failCode(), code);
+            assertEquals(SimulationStep.PREDICT, d.failedStep(), code);
+            assertNull(d.newState(), code);
+        }
+        Map<String, Object> nullCode = new java.util.HashMap<>();
+        nullCode.put("code", null);
+        for (Map<String, Object> error : java.util.Arrays.asList(null, Map.<String, Object>of(), nullCode,
+                Map.<String, Object>of("code", 422))) {
+            Decision d = AiStatusMapper.decide(RUNNING_40, true, status("UNSUPPORTED", 40, null, error));
+            assertEquals(Kind.FAIL, d.kind(), String.valueOf(error));
+            assertEquals(ApiErrorCode.AI_RESPONSE_INVALID, d.failCode(), String.valueOf(error));
+            assertEquals(SimulationStep.PREDICT, d.failedStep(), String.valueOf(error));
+        }
+        Decision withAiStep = AiStatusMapper.decide(RUNNING_40, true, status("UNSUPPORTED", 40,
+                steps("COMPLETED", "COMPLETED", "FAILED"), Map.of("code", "INVALID_SCENARIO")));
+        assertEquals(Kind.FAIL, withAiStep.kind());
+        assertEquals(SimulationStep.SAVE_RESULT, withAiStep.failedStep(), "AI-reported FAILED step is kept");
+
         assertEquals(Kind.INVALID, AiStatusMapper.decide(QUEUED, true,
                 status("UNSUPPORTED", 0, List.of(new Step("TRAIN", "FAILED")), null)).kind());
     }

@@ -11,7 +11,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Instant;
 
 /**
- * 결과 INSERT와 COMPLETED/FALLBACK 전환을 한 DB 트랜잭션으로 커밋한다(CONTRACT 52행).
+ * 결과 INSERT와 COMPLETED/FALLBACK 전환을 한 DB 트랜잭션으로 커밋한다(CONTRACT 5장 결과 저장 항목).
  *
  * <p>프록시(@Transactional) 대신 {@link TransactionTemplate}으로 경계를 명시한다. 트랜잭션 안에서는 DB 작업만 한다
  * (I05 호출·검증·조합은 이미 끝난 뒤). 완료 전환이 APPLIED가 아니면 rollback-only로 표시해 결과 INSERT도 취소한다.

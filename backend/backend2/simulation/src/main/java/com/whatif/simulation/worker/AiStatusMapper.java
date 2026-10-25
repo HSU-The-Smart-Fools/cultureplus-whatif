@@ -6,6 +6,7 @@ import com.whatif.common.error.ApiErrorCode;
 import com.whatif.simulation.domain.simulation.SimulationState;
 import com.whatif.simulation.domain.simulation.SimulationStatus;
 import com.whatif.simulation.domain.simulation.SimulationStep;
+import com.whatif.simulation.domain.simulation.UnsupportedCause;
 
 import java.util.List;
 import java.util.Objects;
@@ -20,8 +21,9 @@ import java.util.Objects;
  *       progress = max(현재, min(AI, 99)) — 결과 저장 전 100 금지, 공개 진행률이 줄지 않게.</li>
  *   <li>COMPLETED/FALLBACK → RUNNING + SAVE_RESULT + progress ≤ 99. 결과 저장(I05)과 완료 전환은 다음 단계.</li>
  *   <li>FAILED → FAILED. error.code가 계약 코드면 그대로, 아니면 SIMULATION_FAILED. 실패 단계는 {@link #failedStep}.</li>
- *   <li>UNSUPPORTED → UNSUPPORTED 종료(CONTRACT 53행). 원인 코드는 AI error.code가 422 계열 공개 코드일 때만 보존하고
- *       그 외(없음·계약 밖·5xx 코드)는 만들어 내지 않는다(error=null). 실패 단계는 AI steps의 FAILED 단계만 기록한다.
+ *   <li>UNSUPPORTED → 원인 AI error.code가 허용 목록({@link UnsupportedCause}) 안이면 그 코드로 UNSUPPORTED 종료
+ *       (CONTRACT 5장 UNSUPPORTED·FAILED 종료 항목, O-02). 원인이 없거나 목록 밖이면 코드를 바꾸거나 만들지 않고
+ *       FAILED + AI_RESPONSE_INVALID. 두 경우 모두 실패 단계는 AI steps의 FAILED 단계, 없으면 PREDICT.
  *       연결 오류·timeout 같은 통신 장애는 I04 응답이 아니라 예외라서 여기로 오지 않는다.</li>
  *   <li>그 외 값·알 수 없는 단계 코드 → INVALID(응답 불일치).</li>
  * </ul>
@@ -74,7 +76,11 @@ final class AiStatusMapper {
             }
             case "UNSUPPORTED": {
                 Object aiCode = status.error() == null ? null : status.error().get("code");
-                return new Decision(Kind.UNSUPPORTED, null, unsupportedCode(aiCode), aiFailedStep);
+                SimulationStep step = aiFailedStep != null ? aiFailedStep : UnsupportedCause.DEFAULT_FAILED_STEP;
+                ApiErrorCode cause = unsupportedCode(aiCode);
+                return cause != null
+                        ? new Decision(Kind.UNSUPPORTED, null, cause, step)
+                        : new Decision(Kind.FAIL, null, ApiErrorCode.AI_RESPONSE_INVALID, step);
             }
             default:
                 return invalid();
@@ -92,10 +98,9 @@ final class AiStatusMapper {
         return aiJobAssigned ? SimulationStep.PREDICT : SimulationStep.DISPATCH;
     }
 
-    /** UNSUPPORTED 원인 코드: P08 422와 같은 422 계열 공개 코드만. 그 외는 null(새 코드를 만들지 않는다). */
+    /** UNSUPPORTED 원인 코드: 허용 목록 4개만. 그 외(없음·목록 밖)는 null(새 코드를 만들지 않는다). */
     static ApiErrorCode unsupportedCode(Object aiCode) {
-        ApiErrorCode code = AiJson.publicCode(aiCode);
-        return code != null && code.httpStatus() == 422 ? code : null;
+        return UnsupportedCause.isAllowed(aiCode) ? AiJson.publicCode(aiCode) : null;
     }
 
     private static SimulationStep stepWithStatus(List<Step> steps, String stepStatus) {

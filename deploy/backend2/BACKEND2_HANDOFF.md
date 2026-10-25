@@ -27,8 +27,8 @@ Phase 5D 변경 요약은 2-1장, 남은 제한은 10장에 있다.
 | 기능 | 내용 | 검증 |
 |---|---|---|
 | P04 설명 구조화 | 입력 정규화 → I01 → 후보 검증(근거 문자열·출처 필드·개수) → DRAFT Plan 저장 | `PlanStructureHttpIT`, `StructureServiceTest` |
-| P05 사전 검증 | B1 정규화·업무 검증, 시설·Plan·속성 확인, 로컬 오류 시 AI 미호출, I02 결과 결합 | `SimulationValidationHttpIT` (SKIP 1건, 7장) |
-| P06 실행 접수 | key 확인을 Plan·AI보다 먼저, I02 재검증은 트랜잭션 밖, 한 트랜잭션에 Plan 봉인·Simulation·최초 202 저장, UNIQUE 경쟁 처리 | `SimulationAdmissionHttpIT` (SKIP 1건), 다중 앱 E2E P |
+| P05 사전 검증 | B1 정규화·업무 검증, 시설·Plan·속성 확인, 로컬 오류 시 AI 미호출, I02 결과 결합 | `SimulationValidationHttpIT` |
+| P06 실행 접수 | key 확인을 Plan·AI보다 먼저, I02 재검증은 트랜잭션 밖, 한 트랜잭션에 Plan 봉인·Simulation·최초 202 저장, UNIQUE 경쟁 처리 | `SimulationAdmissionHttpIT`, 다중 앱 E2E P |
 | P07 상태 | 저장값 + steps 계산(확정/잠정 구분) + `poll_after_ms` | `SimulationStatusHttpIT`, `StepsCalculatorTest`, `SimulationWorkerUnsupportedIT`(UNSUPPORTED 표현) |
 | P08 결과 | 저장된 결과 그대로, 409/422/500 구분 | `SimulationResultHttpIT` |
 | DB worker | `FOR UPDATE SKIP LOCKED` claim, lease 30초, version 낙관적 갱신, 재시도 2/4/8/10초, deadline 180초, I03 재전송 금지 기본값, 결과 저장과 완료 전환을 한 트랜잭션으로, I04 `UNSUPPORTED` 종료(5D), lease·deadline 판정 DB 시계 통일(5D) | JDBC IT 121건, 단일 E2E R, 다중 E2E M·K·D·S |
@@ -99,16 +99,16 @@ docker compose up -d --build --wait
 
 모두 저장소 루트의 Windows PowerShell 5.1 기준. Docker가 필요한 것은 일회용 컨테이너·볼륨만 만들고 끝나면 자기 것만 지운다.
 
-| 테스트 | 명령 | 2026-10-24 결과 |
+| 테스트 | 명령 | 결과(실행일) |
 |---|---|---|
-| JUnit(B1+B2) | `cd backend; .\gradlew.bat clean build` | 249 통과(5C-3 248 + 5D 신규 1) |
-| JDBC + 앱 HTTP 통합 | `powershell -NoProfile -ExecutionPolicy Bypass -File backend\backend2\simulation\run-jdbc-it.ps1` | JDBC 121 통과(107 + 5D 신규 14), HTTP 51 통과·2 SKIP |
-| OpenAPI 응답 검사 | 위 HTTP 시험이 `backend/backend2/app/build/contract-responses/`에 응답을 저장 → OpenAPI 3.0 스키마 검사기(`backend/docs/contract/requirements.txt`)로 검사 | 50건, 오류 0 |
-| DB 마이그레이션·제약 | `...\deploy\backend2\db-drafts\tests\run-db-tests.ps1` | 143 통과 |
-| 단일 앱 Compose E2E | `...\deploy\backend2\compose-e2e.ps1` | 66 통과 |
-| 다중 앱 Compose E2E | `...\deploy\backend2\compose-multi-e2e.ps1` | 58 통과 |
+| JUnit(B1+B2) | `cd backend; .\gradlew.bat clean build` | 376 통과, 실패 0 (2026-10-25, `feature/b1-api-error-codes`) |
+| JDBC + 앱 HTTP 통합 | `powershell -NoProfile -ExecutionPolicy Bypass -File backend\backend2\simulation\run-jdbc-it.ps1` | JDBC 128 통과, HTTP 54 통과, SKIP 0 (2026-10-25) |
+| OpenAPI 응답 검사 | 위 HTTP 시험이 `backend/backend2/app/build/contract-responses/`에 응답을 저장 → OpenAPI 3.0 스키마 검사기(`backend/docs/contract/requirements.txt`)로 검사 | 50건, 오류 0 (2026-10-24, 이후 다시 실행하지 않음) |
+| DB 마이그레이션·제약 | `...\deploy\backend2\db-drafts\tests\run-db-tests.ps1` | 143 통과 (2026-10-24, 이후 다시 실행하지 않음) |
+| 단일 앱 Compose E2E | `...\deploy\backend2\compose-e2e.ps1` | 66 통과 (2026-10-25) |
+| 다중 앱 Compose E2E | `...\deploy\backend2\compose-multi-e2e.ps1` | 58 통과 (2026-10-24, 이후 다시 실행하지 않음) |
 
-SKIP 2건은 B1 Fixture가 MOCK 범위를 판정하지 않아서다(B1 완료 시 자동으로 실행된다). 지우거나 통과로 바꾸지 않는다.
+2026-10-24의 HTTP SKIP 2건(MOCK 고정 조건 밖 거절)은 B1 Fixture가 I02에서 MOCK 고정 조건을 판정하게 된 뒤(B1 f3a0cd3 계열) 실제로 실행되어 통과한다. 현재 SKIP은 없다.
 
 ## 7. 환경변수
 
@@ -133,9 +133,9 @@ B2는 B1 인터페이스 타입으로만 주입받는다. B1이 `B1Beans`의 구
 |---|---|---|---|---|---|
 | `ScenarioValidator` (+`ScenarioInput`, `NormalizedScenario`) | ScenarioInput → 정규화 Scenario + 형식 오류(400)·업무 오류·경고·운영일. `toJsonTree()`가 해시·저장·I02/I03 요청의 원본 | `BasicScenarioValidator`(stub이지만 정규화·검증 동작) | 시설 휴관일 반영 등 남은 규칙 | P05/P06 HTTP IT, E2E | 규칙은 B1, 호출 순서·HTTP 상태는 B2 |
 | `FacilityCatalogGateway` | facility_id → `FacilitySnapshot`(8개 표시 필드 + supported) 또는 없음(404) | In-memory, `FAC_DEMO_001`만 | JPA 시설 테이블 | P05/P06 404·422, P08 `plan.facility` | B1 |
-| `ApiException`/`ApiErrorCode`/`ApiExceptionHandler`, `RequestIdFilter` | B2가 던진 ApiException → ApiError 본문 + request_id | 구현됨. Spring 기본 오류(404 경로·405·415) 본문은 미정(O-12) | 1.3.1 결정 후 반영 | HTTP IT 전체 | B1(오류 형식), B2(던지는 코드) |
+| `ApiException`/`ApiErrorCode`/`ApiExceptionHandler`, `RequestIdFilter` | B2가 던진 ApiException → ApiError 본문 + request_id | 구현됨. Spring 기본 오류도 ApiError(404 `ROUTE_NOT_FOUND`·405 `METHOD_NOT_ALLOWED`(Allow 유지)·406 `NOT_ACCEPTABLE`·415 `UNSUPPORTED_MEDIA_TYPE`, CONTRACT 8장, B1 7ff3a02·`SpringErrorMappingTest`) | 없음 | HTTP IT 전체 | B1(오류 형식), B2(던지는 코드) |
 | `CanonicalHasher` | JSON 트리 → canonical JSON, SHA-256 소문자 hex | 구현됨 | 형식 확정 시 반영(O-08) | P06 재전송·충돌 IT, 다중 E2E P | B1 |
-| `InternalAiClient` | I01~I05·H01. 실패는 `AiClientException(code, aiCode, retryable)`. I03는 자동 재시도 금지, 없는 Job은 aiCode `AI_JOB_NOT_FOUND`, I05 미완료는 `RESULT_NOT_READY`. **I04 `UNSUPPORTED`는 예외가 아니라 `JobStatus(status="UNSUPPORTED", steps, error)` 응답으로**(연결 실패·timeout·5xx만 예외) | `FixtureInternalAiClient`만. **HTTP 클라이언트 없음** | `HttpInternalAiClient`, MOCK 범위 판정, `whatif.ai.client` 설정 연결 | AI_ACCEPTANCE_TESTS B 단계 전체, HTTP IT SKIP 2건 | 클라이언트·오류 매핑은 B1, worker 판단은 B2 |
+| `InternalAiClient` | I01~I05·H01. 실패는 `AiClientException(code, aiCode, retryable)`. I03는 자동 재시도 금지, 없는 Job은 aiCode `AI_JOB_NOT_FOUND`, I05 미완료는 `RESULT_NOT_READY`. **I04 `UNSUPPORTED`는 예외가 아니라 `JobStatus(status="UNSUPPORTED", steps, error)` 응답으로**(연결 실패·timeout·5xx만 예외) | `FixtureInternalAiClient`(기본, MOCK 고정 조건 판정 포함)와 `HttpInternalAiClient`(B1 2111a18). `whatif.ai.client`(`WHATIF_AI_CLIENT`) = `fixture`(기본) \| `http`, http는 `AI_BASE_URL`·`AI_INTERNAL_API_KEY` 필요 | 실제 AI v1.3 서버와의 연동 시험. `deploy/backend2/compose.yml`은 아직 이 변수들을 넘기지 않아 Compose는 Fixture로 돈다 | AI_ACCEPTANCE_TESTS B 단계 전체 | 클라이언트·오류 매핑은 B1, worker 판단은 B2 |
 | `AiResultValidator` | `ExpectedRun`(접수 때 저장한 값) + I05 결과 → 위반 목록. 위반 있으면 B2가 FAILED `AI_RESPONSE_INVALID` | `EnvelopeAiResultValidator`(겉모양만) | 주차·합계·변화율·구간·REAL 규칙 | ACCEPTANCE E14·E14a~d, AT-B-8 | B1 |
 
 ## 9. AI 연동 지점
@@ -157,13 +157,13 @@ Spring은 B1 `InternalAiClient`를 통해서만 AI를 부른다. B2 쪽 호출 �
 
 **통합·검증 제한 (2026-10-24 기준, 모두 미해결)**
 
-1. **B1 `HttpInternalAiClient` 미구현.** `InternalAiClient` 구현은 `FixtureInternalAiClient`뿐이고, `B1Beans`는 `AI_BASE_URL`·`AI_INTERNAL_API_KEY`·`whatif.ai.client`를 읽지 않는다(INTEGRATION_BLOCKERS X1).
+1. **B1 `HttpInternalAiClient`는 구현됐지만 실제 AI와 시험하지 않았다.** `B1Beans`가 `whatif.ai.client`(`fixture` 기본 | `http`)로 고르고, http는 `AI_BASE_URL`·`AI_INTERNAL_API_KEY`를 쓴다(빈 키는 기동 실패). B2 시험(JDBC·HTTP IT, Compose E2E)은 모두 Fixture 또는 B2 테스트 전용 ScriptedAiClient 기준이다. `deploy/backend2/compose.yml`에는 이 변수들이 아직 없다(INTEGRATION_BLOCKERS X1의 남은 부분).
 2. **AI v1.3 서버 미연동.** `ai/api`는 예전 v1 Mock이고 v1.3 경로는 404였다(X2). 실제 AI·REAL 모드 시험 없음. Phase 5D UNSUPPORTED 처리도 Stub AI로만 검증했다.
 3. **I03 멱등성 실서버 검증 전.** 그래서 `i03-resend-allowed=false`를 유지한다. I03 응답이 유실되면 재전송하지 않고 deadline 뒤 `FAILED AI_TIMEOUT`(설계된 동작). 외부 호출의 exactly-once는 B2만으로 보장할 수 없다(AI_ACCEPTANCE_TESTS 2장).
-4. **UNSUPPORTED 원인 코드 일부 미확정.** B2는 AI가 준 422 계열 `ApiErrorCode`만 원인으로 저장한다. 계약 61행의 `UNSUPPORTED_TARGET_WEEK`는 B1 `ApiErrorCode`에 없어서 지금은 원인이 저장되지 않는다(`error=null`, AI 코드는 WARN 로그에만). O-02·O-06.
-5. **원인 없는 UNSUPPORTED의 P07/P08은 잠정 응답이다.** P07은 `error=null`이고, 실패 단계가 없으면 steps가 모두 `SKIPPED`다(I03가 끝났어도 DISPATCH 포함). P08은 422 `UNSUPPORTED_FACILITY`(기본값)라 P07과 원인 표시가 다르다. O-02·O-05.
+4. **UNSUPPORTED 원인은 허용 목록 4개만(1.3.1 O-02).** `UNSUPPORTED_FACILITY`, `OUT_OF_SUPPORTED_RANGE`, `UNSUPPORTED_MOCK_SCENARIO`, `UNSUPPORTED_TARGET_WEEK`(계약 6장 Core 결과 범위 항목)만 UNSUPPORTED로 저장한다. 원인이 없거나 목록 밖(INVALID_SCENARIO·UNCONFIRMED_ATTRIBUTES 포함)이면 코드를 만들지 않고 FAILED + `AI_RESPONSE_INVALID`다(AI 코드는 WARN 로그에만). failed_step은 AI가 준 단계, 없으면 PREDICT다. 정상·비정상 UNSUPPORTED 모두 소유자이고 DB 시계로 deadline 전일 때만 종료하며(`finishUnsupported`·`failBeforeDeadline`), deadline 뒤 도착하면 FAILED + `AI_TIMEOUT`이다.
+5. **1.3.1 이전 원인 없는 UNSUPPORTED 행은 조회 시 변환한다(O-05 기존 행).** DB 행은 그대로 두고, P07은 FAILED + `AI_RESPONSE_INVALID`(failed_step은 저장값과 관계없이 PREDICT), P08은 500 `SIMULATION_FAILED`로 응답한다. 정상 UNSUPPORTED의 P08 422 `error.code`는 P07 `status.error.code`와 같다(기본값 없음).
 6. **`created_at`·`deadline_at`은 P06 접수 시 앱 시계로 만든다.** 판정(lease·deadline)은 모두 DB 시계라 중복 I03나 판정 불일치는 없지만, 앱·DB 시계 차이만큼 180초 구간과 표시 시각이 밀린다. P06 로직을 바꾸지 않으려고 그대로 두었다. 서버에서는 NTP 동기화가 필요하다.
-7. **HTTP 통합 시험 2건 SKIP.** B1 Fixture가 MOCK 범위를 판정하지 않아서다(`SimulationAdmissionHttpIT`, `SimulationValidationHttpIT`). 계약상 거절해야 할 MOCK 입력도 접수된다. 지우거나 통과로 바꾸지 않는다.
+7. **(해소) HTTP 통합 시험 SKIP 없음.** 예전 SKIP 2건(`SimulationAdmissionHttpIT`, `SimulationValidationHttpIT`의 MOCK 고정 조건 밖 거절)은 B1 Fixture가 MOCK 고정 조건을 판정하게 되어(f3a0cd3) 실제로 실행되고 통과한다.
 8. **AWS 실제 배포 미검증.** 로컬 Docker Compose(단일·다중 앱)만 검증했다. 다중 호스트 시계 차이는 `Clock.offset` 테스트로만 흉내 냈다(13장).
 
 그 밖에 AI 결과 검증이 겉모양 수준이라 잘못된 결과가 COMPLETED로 공개될 수 있다(B1 `AiResultValidator`, X4).

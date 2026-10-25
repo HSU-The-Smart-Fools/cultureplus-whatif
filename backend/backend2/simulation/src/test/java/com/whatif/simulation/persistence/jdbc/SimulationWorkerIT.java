@@ -366,17 +366,29 @@ class SimulationWorkerIT extends JdbcQueueTestSupport {
     }
 
     @Test
-    @DisplayName("I04 AI_JOB_NOT_FOUND: 새 Job을 만들지 않고 FAILED(B1이 정한 code), 실패 단계 PREDICT")
+    @DisplayName("I04 AI_JOB_NOT_FOUND(B1 실제 전달값 code=AI_UNAVAILABLE, retryable=false): 재시도·새 Job 없이 즉시 FAILED, "
+            + "error.code AI_UNAVAILABLE, 실패 단계 PREDICT")
     void jobNotFoundFails() {
         insertWithJob("W1", SimulationStatus.RUNNING, 30, SimulationStep.PREDICT);
         ai.onStatus = id -> {
-            throw new AiClientException(ApiErrorCode.SIMULATION_FAILED, "AI_JOB_NOT_FOUND", false, "no such job", null);
+            throw new AiClientException(ApiErrorCode.AI_UNAVAILABLE, "AI_JOB_NOT_FOUND", false, "I04 HTTP 404 AI_JOB_NOT_FOUND", null);
         };
         assertEquals(JobOutcome.FAILED, worker().runOnce().outcomeOf("W1"));
-        assertEquals(0, ai.creates("W1"));
-        assertEquals("SIMULATION_FAILED", errorCode("W1"));
-        assertEquals(SimulationStep.PREDICT, row("W1").failedStep());
-        assertEquals(30, row("W1").progress());
+        SimulationRow after = row("W1");
+        assertEquals(SimulationStatus.FAILED, after.status());
+        assertEquals(DispatchState.DONE, after.dispatchState());
+        assertEquals(0, after.attempts(), "not a retry");
+        assertEquals(0, ai.creates("W1"), "no new job");
+        assertEquals(1, ai.statuses("JOB_W1"));
+        assertJsonEquals("{\"code\":\"AI_UNAVAILABLE\",\"message\":\"AI_UNAVAILABLE\",\"field\":null,\"details\":{},"
+                + "\"request_id\":\"REQ_W1\"}", after.errorJson());
+        assertEquals(SimulationStep.PREDICT, after.failedStep());
+        assertEquals(30, after.progress());
+        assertEquals("JOB_W1", after.aiJobId());
+
+        makeDue("W1");
+        assertTrue(worker().runOnce().jobs().isEmpty(), "terminal: no further I04");
+        assertEquals(1, ai.statuses("JOB_W1"));
     }
 
     @Test
@@ -397,10 +409,10 @@ class SimulationWorkerIT extends JdbcQueueTestSupport {
     }
 
     @Test
-    @DisplayName("I04 UNSUPPORTED: Phase 5D 정책으로 UNSUPPORTED 종료(세부 검증은 SimulationWorkerUnsupportedIT)")
+    @DisplayName("I04 UNSUPPORTED(허용 원인): UNSUPPORTED 종료(세부 검증은 SimulationWorkerUnsupportedIT)")
     void unsupportedTerminates() {
         insertWithJob("W1", SimulationStatus.RUNNING, 20, SimulationStep.PREDICT);
-        ai.onStatus = id -> status(id, "UNSUPPORTED", 20);
+        ai.onStatus = id -> new JobStatus(id, "W1", "UNSUPPORTED", 20, List.of(), Map.of("code", "UNSUPPORTED_FACILITY"));
         assertEquals(JobOutcome.UNSUPPORTED, worker().runOnce().outcomeOf("W1"));
         assertEquals(SimulationStatus.UNSUPPORTED, row("W1").status());
     }

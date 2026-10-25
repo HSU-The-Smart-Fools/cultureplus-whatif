@@ -11,9 +11,18 @@ import com.whatif.common.error.ApiErrorCode;
  * | read timeout                           | AI_TIMEOUT          | I04·I05만 true |
  * | 연결 실패, connect timeout, 5xx        | AI_UNAVAILABLE      | I04·I05만 true |
  * | 스키마 위반, JSON 오류, 빈 본문, 4xx인데 본문이 ApiError가 아님, 성공 코드가 계약과 다름 | AI_RESPONSE_INVALID | false |
- * 4xx는 아래 가정(1.3.1 O-09~O-11 결정 대기). 모두 retryable=false.
+ * 4xx는 CONTRACT 8장 "내부 API 4xx 처리" 잠정 규칙(O-09~O-11, AI 확인 대기). I05 409만 retryable=true, 나머지는 false.
+ * | I03 409                     | IDEMPOTENCY_CONFLICT                         | false |
+ * | I04·I05 404 AI_JOB_NOT_FOUND | AI_UNAVAILABLE (aiCode=AI_JOB_NOT_FOUND)     | false |
+ * | I05 409 RESULT_NOT_READY     | AI_UNAVAILABLE (aiCode=RESULT_NOT_READY)     | true  | B2는 aiCode로 polling 분기
+ * | I05 409 그 밖의 코드          | AI_RESPONSE_INVALID (aiCode=원래 코드)        | false | O-10은 RESULT_NOT_READY만 정한다
+ * | I03 422                     | 공개 422 코드면 그 코드, 아니면 AI_RESPONSE_INVALID | false |
+ * | I05 422                     | AI_RESPONSE_INVALID (aiCode=원래 코드). UNSUPPORTED는 I04만 판정 | false |
+ * | 그 밖의 4xx(400·401·403 등)   | AI_UNAVAILABLE                               | false |
  */
 final class AiErrorMapper {
+    private static final String RESULT_NOT_READY = "RESULT_NOT_READY";
+
     private AiErrorMapper() { }
 
     static AiClientException timeout(AiOperation op, Throwable cause) {
@@ -46,16 +55,23 @@ final class AiErrorMapper {
         if (!apiErrorBody) {
             return new AiClientException(ApiErrorCode.AI_RESPONSE_INVALID, null, false, msg + " body is not ApiError", null);
         }
-        // 1.3.1 O-09~O-11 결정 대기: 아래 4xx 매핑은 가정이다.
+        // CONTRACT 8장 내부 API 4xx 잠정 규칙(O-09~O-11). AI 확인 뒤 바뀔 수 있다.
         ApiErrorCode code;
         if (op == AiOperation.I03 && status == 409) {
             code = ApiErrorCode.IDEMPOTENCY_CONFLICT;
         } else if ((op == AiOperation.I04 || op == AiOperation.I05) && status == 404) {
-            code = ApiErrorCode.AI_UNAVAILABLE;   // aiCode=AI_JOB_NOT_FOUND. code 값은 B2 확인 대기
+            code = ApiErrorCode.AI_UNAVAILABLE;   // aiCode=AI_JOB_NOT_FOUND → B2가 새 Job 없이 FAILED
         } else if (op == AiOperation.I05 && status == 409) {
-            code = ApiErrorCode.RESULT_NOT_READY;
-        } else if ((op == AiOperation.I03 || op == AiOperation.I05) && status == 422) {
+            if (!RESULT_NOT_READY.equals(aiCode)) {
+                // O-10은 RESULT_NOT_READY만 정한다. 미등록 코드는 계약과 다른 응답으로 본다.
+                return new AiClientException(ApiErrorCode.AI_RESPONSE_INVALID, aiCode, false, msg, null);
+            }
+            // 결과 준비 전. Public RESULT_NOT_READY(P08)와 별개라 code로 내보내지 않고 aiCode로만 전달한다.
+            return new AiClientException(ApiErrorCode.AI_UNAVAILABLE, aiCode, true, msg, null);
+        } else if (op == AiOperation.I03 && status == 422) {
             code = as422(aiCode);
+        } else if (op == AiOperation.I05 && status == 422) {
+            code = ApiErrorCode.AI_RESPONSE_INVALID;   // 422 공개 코드라도 FAILED의 원인으로 새지 않게 한다
         } else {
             code = ApiErrorCode.AI_UNAVAILABLE;   // 400·401·403 등: 설정·요청 문제로 보고 재시도하지 않는다
         }

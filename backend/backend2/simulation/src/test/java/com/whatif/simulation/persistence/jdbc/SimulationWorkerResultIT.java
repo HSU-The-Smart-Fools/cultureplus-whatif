@@ -93,6 +93,10 @@ class SimulationWorkerResultIT extends JdbcQueueTestSupport {
     }
 
     private SimulationWorker worker(com.whatif.aiclient.api.InternalAiClient client) {
+        return worker(client, Clock.systemUTC());
+    }
+
+    private SimulationWorker worker(com.whatif.aiclient.api.InternalAiClient client, Clock clock) {
         AiResultValidator counting = (expected, result) -> {
             validatorCalls.incrementAndGet();
             validatorExpected.add(expected);
@@ -100,9 +104,14 @@ class SimulationWorkerResultIT extends JdbcQueueTestSupport {
         };
         SimulationWorker w = new SimulationWorker(
                 new WorkerDependencies(hookedSimulations, new JdbcPlanRepository(db.jdbc), hookedResults, client, counting, db.tx),
-                new WorkerSettings(4, LEASE, Duration.ofSeconds(2), RetryBackoff.contractDefault(), false), Clock.systemUTC());
+                new WorkerSettings(4, LEASE, Duration.ofSeconds(2), RetryBackoff.contractDefault(), false), clock);
         workers.add(w);
         return w;
+    }
+
+    /** B1 AiErrorMapper의 I05 409 RESULT_NOT_READY 전달값(CONTRACT 8장 O-10 잠정 규칙). */
+    private static AiClientException resultNotReady() {
+        return new AiClientException(ApiErrorCode.AI_UNAVAILABLE, "RESULT_NOT_READY", true, "I05 HTTP 409 RESULT_NOT_READY", null);
     }
 
     // ---------- 픽스처: examples/11·14·17·26과 같은 접수 정보 ----------
@@ -242,22 +251,89 @@ class SimulationWorkerResultIT extends JdbcQueueTestSupport {
     // ---------------- 대기·재시도 ----------------
 
     @Test
-    @DisplayName("I05 결과 아직 없음: RUNNING·SAVE_RESULT·99로 정상 대기(attempts 그대로), 다음 폴링에서 완료")
+    @DisplayName("I05 409 RESULT_NOT_READY(B1: code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true): "
+            + "RUNNING·SAVE_RESULT·99로 정상 대기(attempts 그대로), 다음 폴링에서 완료")
     void resultNotReadyThenCompleted() {
         insertPollingJob("R1");
         ai.onResult = id -> {
-            throw new AiClientException(ApiErrorCode.RESULT_NOT_READY, "RESULT_NOT_READY", false, "not ready", null);
+            throw resultNotReady();
         };
         assertEquals(JobOutcome.WAITING_FOR_RESULT, worker().runOnce().outcomeOf("R1"));
         assertEquals(SimulationStatus.RUNNING, row("R1").status());
         assertEquals(99, row("R1").progress());
         assertEquals(SimulationStep.SAVE_RESULT, row("R1").currentStep());
         assertEquals(0, row("R1").attempts());
+        assertNull(row("R1").errorJson(), "RESULT_NOT_READY is not published");
         assertNoResult("R1");
 
         ai.onResult = id -> aiResult("R1", "17_internal_job_result.json");
         setNextAttemptAt("R1", "-1 second");
         assertEquals(JobOutcome.COMPLETED, worker().runOnce().outcomeOf("R1"));
+    }
+
+    @Test
+    @DisplayName("[O-10] I05 409 RESULT_NOT_READY 반복: 매번 schedulePoll(재시도 예약 아님), attempts 0 유지, 횟수 제한 없음. "
+            + "deadline이 지나면 FAILED+AI_TIMEOUT(SAVE_RESULT). 앱 시계는 고정(Clock.fixed), deadline은 DB 시계")
+    void resultNotReadyPollsUntilDeadline() {
+        insertPollingJob("R1");
+        ai.onResult = id -> {
+            throw resultNotReady();
+        };
+        // 앱 시계를 접수 시각(deadline보다 앞)으로 고정: claim 직후 앱 시계 사전 확인이 아니라 폴링 예약의 DB deadline 판정을 거친다.
+        Clock fixed = Clock.fixed(row("R1").createdAt(), java.time.ZoneOffset.UTC);
+        SimulationWorker w = worker(ai, fixed);
+
+        for (int poll = 1; poll <= 5; poll++) {
+            assertEquals(JobOutcome.WAITING_FOR_RESULT, w.runOnce().outcomeOf("R1"), "poll " + poll);
+            SimulationRow now = row("R1");
+            assertEquals(SimulationStatus.RUNNING, now.status());
+            assertEquals(SimulationStep.SAVE_RESULT, now.currentStep());
+            assertEquals(99, now.progress());
+            assertEquals(DispatchState.POLLING, now.dispatchState());
+            assertEquals(0, now.attempts(), "polling, not a retry");
+            assertNull(now.leaseUntil());
+            assertEquals(poll, hookedSimulations.schedulePolls.get());
+            assertEquals(0, hookedSimulations.scheduleRetries.get());
+            assertEquals(poll, ai.results("JOB_R1"));
+            setNextAttemptAt("R1", "-1 second");
+        }
+        assertNoResult("R1");
+
+        setDeadline("R1", "-1 second");
+        assertEquals(JobOutcome.DEADLINE_FAILED, w.runOnce().outcomeOf("R1"));
+        assertEquals(6, ai.results("JOB_R1"), "I05 was called; the deadline was found when scheduling the next poll");
+        assertEquals(6, hookedSimulations.schedulePolls.get());
+        assertEquals(0, hookedSimulations.scheduleRetries.get());
+        SimulationRow failed = row("R1");
+        assertEquals(SimulationStatus.FAILED, failed.status());
+        assertEquals("AI_TIMEOUT", errorCode("R1"));
+        assertEquals(SimulationStep.SAVE_RESULT, failed.failedStep());
+        assertEquals(99, failed.progress());
+        assertEquals(0, failed.attempts());
+        assertEquals(DispatchState.DONE, failed.dispatchState());
+        assertNoResult("R1");
+    }
+
+    @Test
+    @DisplayName("[O-10] I05 409 RESULT_NOT_READY 외 코드(B1: code=AI_RESPONSE_INVALID, retryable=false): 대기·재시도 없이 "
+            + "FAILED+AI_RESPONSE_INVALID(SAVE_RESULT)")
+    void otherI05ConflictFails() {
+        insertPollingJob("R1");
+        ai.onResult = id -> {
+            throw new AiClientException(ApiErrorCode.AI_RESPONSE_INVALID, "IDEMPOTENCY_CONFLICT", false,
+                    "I05 HTTP 409 IDEMPOTENCY_CONFLICT", null);
+        };
+        assertEquals(JobOutcome.FAILED, worker().runOnce().outcomeOf("R1"));
+        SimulationRow failed = row("R1");
+        assertEquals(SimulationStatus.FAILED, failed.status());
+        assertEquals("AI_RESPONSE_INVALID", errorCode("R1"));
+        assertEquals(SimulationStep.SAVE_RESULT, failed.failedStep());
+        assertEquals(99, failed.progress());
+        assertEquals(0, failed.attempts());
+        assertEquals(0, hookedSimulations.schedulePolls.get());
+        assertEquals(0, hookedSimulations.scheduleRetries.get());
+        assertEquals(1, ai.results("JOB_R1"));
+        assertNoResult("R1");
     }
 
     @Test

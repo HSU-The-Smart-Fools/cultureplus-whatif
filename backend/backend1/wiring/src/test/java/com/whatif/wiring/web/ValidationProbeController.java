@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * 테스트 전용: Spring 기본 예외(헤더 누락·헤더 형식·@Valid 본문·쿼리 파라미터)를 낸다.
- * Idempotency-Key 제약은 CONTRACT 32행·openapi P06 헤더(minLength 8, maxLength 100, ^[A-Za-z0-9_-]+$)와 같다.
+ * Idempotency-Key 제약은 CONTRACT 3장 Public 중복 실행 방지(Idempotency-Key 항목)·openapi P06 헤더(minLength 8, maxLength 100, ^[A-Za-z0-9_-]+$)와 같다.
  */
 @RestController
 class ValidationProbeController {

@@ -111,7 +111,7 @@ public final class ScenarioPreparer {
         return v == null || v.isNull() ? null : v.asString();
     }
 
-    /** confirmed_attributes ID → Plan 후보 Attribute 객체. 후보 소유가 아니면 422 (CONTRACT 18·27행). */
+    /** confirmed_attributes ID → Plan 후보 Attribute 객체. 후보 소유가 아니면 422 (CONTRACT 1장 Plan·속성 오류 항목, 2장 속성 해소 항목). */
     private List<Attribute> resolveAttributes(List<String> ids, Optional<PlanRow> plan) {
         if (ids.isEmpty()) {
             return List.of();

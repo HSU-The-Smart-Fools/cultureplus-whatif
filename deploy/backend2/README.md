@@ -44,7 +44,7 @@ docker compose down          # 볼륨(whatif-b2-db)은 남는다
 | `DB_PASSWORD` | (필수) | PostgreSQL 비밀번호. 없으면 compose가 시작하지 않는다 |
 | `POSTGRES_DB`, `DB_USER` | `whatif` | DB 이름·사용자 |
 | `APP_PORT` | `8080` | 앱 포트(127.0.0.1에만 열림) |
-| `WHATIF_DEMO_FORECAST_ORIGIN` | (비움) | MOCK 통합시험의 고정 기준일(CONTRACT 41행). B1 Fixture 결과가 `2026-10-14` 기준이라 worker E2E에는 이 값이 필요하다. 비우면 서울 오늘 날짜 → Fixture 결과 검증이 실패해 FAILED가 정상이다 |
+| `WHATIF_DEMO_FORECAST_ORIGIN` | (비움) | MOCK 통합시험의 고정 기준일(CONTRACT 4장 forecast_origin 항목). B1 Fixture 결과가 `2026-10-14` 기준이라 worker E2E에는 이 값이 필요하다. 비우면 서울 오늘 날짜 → Fixture 결과 검증이 실패해 FAILED가 정상이다 |
 | `WHATIF_WORKER_ENABLED` | `false` | DB worker. MOCK 통합시험에서만 `true` |
 | `WHATIF_WORKER_TICK`, `WHATIF_WORKER_MAX_CONCURRENT_JOBS` | `2s`, `4` | worker 주기·동시 처리 수 |
 | `WHATIF_CORS_ALLOWED_ORIGINS` | (비움) | CORS 허용 출처(B1 설정) |
@@ -114,4 +114,4 @@ AI는 B1 Fixture라 "외부 AI 서버에서 I03가 정확히 한 번 실행됨"�
 - B1 Fixture가 MOCK 고정 조건 밖도 예측 가능으로 답하고, `AiResultValidator`가 주차·합계·구간을 검증하지 않는다. 정상 E2E는 MOCK 고정 조건(examples/06)만 쓴다.
 - I01 Fixture는 후보를 항상 빈 배열로 준다.
 - 실제 `HttpInternalAiClient`가 없어 실제 AI 연동·I03 재전송 멱등은 시험할 수 없다.
-- P07 steps[]의 QUEUED·UNSUPPORTED·단계 없는 RUNNING 규칙은 CONTRACT 1.3.1 미확정이다. I04 UNSUPPORTED 종료는 Phase 5D 잠정 정책으로 동작한다(`CONTRACT_OPEN_ITEMS.md` O-02·O-05·O-06).
+- P07 steps[]의 QUEUED·단계 없는 RUNNING 규칙은 B2 구현 기준이다(CONTRACT 1.3.1 O-01·O-03). I04 UNSUPPORTED는 1.3.1 O-02·O-05대로 처리한다. 허용 원인 4개만 UNSUPPORTED이고, 원인이 없거나 목록 밖이면 FAILED + `AI_RESPONSE_INVALID`이며, 이전 버전의 원인 없는 행은 조회 시 변환한다(`CONTRACT_OPEN_ITEMS.md` O-02·O-05).

@@ -111,7 +111,7 @@ public class JdbcSimulationRepository implements SimulationRepository {
                    lease_until = CASE WHEN :status IN ('QUEUED', 'RUNNING') THEN lease_until END,
                    version = version + 1""".formatted(UPDATED_AT) + OWNED + "\nRETURNING *";
 
-    // 다음 시도 시각은 DB 시계 기준이고 deadline_at을 넘지 않는다(CONTRACT 45행 "deadline이 상한").
+    // 다음 시도 시각은 DB 시계 기준이고 deadline_at을 넘지 않는다(CONTRACT 4장 DB worker 큐 항목 "deadline이 상한").
     private static final String NEXT_ATTEMPT_CAPPED =
             "LEAST(now() + CAST(:delay_ms AS bigint) * interval '1 millisecond', deadline_at)";
 
@@ -158,7 +158,7 @@ public class JdbcSimulationRepository implements SimulationRepository {
                AND now() >= deadline_at
             RETURNING *""";
 
-    // 결과 저장과 같은 트랜잭션의 완료 전환. deadline 후에는 완료로 바꾸지 않는다(CONTRACT 52행: deadline 후 FAILED).
+    // 결과 저장과 같은 트랜잭션의 완료 전환. deadline 후에는 완료로 바꾸지 않는다(CONTRACT 5장 결과 저장 항목: deadline 후 FAILED).
     private static final String COMPLETE_OWNED = """
             UPDATE simulation
                SET status = :status,
@@ -178,6 +178,22 @@ public class JdbcSimulationRepository implements SimulationRepository {
     private static final String FINISH_UNSUPPORTED = """
             UPDATE simulation
                SET status = 'UNSUPPORTED',
+                   current_step = NULL,
+                   failed_step = :failed_step,
+                   error_jsonb = CAST(:error_jsonb AS jsonb),
+                   dispatch_state = 'DONE',
+                   lease_until = NULL,
+                   updated_at = %s,
+                   version = version + 1""".formatted(UPDATED_AT) + OWNED + """
+
+               AND now() < deadline_at
+            RETURNING *""";
+
+    // 원인 없음·허용 목록 밖 I04 UNSUPPORTED의 FAILED 종료. FINISH_UNSUPPORTED와 같은 deadline 조건(deadline 후에는 호출자가
+    // FAILED+AI_TIMEOUT으로 끝냄). progress·ai_job_id 보존.
+    private static final String FAIL_BEFORE_DEADLINE = """
+            UPDATE simulation
+               SET status = 'FAILED',
                    current_step = NULL,
                    failed_step = :failed_step,
                    error_jsonb = CAST(:error_jsonb AS jsonb),
@@ -385,6 +401,21 @@ public class JdbcSimulationRepository implements SimulationRepository {
         addJson(params, "error_jsonb", errorJson);
         addInstant(params, "updated_at", updatedAt);
         Optional<SimulationRow> updated = jdbc.query(FINISH_UNSUPPORTED, params, ROW_MAPPER).stream().findFirst();
+        return updated.map(QueueUpdateResult::applied)
+                .orElseGet(() -> explainNotScheduled(simulationId, expectedVersion, false));
+    }
+
+    @Override
+    public QueueUpdateResult failBeforeDeadline(String simulationId, long expectedVersion, SimulationStep failedStep,
+                                                String errorJson, Instant updatedAt) {
+        Objects.requireNonNull(failedStep, "failedStep");
+        Objects.requireNonNull(errorJson, "errorJson");
+        Objects.requireNonNull(updatedAt, "updatedAt");
+        MapSqlParameterSource params = ownedParams(simulationId, expectedVersion);
+        addEnum(params, "failed_step", failedStep);
+        addJson(params, "error_jsonb", errorJson);
+        addInstant(params, "updated_at", updatedAt);
+        Optional<SimulationRow> updated = jdbc.query(FAIL_BEFORE_DEADLINE, params, ROW_MAPPER).stream().findFirst();
         return updated.map(QueueUpdateResult::applied)
                 .orElseGet(() -> explainNotScheduled(simulationId, expectedVersion, false));
     }

@@ -2,6 +2,9 @@ package com.whatif.simulation.status;
 
 import com.whatif.common.error.ApiErrorCode;
 import com.whatif.common.error.ApiException;
+import com.whatif.simulation.domain.simulation.SimulationStatus;
+import com.whatif.simulation.domain.simulation.SimulationStep;
+import com.whatif.simulation.domain.simulation.UnsupportedCause;
 import com.whatif.simulation.persistence.SimulationRepository;
 import com.whatif.simulation.persistence.SimulationRow;
 import org.slf4j.Logger;
@@ -29,6 +32,8 @@ import java.util.Set;
  *   <li>error: 저장된 error_jsonb 그대로(원인 code, 최초 P06 request_id). 이 조회 요청의 X-Request-Id와는 다르다(C3).
  *       openapi 필수 키(code·message·field·details·request_id) 외 키는 내보내지 않는다. 필수 키가 없으면 B2 저장
  *       불변식 위반이라 값을 만들어 채우지 않고 500 INTERNAL_ERROR.</li>
+ *   <li>예외(O-05 기존 행): 원인이 없거나 허용 목록 밖인 UNSUPPORTED 행은 FAILED + error.code AI_RESPONSE_INVALID
+ *       (failed_step PREDICT, 저장값과 관계없음)로 보인다. DB 행은 바꾸지 않는다.</li>
  *   <li>updated_at: 저장값을 +09:00으로</li>
  * </ul>
  */
@@ -52,21 +57,56 @@ public final class SimulationStatusQueryService {
                 .orElseThrow(() -> new ApiException(ApiErrorCode.SIMULATION_NOT_FOUND,
                         ApiErrorCode.SIMULATION_NOT_FOUND.name(), "simulation_id", Map.of()));
 
-        StepsCalculator.Steps steps = StepsCalculator.calculate(row.status(), row.currentStep(), row.failedStep());
+        SimulationStatus status = row.status();
+        SimulationStep failedStep = row.failedStep();
+        JsonNode error;
+        if (status == SimulationStatus.UNSUPPORTED && !UnsupportedCause.isAllowed(storedCode(row))) {
+            // O-05 기존 행: 원인 없이(1.3.1 이전) 또는 허용 목록 밖 원인으로 저장된 UNSUPPORTED는 FAILED + AI_RESPONSE_INVALID로
+            // 보인다. DB 행은 바꾸지 않고 조회 때만 변환한다. 다른 원인 코드로 대체하지 않는다.
+            log.warn("simulation {} is UNSUPPORTED without an allowed cause (stored code {}); showing FAILED + {}",
+                    row.simulationId(), storedCode(row), ApiErrorCode.AI_RESPONSE_INVALID);
+            status = SimulationStatus.FAILED;
+            failedStep = UnsupportedCause.DEFAULT_FAILED_STEP;   // O-05 기존 행은 저장된 failed_step과 관계없이 PREDICT
+            error = invalidCauseError(row);
+        } else {
+            error = error(row);
+        }
+
+        StepsCalculator.Steps steps = StepsCalculator.calculate(status, row.currentStep(), failedStep);
         if (steps.basis() == StepsCalculator.Basis.PROVISIONAL) {
             log.debug("simulation {}: steps for {} (current_step={}, failed_step={}) use provisional rules (CONTRACT 1.3.1)",
-                    row.simulationId(), row.status(), row.currentStep(), row.failedStep());
+                    row.simulationId(), status, row.currentStep(), failedStep);
         }
         return new SimulationStatusView(
                 row.simulationId(),
-                row.status().name(),
+                status.name(),
                 row.progress(),
-                pollAfter.pollAfterMs(row.status()),
+                pollAfter.pollAfterMs(status),
                 row.currentStep() == null ? null : row.currentStep().name(),
                 steps.steps().stream().map(s -> new SimulationStatusView.StepView(s.code().name(), s.status())).toList(),
-                error(row),
+                error,
                 row.dataMode().name(),
                 OffsetDateTime.ofInstant(row.updatedAt(), SEOUL).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME));
+    }
+
+    /** 저장된 error_jsonb의 code. 없거나 문자열이 아니면 null. */
+    private String storedCode(SimulationRow row) {
+        if (row.errorJson() == null) {
+            return null;
+        }
+        JsonNode code = json.readTree(row.errorJson()).get("code");
+        return code != null && code.isString() ? code.asString() : null;
+    }
+
+    /** O-05 기존 행 변환용 error. worker가 저장하는 error_jsonb와 같은 형식, request_id는 최초 P06 요청 ID(C3). */
+    private JsonNode invalidCauseError(SimulationRow row) {
+        ObjectNode out = json.createObjectNode();
+        out.put("code", ApiErrorCode.AI_RESPONSE_INVALID.name());
+        out.put("message", ApiErrorCode.AI_RESPONSE_INVALID.name());
+        out.putNull("field");
+        out.set("details", json.createObjectNode());
+        out.put("request_id", row.requestId());
+        return out;
     }
 
     private JsonNode error(SimulationRow row) {

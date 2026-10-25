@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * 요청마다 request_id를 정한다(CONTRACT 131행: null로 응답하지 않는다).
+ * 요청마다 request_id를 정한다(CONTRACT 8장 저장 경계와 배포, request_id 항목: null로 응답하지 않는다).
  * 들어온 X-Request-Id가 안전한 형식이면 그대로 쓰고, 아니면 REQ_ + UUID(32자)를 만든다.
  * 응답 헤더 X-Request-Id, 요청 속성 {@link #ATTRIBUTE}, 로그 MDC "request_id"에 넣는다.
  */

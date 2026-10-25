@@ -17,9 +17,9 @@ import java.util.Objects;
  *
  * <ul>
  *   <li>요청: 정규화 Scenario + 해소된 confirmed_attributes 객체 + 서버가 정한 forecast_origin·data_mode (examples/12)</li>
- *   <li>request_id는 Public 요청의 request_id를 그대로 AI로 전파한다(CONTRACT 131행).</li>
+ *   <li>request_id는 Public 요청의 request_id를 그대로 AI로 전파한다(CONTRACT 8장 request_id 항목).</li>
  *   <li>AI 오류는 B1 AiClientException.code로 공개 오류를 만든다: AI_UNAVAILABLE·AI_RESPONSE_INVALID 502, AI_TIMEOUT 504
- *       (CONTRACT 43행). 예외 메시지는 응답에 넣지 않는다.</li>
+ *       (CONTRACT 4장 admission I02 장애 항목). 예외 메시지는 응답에 넣지 않는다.</li>
  *   <li>응답 최소 검증: data_mode가 요청과 같고, 배열이 있으며, predictable=true면 snapshot·model이 있어야 한다.
  *       어긋나면 502 AI_RESPONSE_INVALID. 그 밖의 값은 고치지 않는다.</li>
  * </ul>
