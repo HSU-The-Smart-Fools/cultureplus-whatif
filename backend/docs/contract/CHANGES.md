@@ -75,6 +75,25 @@ CONTRACT 8장 O-11 아래에 I04 UNSUPPORTED(허용 원인·원인 없음/목록
 
 - 통합설계서(Word/PDF) DB 절과 부록 D: 1.3.1 미반영.
 
+## 배포 전 DB 확인 (B1·B2 합의, B2 배포 체크리스트에 넣을 문장)
+
+공유 DB(Lightsail 포함)에 1.3.1 코드를 올리기 전에 실행한다. 컬럼은 `V202610150137__b2_create_simulation.sql` 기준(status, error_jsonb).
+
+```sql
+-- (a) DATA_SNAPSHOT_UNAVAILABLE이 저장된 행 수 (0이어야 enum 삭제가 안전)
+SELECT count(*) FROM simulation WHERE error_jsonb->>'code' = 'DATA_SNAPSHOT_UNAVAILABLE';
+
+-- (b) UNSUPPORTED이고 error 없는 행 수 (O-05 조회 시 변환 대상)
+SELECT count(*) FROM simulation
+WHERE status = 'UNSUPPORTED' AND (error_jsonb IS NULL OR jsonb_typeof(error_jsonb) = 'null');
+
+-- (c) 추가 확인: Flyway 적용 이력(b1 2개 + b2 3개가 버전 순, 모두 success = true)
+SELECT installed_rank, version, script, success FROM flyway_schema_history ORDER BY installed_rank;
+```
+
+- 결과 기록: 배포 기록에 (a)·(b) 행 수와 (c) 결과를 적는다.
+- (a)·(b)가 0이 아니면 배포를 보류하고 B1·B2가 확인한 뒤 진행한다. DB 행은 고치지 않는다(8장, 적용된 데이터는 조회 시 변환).
+
 ## 1.3.2 결정 대기 (B1·B2 합의, 아직 계약·코드 미반영)
 
 | ID | 내용 | 담당 |
