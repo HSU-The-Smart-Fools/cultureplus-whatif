@@ -48,8 +48,10 @@ B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 �
 | ID | 잠정 규칙 | 남은 것 |
 |---|---|---|
 | O-09 | I03 409 → IDEMPOTENCY_CONFLICT, 재전송 없이 FAILED(DISPATCH). I03 422 → 공개 422 코드면 그 코드, 아니면 AI_RESPONSE_INVALID | AI가 넣는 error.code |
-| O-10 | I05 409 → RESULT_NOT_READY로 대기. I05 422 → 코드와 관계없이 FAILED + AI_RESPONSE_INVALID(failed_step SAVE_RESULT, B1 클라이언트는 aiCode에 원래 코드 보존). UNSUPPORTED는 I04만 판정. I04·I05 404 AI_JOB_NOT_FOUND → FAILED | AI 코드 확인. **AI_JOB_NOT_FOUND의 Public code: B1 클라이언트 AI_UNAVAILABLE / B2 테스트 SIMULATION_FAILED 가정 → B2와 통일 필요** |
+| O-10 | I05 409 RESULT_NOT_READY → B1 클라이언트 code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true. B2는 기존 I04·I05 재시도 경로로 deadline 안에서 재시도, deadline 뒤 FAILED + AI_TIMEOUT(5장과 같음). RESULT_NOT_READY는 공개하지 않음. I05 422 → 코드와 관계없이 FAILED + AI_RESPONSE_INVALID(failed_step SAVE_RESULT, B1 클라이언트는 aiCode에 원래 코드 보존). UNSUPPORTED는 I04만 판정. I04·I05 404 AI_JOB_NOT_FOUND → FAILED | AI 코드 확인. **B2 확인 대기**: I05 422 failed_step SAVE_RESULT(B2 현재 `fetchAndSaveResult`와 같음), I05 409 경로(B2 현재 코드는 aiCode RESULT_NOT_READY를 재시도 경로보다 먼저 일반 폴링으로 처리). **AI_JOB_NOT_FOUND의 Public code: B1 클라이언트 AI_UNAVAILABLE / B2 테스트 SIMULATION_FAILED 가정 → B2와 통일 필요** |
 | O-11 | X-Internal-Api-Key 실패(401·403)와 그 밖의 4xx → AI_UNAVAILABLE, 재시도 안 함. 키는 `AI_INTERNAL_API_KEY` | AI가 주는 상태(401/403)와 openapi 응답 목록 추가 여부 |
+
+CONTRACT 8장 O-11 아래에 I04 UNSUPPORTED(허용 원인·원인 없음/목록 밖)·I05 422·I05 409·1.3.1 이전 error null 행의 최종 status·공개 error.code·failed_step·재시도·B1 클라이언트 전달값을 한 표로 정리했다(새 규칙 없음, 위 결정·잠정 규칙 요약).
 
 그 밖의 AI 확인 사항(본문에 "AI 확인"으로 표시): O-03 AI RUNNING 단계 제공 여부, X-Request-Id 응답 헤더 반환 여부. 출처: `deploy/backend2/CONTRACT_OPEN_ITEMS.md`.
 
@@ -57,6 +59,7 @@ B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 �
 
 - 통합설계서(Word/PDF) DB 절과 부록 D: 1.3.1 미반영.
 - B1 코드(`feature/b1-api-error-codes`, 이 계약 머지 뒤): `ApiErrorCode`에 ROUTE_NOT_FOUND·METHOD_NOT_ALLOWED·NOT_ACCEPTABLE·UNSUPPORTED_MEDIA_TYPE·UNSUPPORTED_TARGET_WEEK 추가, DATA_SNAPSHOT_UNAVAILABLE 삭제, ApiExceptionHandler 404/405/406/415, `AiErrorMapper` I05 422 → AI_RESPONSE_INVALID(O-10 잠정. enum 추가와 같은 PR이어야 I05 422 UNSUPPORTED_TARGET_WEEK가 FAILED의 원인 코드로 새지 않는다).
+- B1·B2 공동 브랜치: `AiErrorMapper` I05 409 retryable 변경(RESULT_NOT_READY → code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true, O-10 잠정)과 B2 `fetchAndSaveResult`의 I05 409 경로를 같이 맞춘다.
 - B2 코드: O-02·O-05·허용 목록·O-05 기존 행 반영(AiStatusMapper, SimulationJobProcessor, StepsCalculator, SimulationResultQueryService, P07 조회). UNSUPPORTED_TARGET_WEEK는 위 B1 PR이 먼저 있어야 `ApiErrorCode`로 쓸 수 있다. enum만 먼저 머지되면 `AiStatusMapperTest`가 실패하므로 B1 PR과 이어서(또는 함께) 머지한다.
 - B2 문서: `deploy/backend2/FRONTEND_INTEGRATION.md` 500 행의 DATA_SNAPSHOT_UNAVAILABLE.
 

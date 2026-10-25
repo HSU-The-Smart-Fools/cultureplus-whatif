@@ -139,8 +139,17 @@ JSON 키·타입·required·nullable·Enum은 openapi_v1.3.yaml(JSON은 동일 �
 - 로컬 Public 인증은 생략 가능. 외부 시연 배포는 공통 데모 접근키/리버스프록시 접근제한을 구성하고 공개 사용자 서비스를 주장하지 않는다. CORS는 승인 Frontend origin만. 내부 요청은 X-Internal-Api-Key를 요구하고 Docker 내부망에서만 노출한다. 5432/AI 포트는 외부 공개하지 않는다. 개인정보별 권한 시스템은 후속 범위다.
 - 내부 API 4xx 처리는 **잠정 규칙(현재 B1·B2 구현 기준), AI 확인 대기이며 확정이 아니다**(O-09~O-11, 1.3.1). AI가 실제로 주는 HTTP 상태와 error.code를 확인하면 이 항목을 확정하거나 고친다. Spring은 AI 오류 본문의 error.code를 원래 코드로 보존해 판단·로그에 쓰고, Public에는 아래 코드만 쓴다. 4xx 본문이 ApiError가 아니면 AI_RESPONSE_INVALID다.
   - O-09 I03 409: 같은 simulation_id에 다른 payload로 보고 IDEMPOTENCY_CONFLICT. 재전송하지 않고 FAILED(failed_step DISPATCH). I03 422: error.code가 공개 422 코드면 그 코드, 아니면 AI_RESPONSE_INVALID.
-  - O-10 I05 409: RESULT_NOT_READY로 보고 deadline 안에서 다시 기다린다. I05 422: error.code와 관계없이 AI_RESPONSE_INVALID로 보고 FAILED(failed_step SAVE_RESULT). UNSUPPORTED는 I04만 판정한다(5장). B1 클라이언트는 code=AI_RESPONSE_INVALID, aiCode=AI가 준 원래 error.code로 전달하고, 원래 코드는 판단·로그용으로만 보존한다. I04·I05 404 AI_JOB_NOT_FOUND: 새 Job 없이 FAILED(55행). AI_JOB_NOT_FOUND의 Public code: B1 클라이언트 AI_UNAVAILABLE / B2 테스트 SIMULATION_FAILED 가정 → B2와 통일 필요.
+  - O-10 I05 409 RESULT_NOT_READY: B1 클라이언트는 code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true로 전달한다. B2는 기존 I04·I05 재시도 경로로 deadline 안에서 다시 시도하고, deadline이 지나면 FAILED+AI_TIMEOUT이다(5장 deadline 규칙과 같음). 이 경우 RESULT_NOT_READY는 Public에 내보내지 않는다(P08 409 RESULT_NOT_READY와 별개). B2 현재 코드는 aiCode RESULT_NOT_READY를 재시도 경로보다 먼저 일반 폴링으로 처리한다(B2 확인 대기). I05 422: error.code와 관계없이 AI_RESPONSE_INVALID로 보고 FAILED(failed_step SAVE_RESULT, B2 확인 대기). UNSUPPORTED는 I04만 판정한다(5장). B1 클라이언트는 code=AI_RESPONSE_INVALID, aiCode=AI가 준 원래 error.code로 전달하고, 원래 코드는 판단·로그용으로만 보존한다. I04·I05 404 AI_JOB_NOT_FOUND: 새 Job 없이 FAILED(55행). AI_JOB_NOT_FOUND의 Public code: B1 클라이언트 AI_UNAVAILABLE / B2 테스트 SIMULATION_FAILED 가정 → B2와 통일 필요.
   - O-11 X-Internal-Api-Key 실패(401·403)와 그 밖의 4xx: 설정·요청 오류로 보고 AI_UNAVAILABLE, 재시도하지 않는다. 키는 환경변수 AI_INTERNAL_API_KEY로만 받는다.
+- I04 UNSUPPORTED와 I05 422·409의 차이(5장·O-02·O-05·O-10 요약, 잠정 항목 포함):
+
+| 경우 | 최종 status | 공개 error.code | failed_step | 재시도 | B1 클라이언트 전달값 |
+|---|---|---|---|---|---|
+| I04 200 UNSUPPORTED, 원인이 허용 목록 4개 안 | UNSUPPORTED(P08 422) | AI가 준 원인 코드(P08 422 error.code도 같음) | AI가 준 단계, 없으면 PREDICT(B2 최종 확인 대기) | 없음. 즉시 종료, 이후 I04·I05 호출 없음 | 예외 아님. I04 JobStatus(status UNSUPPORTED, error) 그대로 |
+| I04 200 UNSUPPORTED, 원인 없음·허용 목록 밖 | FAILED(P08 500 SIMULATION_FAILED) | AI_RESPONSE_INVALID | 위와 같음(B2 최종 확인 대기) | 없음 | 예외 아님. I04 JobStatus 그대로(판정은 B2) |
+| I05 422(O-10 잠정) | FAILED(P08 500 SIMULATION_FAILED) | AI_RESPONSE_INVALID | SAVE_RESULT(B2 확인 대기) | 없음 | code=AI_RESPONSE_INVALID, aiCode=AI 원래 error.code, retryable=false |
+| I05 409(O-10 잠정, AI 확인 대기) | 대기 중 RUNNING(SAVE_RESULT). deadline 뒤 FAILED(P08 500 SIMULATION_FAILED) | 대기 중 없음. deadline 뒤 AI_TIMEOUT | deadline 뒤 SAVE_RESULT(현재 단계) | deadline 안에서 기존 I04·I05 재시도 경로(B2 현재 코드는 일반 폴링, B2 확인 대기) | code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true |
+| 1.3.1 이전 error null UNSUPPORTED 행(O-05 기존 행) | 조회 시 P07 FAILED(P08 500 SIMULATION_FAILED) | AI_RESPONSE_INVALID | PREDICT | 해당 없음(저장된 행을 조회할 때 변환) | 해당 없음 |
 
 ### 공통 오류 코드
 
