@@ -1,17 +1,17 @@
-# CulturePlus 시뮬레이터 개발 계약 v1.3
+# CulturePlus 시뮬레이터 개발 계약 v1.3.1
 
 작성일 2026-10-12. v1.2의 실행 정책(입력 검증·Plan·멱등성·DB worker·저장 후 완료)을 그대로 두고, Before(baseline) 정의와 그 결과 검증 계약만 바꾼 개발 기준이다. 팀원의 승인이나 실제 서버 구현 완료를 뜻하지 않는다. 기존 Backend2 구현은 폐기하고 새 계약으로 구현한다.
 
 ## 적용 순서
 
-JSON 키·타입·required·nullable·Enum은 openapi_v1.3.yaml(JSON은 동일 내용)이 기준이다. 아래 의미 규칙과 Word 통합설계서 v1.3 부록 D는 동일한 계약이다. 예시는 Schema를 대체하지 않는다. 문서와 Schema가 충돌하면 조용히 임의 해석하지 말고 계약 결함으로 기록하여 함께 수정한다. 구버전 스키마와 fixture는 함께 사용하지 않는다.
+JSON 키·타입·required·nullable·Enum은 openapi_v1.3.yaml(JSON은 동일 내용)이 기준이다. 아래 의미 규칙과 Word 통합설계서 v1.3 부록 D는 동일한 계약이다(1.3.1 변경분은 설계서 반영 대기, CHANGES.md). 예시는 Schema를 대체하지 않는다. 문서와 Schema가 충돌하면 조용히 임의 해석하지 말고 계약 결함으로 기록하여 함께 수정한다. 구버전 스키마와 fixture는 함께 사용하지 않는다.
 
 ## 1 입력 정규화와 검증
 
 - Public 요청에서 data_mode, forecast_origin, snapshot, model_version은 받지 않는다. 미등록 키는 400이다. 모델 입력과 관계없는 임의 필드가 내부로 전달되지 않도록 DTO를 엄격히 정의한다.
 - 문자열의 양끝 공백을 제거하고 CRLF는 LF로 바꾼다. 본문 내부 공백과 문맥은 보존한다. 프로그램명 1~100자, 설명 1~5000자. 중첩 객체가 선택값이면 생략 가능하지만 fee:null과 target_audience:null은 400이다. indoor_outdoor:null은 허용한다.
 - confirmed_attributes 생략 시 [], target_audience.gender 생략 시 null, fee의 두 금액 생략 시 null, fee_basis 생략 시 UNKNOWN으로 정규화한다. days_of_week는 MON~SUN, age_groups는 옵션 순서, confirmed_attributes는 ID 오름차순으로 정렬한다. 배열 중복은 정규화로 숨기지 않고 400으로 거절한다. 다른 선택 객체는 임의로 생성하지 않는다.
-- 필수값·타입·Enum·날짜/시간 형식·길이·음수 금액은 400 VALIDATION_ERROR. 시작일>종료일, 시작시각>=종료시각, 기간 내 실제 운영요일 없음, FREE에 양의 금액, UNDECIDED에 금액 지정, PAID에 성인·아동 모두 0은 업무 오류다. P05는 200 valid=false+issues, P06은 422 INVALID_SCENARIO+details.issues. PAID 금액 미기재는 허용하고 PRICE_AMOUNT_UNKNOWN 경고. PARTIAL은 금액으로 전 프로그램 무료/유료를 확정하지 않는다.
+- 필수값·타입·Enum·날짜/시간 형식·길이·음수 금액은 400 VALIDATION_ERROR. 시작일>종료일(INVALID_DATE_RANGE, field start_date), 시작시각>=종료시각(INVALID_TIME_RANGE, field operating_schedule.start_time), 기간 내 실제 운영요일 없음(NO_OPERATING_DAY), FREE에 양의 금액(FREE_WITH_AMOUNT, 0은 허용), UNDECIDED에 금액 지정(UNDECIDED_WITH_AMOUNT, 0 포함), PAID에 성인·아동 모두 명시적 0(PAID_ALL_ZERO)은 업무 오류다. 금액 코드 3개의 field는 fee. NO_OPERATING_DAY는 다른 업무 오류가 없을 때만 판정한다. P05는 200 valid=false+issues, P06은 422 INVALID_SCENARIO+details.issues. PAID 금액 미기재는 허용하고 PRICE_AMOUNT_UNKNOWN 경고. PARTIAL은 금액으로 전 프로그램 무료/유료를 확정하지 않는다.
 - 동일 날짜 운영을 지원하며 자정 넘김은 미지원이다. 실제 운영일 = 기간 ∩ 운영 요일 − `operating_schedule.closed_dates`(기획자가 지정한 휴무일) − 검증된 시설 휴관일이다. 전체가 0일이면 NO_OPERATING_DAY. 미확인 시설 휴관은 경고로 남긴다.
 - closed_dates는 선택값이며 생략하면 []로 정규화하고 오름차순 정렬한다. 형식 오류·중복은 400. 기간 밖 날짜는 업무 오류 CLOSED_DATE_OUT_OF_PERIOD(P05 200 valid=false, P06 422 INVALID_SCENARIO). 운영 요일이 아닌 날짜는 효과가 없으므로 경고 CLOSED_DATE_NOT_OPERATING_DAY로 알리고 정규화 결과에서 뺀다. 운영일이 0일이 된 주차는 결과에서 제외한다. 휴무일은 NEW_PROGRAM 특징(운영일수 등)에만 반영되며 Before 계산에는 영향이 없다. MOCK에서 closed_dates가 비어 있지 않으면 고정 조건이 바뀐 것이므로 UNSUPPORTED_MOCK_SCENARIO다.
 - P05에서 로컬 업무 오류가 있으면 AI를 호출하지 않고 predictable=false, snapshot/model=null. valid는 차단 issues가 없다는 뜻이다. facility_supported는 B1 승인 지원 여부와 AI 지원 여부의 AND, predictable은 이 시설·기간·조건의 AI 판단이다. valid=true는 facility_supported=true 및 predictable=true를 요구한다. 빈 warnings/inputs/issues도 []로 반환한다.
@@ -37,24 +37,24 @@ JSON 키·타입·required·nullable·Enum은 openapi_v1.3.yaml(JSON은 동일 �
 ## 4 접수와 비동기 실행
 
 - Backend1/2는 한 Spring 애플리케이션의 모듈로 구현한다. FacilityCatalogGateway는 모듈 인터페이스다.
-- 모듈 담당(코드 충돌 방지): common(오류 응답·request_id·CORS·정규 JSON 해시), facility(P01~P03, 시설 테이블, Gateway), scenario(ScenarioInput DTO, 정규화·업무 검증기), ai-client(I01~I05·H01 클라이언트, 내부 DTO, AI 결과 검증기)는 Backend1. simulation(P04~P08, Idempotency, DB worker, 상태 전이, B2 테이블)과 app(실행 진입점), 배포 구성은 Backend2. 의존 방향은 simulation → B1 인터페이스뿐이다. B1 부품은 DB 상태·트랜잭션을 모르는 입력→출력 함수이고, 호출 시점과 실패 처리는 B2가 정한다. Flyway 버전은 B1 = V1_xx, B2 = V2_xx. Frontend, Spring, FastAPI는 별도 프로세스다. 소스와 배포는 팀의 기존 저장소·Java 21 환경을 따른다.
+- 모듈 담당(코드 충돌 방지): common(오류 응답·request_id·CORS·정규 JSON 해시), facility(P01~P03, 시설 테이블, Gateway), scenario(ScenarioInput DTO, 정규화·업무 검증기), ai-client(I01~I05·H01 클라이언트, 내부 DTO, AI 결과 검증기)는 Backend1. simulation(P04~P08, Idempotency, DB worker, 상태 전이, B2 테이블)과 app(실행 진입점), 배포 구성은 Backend2. 의존 방향은 simulation → B1 인터페이스뿐이다. B1 부품은 DB 상태·트랜잭션을 모르는 입력→출력 함수이고, 호출 시점과 실패 처리는 B2가 정한다. Flyway 파일은 `V{yyyyMMddHHmm}__{b1|b2}_{설명}.sql`이고 B1은 `db/migration/b1/`, B2는 `db/migration/b2/` 폴더로 소유를 구분하며 앱은 두 폴더를 함께 버전 순으로 적용한다. 버전은 중복될 수 없고 새 파일 버전은 main의 모든 마이그레이션보다 커야 하며, 머지 직전 main을 다시 받아 더 작으면 현재 시각으로 이름을 바꾼다. B2 테이블은 B1 테이블에 FK를 걸지 않는다. 공유 DB에 적용된 파일은 고치지 않고 새 파일을 추가한다. Frontend, Spring, FastAPI는 별도 프로세스다. 소스와 배포는 팀의 기존 저장소·Java 21 환경을 따른다.
 - P06은 I02 재검증으로 model_version과 data_snapshot_id를 고정하고 forecast_origin을 서울 날짜로 생성한다. MOCK 통합시험에 한해 서버 설정 demo_forecast_origin=2026-10-14를 사용한다. REAL은 실제 접수일이다. 재전송에서는 최초 기준일을 유지한다. 학습 artifact와 snapshot은 불변 식별자로 관리한다.
 - DB 단일 트랜잭션에 Plan 확정, Simulation QUEUED, request snapshot, 시설 표시정보 snapshot, 버전, 최초 202 응답, dispatch 대기정보를 저장한다. 커밋 후 202를 반환하고 Spring worker가 I03를 호출한다. 원격 AI 호출 동안 DB 트랜잭션을 열어두지 않는다. DB 저장 실패는 500 INTERNAL_ERROR이며 202를 반환하지 않는다.
 - admission 단계 I02 장애는 502 AI_UNAVAILABLE/AI_RESPONSE_INVALID 또는 504 AI_TIMEOUT이고 Simulation을 만들지 않는다. 접수 후 I03 장애는 기존 Simulation에서 복구를 시도하며 P06의 접수를 번복하지 않는다.
 - I03는 simulation_id와 정규화된 전체 내부 요청 해시를 멱등 기준으로 삼는다. 동일 요청은 동일 ai_job_id와 최초 202 응답을 반환한다. 다르면 409. 이 보장이 구현되고 시험된 후에만 Spring이 동일 simulation_id·동일 payload로 I03를 재전송할 수 있다. 새 simulation_id를 자동 발급하지 않는다.
-- MVP는 별도 메시지 브로커 없이 simulation 테이블의 dispatch_state, next_attempt_at, attempts, lease_until과 version을 큐로 사용한다. 짧은 트랜잭션으로 작업을 claim하고 다른 worker와 중복 소유를 막는다. lease 30초, worker tick 2초, HTTP connect timeout 2초/read timeout 5초를 로컬 시험 초기 설정으로 둔다. 로컬 Job deadline은 접수 후 180초. 재시도 간격 2/4/8초 후 최대 10초이며 deadline이 상한이다. P04만 read timeout 30초. 배포값은 실측 후 설정으로 변경하고 계약 의미는 유지한다.
-- ai_job_id를 받으면 DB에 즉시 저장한다. Spring 재시작 시 ai_job_id 있는 비종료 작업은 I04부터, 없는 작업은 같은 I03 요청부터 복구한다. 결과 저장 재시도도 동일 ID를 사용한다. Frontend가 status를 조회하지 않아도 worker는 진행한다.
+- MVP는 별도 메시지 브로커 없이 simulation 테이블의 dispatch_state, next_attempt_at, attempts, lease_until과 version을 큐로 사용한다. 짧은 트랜잭션으로 작업을 claim하고 다른 worker와 중복 소유를 막는다. dispatch_state는 PENDING(ai_job_id 없음, I03 대기), POLLING(ai_job_id 있음, I04·I05 단계), DONE(terminal 상태와 동치) 세 값뿐이며 IN_PROGRESS 같은 점유 상태는 두지 않는다. 점유는 lease_until > now()와 version으로 판단한다. 재시도는 attempts·next_attempt_at으로 예약하고 상한은 deadline_at이다. PENDING에서 I03 재전송은 44행 조건(AI 멱등 구현·시험)을 충족한 뒤에만 한다. DONE 전환은 결과 저장 또는 오류 저장과 같은 트랜잭션에서 한다. lease 30초, worker tick 2초, HTTP connect timeout 2초/read timeout 5초를 로컬 시험 초기 설정으로 둔다. 로컬 Job deadline은 접수 후 180초. 재시도 간격 2/4/8초 후 최대 10초이며 deadline이 상한이다. P04만 read timeout 30초. 배포값은 실측 후 설정으로 변경하고 계약 의미는 유지한다.
+- ai_job_id를 받으면 DB에 즉시 저장한다. Spring 재시작이나 lease 만료 시 ai_job_id 있는 비종료 작업(POLLING)은 I04부터 복구한다. ai_job_id 없는 작업(PENDING)은 I03을 아직 보내지 않았으면 같은 I03 요청부터, 이미 보냈으면 44행 조건을 충족한 뒤에만 같은 요청을 재전송한다. 결과 저장 재시도도 동일 ID를 사용한다. Frontend가 status를 조회하지 않아도 worker는 진행한다. I03 재전송 허용은 Spring 설정(기본값 false, 재전송 안 함)으로 두며, 44행 조건이 AI 멱등 시험 기록(같은 simulation_id·같은 본문 재전송, 다른 payload 409, 동시 전송, AI 재시작 후 재전송)으로 확인되고 409 코드(O-09)가 정해진 뒤에만 true로 바꾼다. false에서 I03 응답을 받지 못한 작업은 재전송하지 않고 deadline 후 FAILED+AI_TIMEOUT이다(1.3.1).
 - AI는 ai_job 테이블을 소유하며 simulation_id UNIQUE, 요청 hash/snapshot/model/상태/result를 저장한다. FastAPI 재시작 시 ACCEPTED/QUEUED/RUNNING 작업을 같은 job_id로 복구한다. 계산 반복은 가능하지만 중복 Job은 생성하지 않는다. 모델/데이터가 사라졌으면 실패 사유를 저장한다. AI 테이블은 Spring이 직접 변경하지 않는다.
 
 ## 5 상태 전이와 실패
 
-- I03 ACCEPTED와 AI QUEUED는 Public QUEUED다. AI RUNNING은 Public RUNNING. AI COMPLETED/FALLBACK 이후 Spring은 RUNNING+SAVE_RESULT+progress<=99로 유지한다.
+- I03 ACCEPTED와 AI QUEUED는 Public QUEUED다. AI RUNNING은 Public RUNNING. AI COMPLETED/FALLBACK 이후 Spring은 RUNNING+SAVE_RESULT+progress<=99로 유지한다. QUEUED는 current_step=null이고 steps는 모두 PENDING이다(I03 수락 뒤 QUEUED도 같다). AI RUNNING이 RUNNING 단계를 주지 않으면 Public은 current_step=PREDICT로 표시한다(DISPATCH COMPLETED / PREDICT RUNNING / SAVE_RESULT PENDING). AI가 RUNNING에서 단계를 항상 줘야 하는지는 AI 확인 사항이다. poll_after_ms는 QUEUED·RUNNING(P06 202 포함)에서 2000, terminal에서 0이다. 배포값은 설정으로 바꿀 수 있으나 202의 최소 500은 유지한다(1.3.1).
 - I05 결과를 검증하고 simulation_result 저장과 Simulation의 COMPLETED/FALLBACK 전환을 한 DB 트랜잭션으로 커밋한다. 그 뒤 progress=100, error=null, poll_after_ms=0. Public 완료 상태가 보이면 P08은 즉시 200이어야 한다. DB 저장 실패 시 같은 결과를 다시 조회·저장하고 deadline 후 FAILED로 처리한다.
-- QUEUED/RUNNING은 UNSUPPORTED/FAILED로 종료할 수 있다. 6개 상태 외 CANCELLED/SAVING 등 별도 상태는 추가하지 않는다. 단계는 DISPATCH/PREDICT/SAVE_RESULT이고 steps[].status는 PENDING/RUNNING/COMPLETED/FAILED/SKIPPED다. terminal에서는 current_step=null. 실패 진행률은 마지막 0~99 값을 보존한다.
+- QUEUED/RUNNING은 UNSUPPORTED/FAILED로 종료할 수 있다. 6개 상태 외 CANCELLED/SAVING 등 별도 상태는 추가하지 않는다. 단계는 DISPATCH/PREDICT/SAVE_RESULT이고 steps[].status는 PENDING/RUNNING/COMPLETED/FAILED/SKIPPED다. terminal에서는 current_step=null. 실패 진행률은 마지막 0~99 값을 보존한다. steps[]는 저장하지 않고 status·current_step·failed_step으로 계산한다: 진행 중은 current_step 앞 COMPLETED / current_step RUNNING / 뒤 PENDING, COMPLETED·FALLBACK은 전부 COMPLETED, FAILED는 failed_step 앞 COMPLETED / failed_step FAILED / 뒤 SKIPPED(examples 09·10·23). failed_step은 FAILED에서 필수이고 QUEUED·RUNNING·COMPLETED·FALLBACK에서는 null이다. AI I04가 UNSUPPORTED를 주면 worker는 polling을 멈추고 즉시 Public UNSUPPORTED로 종료한다(dispatch_state=DONE, 결과 행 없음, progress·ai_job_id 보존, 이후 I04·I05 호출 없음). 서버 deadline이 지난 뒤 받은 UNSUPPORTED는 FAILED+AI_TIMEOUT이다. 연결 실패·timeout·5xx는 UNSUPPORTED로 보지 않는다. UNSUPPORTED는 원인 error가 필수다. error.code는 AI I04가 준 원인 코드이고 UNSUPPORTED 원인 허용 목록(8장 표에서 의미에 "UNSUPPORTED 원인"이 있는 422 코드: UNSUPPORTED_FACILITY, OUT_OF_SUPPORTED_RANGE, UNSUPPORTED_MOCK_SCENARIO, UNSUPPORTED_TARGET_WEEK)에 있어야 한다. failed_step은 AI가 준 단계(I04 steps의 FAILED 단계), 없으면 PREDICT다(확정, B2 구현 대기). steps는 failed_step이 있는 FAILED와 같은 방식으로 계산한다(B2 현재 구현). I04 UNSUPPORTED인데 원인 코드가 없거나 허용 목록 밖이면 Spring은 코드를 바꾸거나 만들지 않고(예: UNSUPPORTED_FACILITY로 대체 금지) Public FAILED+AI_RESPONSE_INVALID로 종료하며 P08은 500 SIMULATION_FAILED다. 이때 failed_step도 위와 같다(확정, B2 구현 대기)(O-02, 1.3.1).
 - terminal 상태는 덮어쓰지 않는다. 낙관적 version 확인으로 늦은 worker의 결과를 차단한다. FAILED 뒤 늦게 도착한 AI 완료 결과도 숫자 결과로 공개하지 않는다. 사용자의 명시적 새 실행은 새 key와 새 Plan을 사용한다.
 - 화면 대기 60초는 UI 안내 시점이며 작업 실패 시점이 아니다. 사용자는 같은 simulation_id를 다시 조회한다. 접수 후 서버 deadline 180초 초과는 FAILED+AI_TIMEOUT. 일시적 status/result 통신 장애는 deadline 안에서 재시도한다. 재시작 후 AI_JOB_NOT_FOUND이면 FAILED; 임의 새 Job으로 대체하지 않는다.
-- P08는 QUEUED/RUNNING=409, UNSUPPORTED=422, FAILED=500이며 공통 ApiError 바디를 반환한다. 접수 후 장애의 원인은 status.error.code에 보존한다. 완료 결과가 있는데 서버가 502/504를 임의 반환하는 상태 혼용을 막는다.
-- FALLBACK은 manifest에 등록된 검증된 대체 모델을 실제 실행할 때만 사용한다. 수치가 없으면 FALLBACK이 아니다. `model_version`은 접수 때 I02로 고정한 선택 모델, `executed_model_version`은 실제 실행 모델이다. COMPLETED는 둘이 같고 fallback_reason_code=null. FALLBACK은 둘이 다르고, executed_model_version은 접수 때 I02가 준 `fallback_model_versions`에 있어야 하며 fallback_reason_code가 필수다. Spring은 이 목록을 simulation에 저장해 결과 검증에 쓴다.
+- P08는 QUEUED/RUNNING=409, UNSUPPORTED=422, FAILED=500이며 공통 ApiError 바디를 반환한다. 접수 후 장애의 원인은 status.error.code에 보존한다. 완료 결과가 있는데 서버가 502/504를 임의 반환하는 상태 혼용을 막는다. UNSUPPORTED의 422 error.code는 status.error.code와 같다(UNSUPPORTED_FACILITY 같은 기본값 없음). FAILED의 500은 SIMULATION_FAILED이고 원인은 status.error.code에만 있다(O-05, 1.3.1). 1.3.1 이전에 error 없이 저장된 UNSUPPORTED 행은 조회 시 P07 FAILED + status.error.code AI_RESPONSE_INVALID(failed_step PREDICT), P08 500 SIMULATION_FAILED로 보인다. DB 행은 바꾸지 않고 조회 시 변환한다. UNSUPPORTED_FACILITY 등 다른 코드로 대체하지 않는다(O-05, 1.3.1).
+- FALLBACK은 manifest에 등록된 검증된 대체 모델을 실제 실행할 때만 사용한다. 수치가 없으면 FALLBACK이 아니다. `model_version`은 접수 때 I02로 고정한 선택 모델, `executed_model_version`은 실제 실행 모델이다. COMPLETED는 둘이 같고 fallback_reason_code=null. FALLBACK은 둘이 다르고, executed_model_version은 접수 때 I02가 준 `fallback_model_versions`에 있어야 하며 fallback_reason_code가 필수다. Spring은 이 목록을 simulation.fallback_model_versions_jsonb(빈 목록은 [])에 저장해 결과 검증에 쓴다.
 
 ## 6 결과 범위와 검증
 
@@ -126,10 +126,70 @@ JSON 키·타입·required·nullable·Enum은 openapi_v1.3.yaml(JSON은 동일 �
 ## 8 저장 경계와 배포
 
 - B1: facility_master, 승인 facility_event_map. B2: plan, simulation, simulation_result. AI: ai_job, 모델 manifest/artifact. AI/Data: 원천 snapshot, facility_week/event_day/event_aggregate. 양쪽 서버는 각 소유 테이블만 쓰고 필요한 영역만 읽는다.
-- plan: plan_id PK, version, state DRAFT/SEALED, structure_input_jsonb, attributes_jsonb, dictionary_version, scenario_jsonb, created_at/sealed_at. simulation: simulation_id PK, plan_id FK UNIQUE, idempotency_key UNIQUE, public_request_hash, normalized_request_jsonb, facility_snapshot_jsonb, accepted_response_jsonb, ai_request_jsonb, ai_job_id nullable UNIQUE, data_mode, forecast_origin, snapshot/model, status, progress, current_step, error_jsonb, created_at/updated_at/deadline_at, dispatch_state, attempts, next_attempt_at, lease_until, version. simulation_result: simulation_id PK/FK, public_result_jsonb, ai_result_jsonb, saved_at. ai_job: ai_job_id PK, simulation_id UNIQUE, request_hash, request_jsonb, status, result_jsonb/error_jsonb, lease/deadline/versions.
-- result 재조회는 저장된 public_result_jsonb를 반환한다. 시설명 변경·최신 데이터·모델 변경·LLM 재호출로 과거 결과를 바꾸지 않는다. 별도 목록 API는 현재 MVP에 없다. Frontend는 실행된 simulation_id와 요청 key를 현재 브라우저 저장소에 보존한다.
-- 공통 error.request_id는 실제 요청 추적 ID이며 null로 응답하지 않는다. AI 요청으로 전파하고 status 실패에도 보존한다. 예외 메시지·원문·secret을 그대로 공개하지 않는다.
+- plan: plan_id PK, version, state DRAFT/SEALED, structure_input_jsonb, attributes_jsonb(NOT NULL, 기본 []), dictionary_version, scenario_jsonb, created_at/sealed_at. simulation: simulation_id PK, plan_id FK UNIQUE, idempotency_key UNIQUE, public_request_hash, normalized_request_jsonb, facility_snapshot_jsonb, accepted_response_jsonb, ai_request_jsonb, ai_job_id nullable UNIQUE, data_mode, forecast_origin, snapshot/model, fallback_model_versions_jsonb(NOT NULL, 기본 [], 배열), request_id(varchar(100) NOT NULL), status, progress, current_step, failed_step(nullable, DISPATCH/PREDICT/SAVE_RESULT), error_jsonb, created_at/updated_at/deadline_at, dispatch_state, attempts, next_attempt_at, lease_until, version. simulation_result: simulation_id PK/FK, public_result_jsonb, ai_result_jsonb, saved_at. ai_job: ai_job_id PK, simulation_id UNIQUE, request_hash, request_jsonb, status, result_jsonb/error_jsonb, lease/deadline/versions.
+- plan 상태 규칙(B2 SQL CHECK): DRAFT는 P04에서만 만들고 structure_input_jsonb·dictionary_version이 필수이며 attributes_jsonb는 필수([] 가능), scenario_jsonb·sealed_at은 NULL이다. SEALED는 scenario_jsonb·sealed_at이 필수다. P04 없이 P06으로 바로 만든 Plan은 structure_input_jsonb·dictionary_version이 NULL이고 attributes_jsonb는 []다.
+  - `ck_plan_draft_structure`: `state <> 'DRAFT' OR (structure_input_jsonb IS NOT NULL AND dictionary_version IS NOT NULL)`
+  - `ck_plan_sealed`: `(state = 'SEALED' AND sealed_at IS NOT NULL AND scenario_jsonb IS NOT NULL) OR (state = 'DRAFT' AND sealed_at IS NULL AND scenario_jsonb IS NULL)`
+  - `ck_plan_structure_pair`: `(structure_input_jsonb IS NULL) = (dictionary_version IS NULL)`
+  - `ck_plan_no_structure_empty_attributes`: `structure_input_jsonb IS NOT NULL OR attributes_jsonb = '[]'::jsonb`
+- simulation 상태 규칙(B2 SQL CHECK): `ck_simulation_failed_step`(값 3개), `ck_simulation_failed_step_required`(`status <> 'FAILED' OR failed_step IS NOT NULL`), `ck_simulation_failed_step_forbidden`(`status NOT IN ('QUEUED','RUNNING','COMPLETED','FALLBACK') OR failed_step IS NULL`), `ck_simulation_dispatch_state`(PENDING/POLLING/DONE), `ck_simulation_dispatch_done`(`(dispatch_state = 'DONE') = (status IN ('COMPLETED','FALLBACK','UNSUPPORTED','FAILED'))`), `ck_simulation_dispatch_pending_no_job`(`dispatch_state <> 'PENDING' OR ai_job_id IS NULL`), `ck_simulation_dispatch_polling_has_job`(`dispatch_state <> 'POLLING' OR ai_job_id IS NOT NULL`), `ck_simulation_fallback_versions_type`(`jsonb_typeof(fallback_model_versions_jsonb) = 'array'`). UNSUPPORTED의 failed_step은 아직 제한하지 않는다.
+- result 재조회는 저장된 public_result_jsonb를 반환한다. 시설명 변경·최신 데이터·모델 변경·LLM 재호출로 과거 결과를 바꾸지 않는다. 별도 목록 API는 현재 MVP에 없다. Frontend는 실행된 simulation_id와 요청 key를 현재 브라우저 저장소에 보존한다. 공개 응답 JSON 객체의 키 순서는 의미가 없으며 Frontend·검사기는 키 순서에 의존하지 않는다. 값·배열 순서·숫자 표기는 보존한다. public_request_hash는 정규화 요청의 canonical JSON SHA-256을 소문자 hex 64자로 쓴다(DB CHECK는 두지 않는다). simulation_id는 `SIM_`, plan_id는 `PLN_`로 시작하는 서버 발급 불투명 문자열(1~100자)이며 클라이언트는 접두어 뒤를 해석하지 않는다(1.3.1).
+- 공통 error.request_id는 실제 요청 추적 ID이며 null로 응답하지 않는다. AI 요청으로 전파하고 status 실패에도 보존한다. 예외 메시지·원문·secret을 그대로 공개하지 않는다. simulation.request_id는 최초 P06 요청의 request_id이며 worker의 I03~I05 호출과 저장되는 error.request_id(P07 status.error)에 이 값을 쓴다. P07 응답 헤더 X-Request-Id는 그 조회 요청 자신의 ID라 다를 수 있다. 요청 ID 헤더 이름은 `X-Request-Id`, 형식은 `^[A-Za-z0-9_-]{1,100}$`다(1.3.1). Public 요청에서는 선택이고 이 형식은 권장 형식이라 openapi Public 요청 헤더에는 pattern을 두지 않는다(Spring→AI 요청 헤더와 응답 헤더는 pattern 유지). 형식이 맞으면 서버가 그대로 쓰고, 없거나 형식이 틀리면 `REQ_`+32자 ID를 만든다(400으로 거절하지 않는다). 모든 Public 응답(오류 포함)은 이 헤더를 반환하고 오류 본문의 error.request_id와 같은 값이다. CORS는 이 헤더를 노출한다. Spring은 I01~I05 요청에 이 헤더를 반드시 보낸다(P04·P05·P06은 그 요청의 ID, worker 호출은 simulation.request_id). H01은 선택이다. AI가 이 값을 오류 본문 request_id와 응답 헤더로 돌려줄지는 AI 확인 사항이다.
+- 프레임워크 기본 오류도 공통 ApiError로 반환한다: 정의되지 않은 경로 404 ROUTE_NOT_FOUND, 허용되지 않은 메서드 405 METHOD_NOT_ALLOWED(Allow 헤더 유지), 응답 형식 협상 실패 406 NOT_ACCEPTABLE, 지원하지 않는 요청 Content-Type 415 UNSUPPORTED_MEDIA_TYPE. request_id를 포함하고 message는 코드 이름이며 경로·메서드·헤더 원문을 노출하지 않는다. ROUTE_NOT_FOUND는 리소스가 없는 *_NOT_FOUND 코드와 구분한다.
 - 로컬 Public 인증은 생략 가능. 외부 시연 배포는 공통 데모 접근키/리버스프록시 접근제한을 구성하고 공개 사용자 서비스를 주장하지 않는다. CORS는 승인 Frontend origin만. 내부 요청은 X-Internal-Api-Key를 요구하고 Docker 내부망에서만 노출한다. 5432/AI 포트는 외부 공개하지 않는다. 개인정보별 권한 시스템은 후속 범위다.
+- 내부 API 4xx 처리는 **잠정 규칙(현재 B1·B2 구현 기준), AI 확인 대기이며 확정이 아니다**(O-09~O-11, 1.3.1). AI가 실제로 주는 HTTP 상태와 error.code를 확인하면 이 항목을 확정하거나 고친다. Spring은 AI 오류 본문의 error.code를 원래 코드로 보존해 판단·로그에 쓰고, Public에는 아래 코드만 쓴다. 4xx 본문이 ApiError가 아니면 AI_RESPONSE_INVALID다.
+  - O-09 I03 409: 같은 simulation_id에 다른 payload로 보고 IDEMPOTENCY_CONFLICT. 재전송하지 않고 FAILED(failed_step DISPATCH). I03 422: error.code가 공개 422 코드면 그 코드, 아니면 AI_RESPONSE_INVALID.
+  - O-10 I05 409 RESULT_NOT_READY: B1 클라이언트는 code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true로 전달한다. B2는 이를 일반 재시도(attempts 증가)가 아니라 polling으로 처리한다(aiCode RESULT_NOT_READY → 다음 폴링 예약, attempts 그대로). 횟수 제한 없이 deadline까지 기다리고, deadline이 지나면 FAILED+AI_TIMEOUT이다(5장 deadline 규칙과 같음). B2 코드는 바꾸지 않고(현재 schedulePoll 경로), B1·B2 공동 브랜치에서 테스트로 검증한다. 이 경우 RESULT_NOT_READY는 Public에 내보내지 않는다(P08 409 RESULT_NOT_READY와 별개). I05 422: error.code와 관계없이 AI_RESPONSE_INVALID로 보고 FAILED(failed_step SAVE_RESULT). UNSUPPORTED는 I04만 판정한다(5장). B1 클라이언트는 code=AI_RESPONSE_INVALID, aiCode=AI가 준 원래 error.code로 전달하고, 원래 코드는 판단·로그용으로만 보존한다. I04·I05 404 AI_JOB_NOT_FOUND: B1 클라이언트는 code=AI_UNAVAILABLE, aiCode=AI_JOB_NOT_FOUND, retryable=false로 전달한다. retryable=false라 새 Job 없이 즉시 FAILED(55행)이고, P07 status.error.code=AI_UNAVAILABLE(B1 클라이언트 전달값 그대로 저장), P08=500 SIMULATION_FAILED다.
+  - O-11 X-Internal-Api-Key 실패(401·403)와 그 밖의 4xx: 설정·요청 오류로 보고 AI_UNAVAILABLE, 재시도하지 않는다. 키는 환경변수 AI_INTERNAL_API_KEY로만 받는다.
+- I04 UNSUPPORTED와 I05 422·409의 차이(5장·O-02·O-05·O-10 요약, 잠정 항목 포함):
+
+| 경우 | 최종 status | 공개 error.code | failed_step | 재시도 | B1 클라이언트 전달값 |
+|---|---|---|---|---|---|
+| I04 200 UNSUPPORTED, 원인이 허용 목록 4개 안 | UNSUPPORTED(P08 422) | AI가 준 원인 코드(P08 422 error.code도 같음) | AI가 준 단계, 없으면 PREDICT(확정, B2 구현 대기) | 없음. 즉시 종료, 이후 I04·I05 호출 없음 | 예외 아님. I04 JobStatus(status UNSUPPORTED, error) 그대로 |
+| I04 200 UNSUPPORTED, 원인 없음·허용 목록 밖 | FAILED(P08 500 SIMULATION_FAILED) | AI_RESPONSE_INVALID | 위와 같음(확정, B2 구현 대기) | 없음 | 예외 아님. I04 JobStatus 그대로(판정은 B2) |
+| I05 422(O-10 잠정) | FAILED(P08 500 SIMULATION_FAILED) | AI_RESPONSE_INVALID | SAVE_RESULT | 없음 | code=AI_RESPONSE_INVALID, aiCode=AI 원래 error.code, retryable=false |
+| I04·I05 404 AI_JOB_NOT_FOUND(O-10 잠정, AI 확인 대기) | FAILED(P08 500 SIMULATION_FAILED) | AI_UNAVAILABLE(B1 클라이언트 전달값 그대로) | I04: 현재 단계, 없으면 PREDICT / I05: SAVE_RESULT(B2 현재 구현) | 없음. 새 Job 없이 즉시 FAILED | code=AI_UNAVAILABLE, aiCode=AI_JOB_NOT_FOUND, retryable=false |
+| I05 409(O-10 잠정, AI 확인 대기) | 대기 중 RUNNING(SAVE_RESULT). deadline 뒤 FAILED(P08 500 SIMULATION_FAILED) | 대기 중 없음. deadline 뒤 AI_TIMEOUT | deadline 뒤 SAVE_RESULT(현재 단계) | 일반 재시도(attempts 증가) 아님. polling, 횟수 제한 없이 deadline까지(B2 코드 변경 없음, 공동 브랜치에서 테스트로 검증) | code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true |
+| 1.3.1 이전 error null UNSUPPORTED 행(O-05 기존 행) | 조회 시 P07 FAILED(P08 500 SIMULATION_FAILED) | AI_RESPONSE_INVALID | PREDICT | 해당 없음(DB 행은 바꾸지 않고 조회 시 변환) | 해당 없음 |
+
+### 공통 오류 코드
+
+Public 응답의 error.code와 P07 status.error.code에 쓰는 코드다. 업무 코드는 ApiError가 아니라 P05 issues[]와 P06 422 INVALID_SCENARIO의 details.issues[]에 쓴다. 내부 코드는 AI 내부 API에서만 쓰고 Public으로 그대로 내보내지 않는다. UNSUPPORTED 원인 허용 목록은 의미에 "UNSUPPORTED 원인"이 있는 422 코드 4개다. INVALID_SCENARIO·UNCONFIRMED_ATTRIBUTES는 접수 전 검증 코드라 UNSUPPORTED 원인으로 쓰지 않는다(5장, 1.3.1).
+
+| 코드 | HTTP | 의미 | 사용 API | 구분 |
+|---|---|---|---|---|
+| VALIDATION_ERROR | 400 | JSON·타입·Enum·필수값·형식·길이 오류, 미등록 키, 명시적 null, 필수 헤더 누락(field에 이름) | P02, P04~P06 | 공개 |
+| FACILITY_NOT_FOUND | 404 | 시설 없음 | P03, P05, P06 | 공개 |
+| PLAN_NOT_FOUND | 404 | 없는 Plan | P05, P06 | 공개 |
+| SIMULATION_NOT_FOUND | 404 | 없는 Simulation | P07, P08 | 공개 |
+| ROUTE_NOT_FOUND | 404 | 정의되지 않은 경로 | 전체 | 공개(1.3.1) |
+| METHOD_NOT_ALLOWED | 405 | 경로는 있으나 메서드를 지원하지 않음. Allow 헤더 유지 | 전체 | 공개(1.3.1) |
+| NOT_ACCEPTABLE | 406 | Accept가 application/json 계열을 허용하지 않음 | 전체 | 공개(1.3.1) |
+| UNSUPPORTED_MEDIA_TYPE | 415 | 요청 본문 Content-Type이 application/json이 아님 | P04~P06 | 공개(1.3.1) |
+| PLAN_VERSION_CONFLICT | 409 | plan_version이 저장된 Plan 버전과 다름 | P05, P06 | 공개 |
+| PLAN_CONTENT_CONFLICT | 409 | DRAFT 원문과 요청의 program_name/event_type/description이 다름 | P05, P06 | 공개 |
+| PLAN_ALREADY_USED | 409 | 이미 SEALED된 Plan을 새 Idempotency-Key로 사용 | P06 | 공개 |
+| IDEMPOTENCY_CONFLICT | 409 | 같은 Idempotency-Key에 다른 요청 해시 | P06 | 공개 |
+| RESULT_NOT_READY | 409 | QUEUED/RUNNING 상태에서 결과 요청 | P08 | 공개 |
+| UNSUPPORTED_FACILITY | 422 | 시설은 있으나 예측 미지원(P05는 valid=false issue). UNSUPPORTED 원인 | P06, P07 status.error, P08 | 공개 |
+| OUT_OF_SUPPORTED_RANGE | 422 | 날짜·horizon 등이 지원 범위 밖(통합설계서 5.1). UNSUPPORTED 원인 | P06, P07 status.error, P08 | 공개 |
+| UNCONFIRMED_ATTRIBUTES | 422 | Plan 없이 속성을 보내거나 미등록 속성 ID | P05, P06 | 공개 |
+| INVALID_SCENARIO | 422 | 업무 오류(details.issues[]) | P06 | 공개 |
+| UNSUPPORTED_MOCK_SCENARIO | 422 | MOCK 고정 조건 밖(P05는 predictable=false). UNSUPPORTED 원인 | P06, P07 status.error, P08 | 공개 |
+| UNSUPPORTED_TARGET_WEEK | 422 | 일부 대상 주차 예측 없음(61행). UNSUPPORTED 원인 | P07 status.error, P08 | 공개(1.3.1) |
+| SIMULATION_FAILED | 500 | FAILED Simulation의 결과 요청. 원인은 P07 status.error.code | P08 | 공개 |
+| INTERNAL_ERROR | 500 | DB 저장 실패 등 서버 내부 오류 | 전체 | 공개 |
+| AI_UNAVAILABLE | 502 | AI 연결 실패·5xx, I04·I05 404 AI_JOB_NOT_FOUND(O-10 잠정) | P04~P06, P07 status.error | 공개 |
+| AI_RESPONSE_INVALID | 502 | AI 응답이 스키마·계약과 다름, 결과 검증 실패, 원인 없거나 허용 목록 밖인 I04 UNSUPPORTED(5장), I05 422(O-10 잠정) | P04~P06, P07 status.error | 공개 |
+| AI_TIMEOUT | 504 | AI 대기 초과, 접수 후 서버 deadline 초과 | P04~P06, P07 status.error | 공개 |
+| INVALID_DATE_RANGE | — | 시작일 > 종료일 | P05 issues, P06 details.issues | 업무 |
+| INVALID_TIME_RANGE | — | 시작 시각 >= 종료 시각(자정 넘김 미지원) | P05 issues, P06 details.issues | 업무 |
+| FREE_WITH_AMOUNT | — | FREE인데 성인·아동 금액 중 0보다 큰 값 | P05 issues, P06 details.issues | 업무 |
+| UNDECIDED_WITH_AMOUNT | — | UNDECIDED인데 금액 지정(0 포함) | P05 issues, P06 details.issues | 업무 |
+| PAID_ALL_ZERO | — | PAID인데 성인·아동 금액이 모두 0 | P05 issues, P06 details.issues | 업무 |
+| AI_JOB_NOT_FOUND | 404 | AI에 해당 Job 없음. Spring은 새 Job으로 대체하지 않고 즉시 FAILED. Public에는 P07 status.error.code AI_UNAVAILABLE, P08 500 SIMULATION_FAILED(위 잠정 규칙 O-10) | I04, I05 | 내부 |
+
+그 밖의 업무·경고 코드(CLOSED_DATE_OUT_OF_PERIOD, NO_OPERATING_DAY, CLOSED_DATE_NOT_OPERATING_DAY, PRICE_AMOUNT_UNKNOWN 등)는 1장 본문을 따른다.
 
 ## 9 작업 순서와 완료 조건
 

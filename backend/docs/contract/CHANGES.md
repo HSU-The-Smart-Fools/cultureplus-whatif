@@ -1,3 +1,69 @@
+# v1.3 → v1.3.1 변경 (2026-10-24 작성, 2026-10-25 B2 결정 반영)
+
+B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 공통 오류 코드를 정리했다. 결과(P08) 형태는 바뀌지 않는다.
+
+## 버전 표기
+
+- openapi `info.version`: 1.3.0 → 1.3.1. CONTRACT.md·README.md 제목도 v1.3.1.
+- 응답의 `contract_version`은 결과(P08) 스키마 버전이며, 1.3.1은 결과 형태를 바꾸지 않아 **1.3.0을 유지**한다. examples 11·25와 서버 코드는 바뀌지 않는다.
+- 파일 이름 `openapi_v1.3.yaml`/`.json`은 그대로 둔다(빌드·검사 스크립트·문서가 이 이름을 참조).
+
+## 확정 반영
+
+| ID | 내용 | CONTRACT 위치 |
+|---|---|---|
+| C1 | `simulation.fallback_model_versions_jsonb` jsonb NOT NULL DEFAULT '[]', 배열. I02가 준 목록을 저장해 결과 검증에 쓴다 | 5장 FALLBACK, 8장 |
+| C2 | steps[]는 저장하지 않고 계산. `simulation.failed_step` nullable. 진행 중 앞 COMPLETED/현재 RUNNING/뒤 PENDING, COMPLETED·FALLBACK 전부 COMPLETED, FAILED 앞 COMPLETED/failed_step FAILED/뒤 SKIPPED. examples 09·10·23과 일치 | 5장, 8장 |
+| C3 | `simulation.request_id` varchar(100) NOT NULL = 최초 P06 request_id. 저장 error.request_id는 이 값, P07 응답 헤더 X-Request-Id는 조회 요청 자신의 ID | 8장 |
+| C4 | dispatch_state PENDING/POLLING/DONE(IN_PROGRESS 없음). 점유는 lease_until > now()와 version. 재시도 attempts·next_attempt_at, 상한 deadline_at. PENDING의 I03 재전송은 44행 조건 충족 뒤에만, lease 만료된 POLLING은 I04부터 복구. DONE 전환은 결과·오류 저장과 한 트랜잭션 | 4장 |
+| C5 | plan DRAFT/SEALED 규칙과 CHECK 4개(`ck_plan_draft_structure`, `ck_plan_sealed`, `ck_plan_structure_pair`, `ck_plan_no_structure_empty_attributes`), B2 SQL 식 그대로 | 8장 |
+| Flyway | `V{yyyyMMddHHmm}__{b1\|b2}_{설명}.sql`, 중복 금지, main 최신보다 큰 버전, 머지 직전 재확인, 폴더로 소유 구분, B2→B1 FK 금지, 적용된 파일 수정 금지 (이전 문구 "B1 = V1_xx, B2 = V2_xx" 삭제) | 4장 |
+| 오류 코드 4개 | ROUTE_NOT_FOUND 404, METHOD_NOT_ALLOWED 405(Allow 헤더 유지), NOT_ACCEPTABLE 406, UNSUPPORTED_MEDIA_TYPE 415. 공통 ApiError, request_id 포함, message=코드 이름 | 8장, openapi ErrorDetail.code |
+| 업무 코드 5개 | INVALID_DATE_RANGE, INVALID_TIME_RANGE, FREE_WITH_AMOUNT, UNDECIDED_WITH_AMOUNT, PAID_ALL_ZERO (조건은 B1 BasicScenarioValidator 실제 동작) | 1장, 8장 표 |
+| 공통 오류 코드 표 | 코드/HTTP/의미/사용 API/구분(공개·업무·내부) 신설. openapi `ErrorDetail.code` description에 공개 코드 목록(enum은 두지 않음) | 8장 |
+| X-Request-Id | 헤더 이름·형식 `^[A-Za-z0-9_-]{1,100}$`. Public 요청은 선택이고 이 형식은 권장 형식(형식 밖이거나 없으면 `REQ_`+32자 생성, 거절 안 함. openapi `XRequestId` 요청 헤더에는 pattern 없음, `XRequestIdInternal`·응답 헤더는 pattern 유지), 모든 Public 응답에 반환(= error.request_id), Spring→AI I01~I05 필수(H01 선택). AI 응답 헤더 반환 여부는 AI 확인. openapi `components.parameters.XRequestId`·`XRequestIdInternal`, `components.headers.XRequestId` | 8장, openapi |
+| O-01 | QUEUED는 current_step=null, steps 모두 PENDING(I03 수락 뒤도 같음). B2 구현 기준 | 5장 |
+| O-03 | AI RUNNING이 단계를 주지 않으면 Public은 PREDICT RUNNING으로 표시(Public 표시만 확정, AI가 단계를 항상 줄지는 AI 확인). B2 구현 기준 | 5장 |
+| O-04 | poll_after_ms: QUEUED·RUNNING(202 포함) 2000, terminal 0. 배포값은 설정, 202 최소 500 유지. B2 구현 기준 | 5장 |
+| O-06 | I04 UNSUPPORTED → 즉시 Public UNSUPPORTED 종료(DONE, 결과 없음, 이후 호출 없음), deadline 뒤 도착은 FAILED+AI_TIMEOUT, 통신 오류는 UNSUPPORTED 아님. error·steps는 O-02 결정 대기. B2 PR #10 구현 기준 | 5장 |
+| O-07 | I03 재전송은 설정 기본 false. 44행 조건이 AI 멱등 시험 기록으로 확인되고 O-09가 정해진 뒤에만 true. B2 구현 기준 | 4장 |
+| O-08 | 공개 JSON 객체 키 순서는 의미 없음(값·배열 순서·숫자 표기는 보존). public_request_hash는 소문자 hex 64자, DB CHECK 없음. B2 구현 기준 | 8장 |
+| D-6 | simulation_id `SIM_`, plan_id `PLN_` 접두어의 불투명 문자열(1~100자), 클라이언트는 접두어 뒤를 해석하지 않음. B2 구현 기준 | 8장 |
+
+## B2 결정 완료 (2026-10-25)
+
+| ID | 내용 | CONTRACT 위치 |
+|---|---|---|
+| O-02 | UNSUPPORTED는 원인 error 필수. UNSUPPORTED_TARGET_WEEK(422)를 공개 코드로 추가. failed_step은 AI가 준 단계, 없으면 PREDICT(**확정, B2 구현 대기**). steps는 failed_step이 있는 FAILED와 같은 계산(B2 현재 구현) | 5장 53행, 8장 표 |
+| O-02 정책 | I04 UNSUPPORTED인데 원인 코드가 없거나 허용 목록 밖 → Public FAILED + AI_RESPONSE_INVALID, P08 500 SIMULATION_FAILED. 임의로 UNSUPPORTED_FACILITY 등으로 바꾸지 않음. 이때 failed_step도 O-02와 같음(확정, B2 구현 대기) | 5장 53행, 8장 표 AI_RESPONSE_INVALID |
+| O-05 | P08 UNSUPPORTED 422의 error.code = status.error.code(UNSUPPORTED_FACILITY 기본값 없음). FAILED 500 = SIMULATION_FAILED | 5장 56행 |
+| O-05 기존 행 | 1.3.1 이전에 error 없이 저장된 UNSUPPORTED 행 → 조회 시 P07 FAILED + AI_RESPONSE_INVALID(failed_step PREDICT), P08 500 SIMULATION_FAILED. DB 행은 바꾸지 않고 조회 시 변환. 다른 코드로 대체 금지(2026-10-25 B1·B2 합의) | 5장 56행 |
+| 허용 목록 | UNSUPPORTED 원인 = UNSUPPORTED_FACILITY, OUT_OF_SUPPORTED_RANGE, UNSUPPORTED_MOCK_SCENARIO, UNSUPPORTED_TARGET_WEEK. INVALID_SCENARIO·UNCONFIRMED_ATTRIBUTES 제외(접수 전 검증 코드) | 5장 53행, 8장 표 머리말·의미 칸 |
+| 삭제 | DATA_SNAPSHOT_UNAVAILABLE(500): 근거·사용처 없음 → 오류 코드 표와 openapi `ErrorDetail.code` 설명에서 삭제 | 8장 표, openapi |
+
+## AI 확인 대기 (잠정 규칙, 확정 아님)
+
+현재 B1·B2 구현 기준을 CONTRACT 8장 "내부 API 4xx 처리"에 **잠정 규칙**으로 적었다. AI가 실제 상태·코드를 확인하면 확정하거나 고친다.
+
+| ID | 잠정 규칙 | 남은 것 |
+|---|---|---|
+| O-09 | I03 409 → IDEMPOTENCY_CONFLICT, 재전송 없이 FAILED(DISPATCH). I03 422 → 공개 422 코드면 그 코드, 아니면 AI_RESPONSE_INVALID | AI가 넣는 error.code |
+| O-10 | I05 409 RESULT_NOT_READY → B1 클라이언트 code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true. B2는 일반 재시도(attempts 증가)가 아니라 polling으로 처리(현재 `schedulePoll` 경로, B2 코드 변경 없음), 횟수 제한 없이 deadline까지, 넘기면 FAILED + AI_TIMEOUT(5장과 같음). RESULT_NOT_READY는 공개하지 않음. I05 422 → 코드와 관계없이 FAILED + AI_RESPONSE_INVALID(failed_step SAVE_RESULT, B1 클라이언트는 aiCode에 원래 코드 보존). UNSUPPORTED는 I04만 판정. I04·I05 404 AI_JOB_NOT_FOUND → B1 클라이언트 code=AI_UNAVAILABLE, aiCode=AI_JOB_NOT_FOUND, retryable=false라 새 Job 없이 즉시 FAILED. P07 status.error.code=AI_UNAVAILABLE(B1 클라이언트 전달값 그대로 저장), P08=SIMULATION_FAILED | AI 코드 확인. I05 422 failed_step SAVE_RESULT는 확정(B2 `fetchAndSaveResult`와 같음). I05 409 polling 경로는 공동 브랜치에서 테스트로 검증. |
+| O-11 | X-Internal-Api-Key 실패(401·403)와 그 밖의 4xx → AI_UNAVAILABLE, 재시도 안 함. 키는 `AI_INTERNAL_API_KEY` | AI가 주는 상태(401/403)와 openapi 응답 목록 추가 여부 |
+
+CONTRACT 8장 O-11 아래에 I04 UNSUPPORTED(허용 원인·원인 없음/목록 밖)·I05 422·I04/I05 404 AI_JOB_NOT_FOUND·I05 409·1.3.1 이전 error null 행의 최종 status·공개 error.code·failed_step·재시도·B1 클라이언트 전달값을 한 표로 정리했다(새 규칙 없음, 위 결정·잠정 규칙 요약).
+
+그 밖의 AI 확인 사항(본문에 "AI 확인"으로 표시): O-03 AI RUNNING 단계 제공 여부, X-Request-Id 응답 헤더 반환 여부. 출처: `deploy/backend2/CONTRACT_OPEN_ITEMS.md`.
+
+## 반영 대기
+
+- 통합설계서(Word/PDF) DB 절과 부록 D: 1.3.1 미반영.
+- B1 코드(`feature/b1-api-error-codes`, 이 계약 머지 뒤): `ApiErrorCode`에 ROUTE_NOT_FOUND·METHOD_NOT_ALLOWED·NOT_ACCEPTABLE·UNSUPPORTED_MEDIA_TYPE·UNSUPPORTED_TARGET_WEEK 추가, DATA_SNAPSHOT_UNAVAILABLE 삭제, ApiExceptionHandler 404/405/406/415, `AiErrorMapper` I05 422 → AI_RESPONSE_INVALID(O-10 잠정. enum 추가와 같은 PR이어야 I05 422 UNSUPPORTED_TARGET_WEEK가 FAILED의 원인 코드로 새지 않는다).
+- B1·B2 공동 브랜치: `AiErrorMapper` I05 409 retryable 변경(RESULT_NOT_READY → code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true, O-10 잠정). B2 코드 변경 없음, `schedulePoll` 경로 유지, 공동 브랜치에서 테스트로 검증(attempts 그대로, deadline 뒤 FAILED + AI_TIMEOUT).
+- 공동 브랜치 B2 작업: `SimulationWorkerIT.jobNotFoundFails`의 가짜 클라이언트 값 `SIMULATION_FAILED` → `AI_UNAVAILABLE`(실제 B1 클라이언트 전달값과 맞춤. B2 운영 코드는 변경 없음, `e.code()` 그대로 저장).
+- B2 코드: O-02·O-05·허용 목록·O-05 기존 행 반영(AiStatusMapper, SimulationJobProcessor, StepsCalculator, SimulationResultQueryService, P07 조회). UNSUPPORTED_TARGET_WEEK는 위 B1 PR이 먼저 있어야 `ApiErrorCode`로 쓸 수 있다. enum만 먼저 머지되면 `AiStatusMapperTest`가 실패하므로 B1 PR과 이어서(또는 함께) 머지한다.
+- B2 문서: `deploy/backend2/FRONTEND_INTEGRATION.md` 500 행의 DATA_SNAPSHOT_UNAVAILABLE.
+
 # v1.2 → v1.3 변경 비교
 
 ## A. v1.3 1차 수정(Word, 2026-10-12 오후)에서 바뀐 것
