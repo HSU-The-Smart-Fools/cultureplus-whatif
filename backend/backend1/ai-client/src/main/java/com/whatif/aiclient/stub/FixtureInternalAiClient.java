@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  * B2 테스트 대역으로도 남긴다(삭제하지 않음).
  * prediction은 wiring(B1Beans)이 examples/17의 prediction을 JSON 파싱해 Supplier로 넘긴다.
  * simulation_id → 같은 job id를 돌려줘 I03 멱등을 흉내 낸다.
- * I02: CONTRACT 20행(FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN / 14:00~20:00)과 16행(closed_dates 비어 있음)의
+ * I02: CONTRACT 1장 MOCK 고정 조건 항목(FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN / 14:00~20:00)과 1장 closed_dates 항목(closed_dates 비어 있음)의
  * 고정 조건이면 examples/13, 아니면 predictable=false + UNSUPPORTED_MOCK_SCENARIO. STORED 필드는 판정에 쓰지 않는다.
  */
 public final class FixtureInternalAiClient implements InternalAiClient {
@@ -62,7 +62,7 @@ public final class FixtureInternalAiClient implements InternalAiClient {
         return null;
     }
 
-    /** examples/13 inputs. confirmed_attributes가 있으면 STORED/NOT_MODEL_VALIDATED(계약에 명시 없음, CONTRACT 28행: 특징에 자동 투입 안 함). */
+    /** examples/13 inputs. confirmed_attributes가 있으면 STORED/NOT_MODEL_VALIDATED(계약에 명시 없음, CONTRACT 2장 Plan과 설명 속성: 특징에 자동 투입 안 함). */
     private static List<AiDtos.InputApplication> inputs(NormalizedScenario s) {
         List<AiDtos.InputApplication> in = new ArrayList<>();
         for (String f : List.of("program_name", "event_type", "description", "facility_id", "start_date", "end_date",

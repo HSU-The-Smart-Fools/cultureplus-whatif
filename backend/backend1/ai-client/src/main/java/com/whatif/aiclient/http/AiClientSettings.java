@@ -6,7 +6,7 @@ import java.util.Objects;
 
 /**
  * HttpInternalAiClient 설정. 값은 wiring facility.yml(whatif.ai.*)에서, URL·키는 환경변수(AI_BASE_URL, AI_INTERNAL_API_KEY)로만 받는다.
- * CONTRACT 45행 로컬 초기값: connect 2s, read 5s, I01(P04)만 read 30s.
+ * CONTRACT 4장 접수와 비동기 실행(DB 큐 항목) 로컬 초기값: connect 2s, read 5s, I01(P04)만 read 30s.
  * toString에 키를 넣지 않는다.
  */
 public record AiClientSettings(URI baseUrl, String apiKey, Duration connectTimeout, Duration readTimeout,

@@ -4,6 +4,7 @@ import com.whatif.common.error.ApiError;
 import com.whatif.common.error.ApiErrorCode;
 import com.whatif.common.error.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
@@ -11,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,9 @@ import org.springframework.validation.ObjectError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -33,10 +38,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -51,13 +60,18 @@ import java.util.Map;
  *   그 밖의 상태 400 Spring 오류 → 400 VALIDATION_ERROR (problem+json으로 내보내지 않는다)
  * - 제약 위반은 details.errors = [{field, message}] 전체(field 경로순), 최상위 field = 첫 오류.
  *   field는 JSON 경로(snake_case) 또는 헤더·파라미터 이름. message는 제약 메시지만(입력값은 넣지 않는다).
- * - 그 밖의 예외 → 500 INTERNAL_ERROR. 예외 메시지·원문은 응답에 넣지 않고 로그에만 남긴다(CONTRACT 131행).
- * - 계약에 코드가 없는 Spring 표준 오류(없는 경로 404, 405, 406, 415 등)는 Spring 기본 응답(헤더 포함)을 그대로 둔다.
- *   TODO(CONTRACT 1.3.1): 이 경우 본문에 request_id가 없다. 1.3.1에서 코드를 정하면 ApiError로 바꾼다.
+ * - 프레임워크 오류(CONTRACT 8장 "프레임워크 기본 오류도 공통 ApiError로"): 없는 경로 404 ROUTE_NOT_FOUND,
+ *   405 METHOD_NOT_ALLOWED(Allow 헤더 유지), 406 NOT_ACCEPTABLE, 415 UNSUPPORTED_MEDIA_TYPE.
+ *   message는 코드 이름이고 경로·메서드·헤더 원문은 넣지 않는다. Spring 예외의 헤더(Allow 등)는 유지한다.
+ * - 그 밖의 예외 → 500 INTERNAL_ERROR. 예외 메시지·원문은 응답에 넣지 않고 로그에만 남긴다
+ *   (CONTRACT 8장 저장 경계와 배포: 예외 메시지·원문·secret 비공개).
+ * - 계약에 코드가 없는 그 밖의 Spring 4xx는 Spring 기본 응답(헤더 포함)을 그대로 둔다.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+    /** 406 직접 쓰기용. ApiError·ErrorDetail은 키 이름·inclusion을 어노테이션으로 고정해 전역 설정과 무관하다. */
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> api(ApiException e, HttpServletRequest req) {
@@ -114,6 +128,36 @@ public class ApiExceptionHandler {
         return violations(errors, req);
     }
 
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    ResponseEntity<ApiError> routeNotFound(Exception e, HttpServletRequest req) {
+        return framework(ApiErrorCode.ROUTE_NOT_FOUND, e, req);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<ApiError> methodNotAllowed(HttpRequestMethodNotSupportedException e, HttpServletRequest req) {
+        return framework(ApiErrorCode.METHOD_NOT_ALLOWED, e, req);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    ResponseEntity<ApiError> unsupportedMediaType(HttpMediaTypeNotSupportedException e, HttpServletRequest req) {
+        return framework(ApiErrorCode.UNSUPPORTED_MEDIA_TYPE, e, req);
+    }
+
+    /**
+     * 406은 Accept가 JSON을 허용하지 않는 경우라 ResponseEntity로 돌려주면 메시지 변환기가 다시 406을 낸다.
+     * 그래서 응답에 application/json 본문을 직접 쓴다.
+     */
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    void notAcceptable(HttpMediaTypeNotAcceptableException e, HttpServletRequest req, HttpServletResponse res) throws IOException {
+        ApiErrorCode code = ApiErrorCode.NOT_ACCEPTABLE;
+        res.setStatus(code.httpStatus());
+        e.getHeaders().forEach((name, values) -> values.forEach(v -> res.addHeader(name, v)));
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        res.getOutputStream().write(JSON.writeValueAsBytes(
+                ApiError.of(code, code.name(), null, Map.of(), RequestIdFilter.current(req))));
+        res.flushBuffer();
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<?> other(Exception e, HttpServletRequest req) {
         if (e instanceof ErrorResponse er && er.getStatusCode().value() == 400) {
@@ -124,6 +168,14 @@ public class ApiExceptionHandler {
         }
         log.error("Unhandled exception request_id={}", RequestIdFilter.current(req), e);
         return body(ApiErrorCode.INTERNAL_ERROR, ApiErrorCode.INTERNAL_ERROR.name(), null, Map.of(), req);
+    }
+
+    private static ResponseEntity<ApiError> framework(ApiErrorCode code, Exception e, HttpServletRequest req) {
+        HttpHeaders headers = e instanceof ErrorResponse er ? er.getHeaders() : HttpHeaders.EMPTY;
+        return ResponseEntity.status(HttpStatus.valueOf(code.httpStatus()))
+                .headers(headers)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(ApiError.of(code, code.name(), null, Map.of(), RequestIdFilter.current(req)));
     }
 
     private static ResponseEntity<ApiError> validation(String field, HttpServletRequest req) {
