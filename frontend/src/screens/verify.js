@@ -1,0 +1,167 @@
+/* =========================================================
+   verify.js — 2. 검증 중 화면 (계약 v1.3)
+
+   흐름: P06 접수(202, Idempotency-Key) → P07 상태를 poll_after_ms 간격으로 조회
+         → COMPLETED/FALLBACK 이면 결과 보기, UNSUPPORTED/FAILED 면 오류 카드
+
+   새로고침 복원: 접수한 simulation_id를 브라우저에 저장해 두고,
+   다시 열면 같은 simulation_id로 상태를 이어서 조회합니다. (새 실행을 만들지 않음)
+   ========================================================= */
+import { $, S, store, newIdemKey, fmtD, parseD, app, directBody, toast } from '../core.js';
+import { startSimulation, getStatus } from '../api.js';
+import { errText, errCode, canResend, UNSUPPORTED_CODES } from '../errors.js';
+
+/* 서버 단계 코드 → 화면 문구 (DISPATCH / PREDICT / SAVE_RESULT) */
+const STEP_TEXT = {
+  DISPATCH: ['분석 요청 접수', '입력한 기획안을 예측 서버에 전달합니다'],
+  PREDICT: ['프로그램 포함\u2060·\u2060미포함 예측', '같은 모델로 두 조건의 주차별 방문을 계산합니다'],
+  SAVE_RESULT: ['결과 저장', '계산 결과를 저장하고 화면을 준비합니다']
+};
+const DEFAULT_STEPS = Object.keys(STEP_TEXT).map(code => ({ code, status: 'PENDING' }));
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+
+let pollT = null, alive = 0;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* 실제 운영일 수: 기간 안에서 여는 요일만 셉니다 (계약 요일 코드 MON~SUN) */
+const dk = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const DAY_IDX = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
+function opsDays(b) {
+  const open = new Set((b.operating_schedule?.days_of_week || []).map(d => DAY_IDX[d]));
+  if (!open.size) return 0; let n = 0;
+  const closed = new Set(b.operating_schedule?.closed_dates || []);
+  for (let d = parseD(b.start_date), e = parseD(b.end_date); d <= e; d.setDate(d.getDate() + 1)) if (open.has(d.getDay()) && !closed.has(dk(d))) n++;
+  return n;
+}
+const NOTICE_MS = 60 * 1000;          // 60초: 안내만 바꿈 (실패 아님 — 계약 5장)
+
+/* 새 실행: 확인 창에서 '검증 시작' 또는 '같은 조건으로 다시 실행'을 누른 경우 → 새 Idempotency-Key
+   보내기 '전에' key와 본문을 저장합니다 (응답 전에 새로고침해도 같은 key·본문으로 다시 보냄, 가이드 9장) */
+app.newRun = (body, facility_name = S.place?.name) => {
+  store.set({ key: newIdemKey(), body, facility_name, saved_at: new Date().toISOString(), view: 'sim', simulation_id: null, done: false });
+  app.go('sim');
+};
+
+export async function startSim() {
+  const my = ++alive, rec = store.get();
+  if (!rec?.body) return app.go('build');
+  const b = rec.body;
+  $('simProj').innerHTML = `<dt>검증 프로젝트</dt><dd>${esc(b.program_name)}</dd><dt>문화시설</dt><dd>${esc(rec.facility_name || b.facility_id)}</dd><dt>운영 기간</dt><dd><span class="tnum">${fmtD(parseD(b.start_date))} ~ ${fmtD(parseD(b.end_date))}</span>${opsDays(b) ? ` (운영 ${opsDays(b)}일)` : ''}</dd><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd>`;
+  $('simErr').hidden = true; document.querySelector('.sim7-r .sub').hidden = false; $('toResult').disabled = true; $('toResult').hidden = false; $('toResult').classList.remove('ready');   // 지난 검증의 파동이 남지 않게
+  $('simH').textContent = '예측을 계산하고 있습니다.'; $('simK').textContent = '검증 중'; $('simNote').textContent = '';   // 평소엔 비움 · 예외(60초 초과·기본 모델)만 안내
+  app.simModel && app.simModel.build && app.simModel.build(b, rec.facility_name);   // 오른쪽 도식을 내 기획안으로 그림
+  render({ progress: 0, steps: DEFAULT_STEPS });
+  app.simulationId = rec.simulation_id;
+
+  if (!rec.simulation_id) {
+    /* P06 접수. 응답을 못 받았으면 '같은 키 + 같은 내용'으로 다시 보냅니다 → 서버가 처음 접수를 그대로 돌려줌 (중복 실행 없음) */
+    try {
+      const acc = await startSimulation(b, rec.key);
+      if (my !== alive) return;
+      store.patch({ simulation_id: acc.simulation_id, plan_id: acc.plan_id, status_url: acc.status_url, result_url: acc.result_url, data_mode: acc.data_mode, last_status: acc.status });
+      app.simulationId = acc.simulation_id;
+      const t0 = Date.now();
+      pollT = setTimeout(() => poll(acc.simulation_id, t0, my), Math.max(500, acc.poll_after_ms || 2000));   // 202의 poll_after_ms만큼 기다린 뒤 첫 P07
+      return;
+    } catch (e) { if (my === alive) showError(e, 'accept'); return; }
+  }
+  poll(rec.simulation_id, Date.now(), my);   // 새로고침·다시 확인: 같은 simulation_id로 이어서 조회
+}
+
+async function poll(id, t0, my) {
+  if (my !== alive) return;
+  let wait = 2000;
+  const el = Date.now() - t0;
+  /* 60초가 지나도 안내만 바꾸고 조회는 계속 (자동 재실행 없음). 서버가 180초 뒤 FAILED·AI_TIMEOUT 으로 끝냄 (가이드 5장) */
+  if (el > NOTICE_MS) $('simNote').textContent = '예상보다 오래 걸리고 있습니다. 창을 닫았다가 다시 열어도 이어서 확인할 수 있습니다.';
+  try {
+    const st = await getStatus(id);
+    if (my !== alive) return;
+    render(st);
+    /* 분기는 status 로만 (steps 모양에 의존하지 않음, 가이드 5장) */
+    if (st.status === 'COMPLETED' || st.status === 'FALLBACK') { store.patch({ last_status: st.status }); return done(st); }
+    if (st.status === 'UNSUPPORTED' || st.status === 'FAILED') {
+      store.patch({ last_status: st.status });
+      const failed = (st.steps || []).find(x => x.status === 'FAILED');   // 실패 단계 = steps[] 중 FAILED (DB failed_step 아님)
+      return showError({ ...(st.error || { code: st.status }), terminal: st.status, failedStep: failed?.code }, 'status');
+    }
+    if (st.poll_after_ms > 0) wait = st.poll_after_ms;             // 서버가 준 간격 그대로 (임의로 줄이지 않음)
+  } catch (e) {
+    if (my !== alive) return;
+    if (['NETWORK_ERROR', 'NETWORK_TIMEOUT', 'INTERNAL_ERROR', 'INVALID_RESPONSE'].includes(e.code) || /^HTTP_5/.test(e.code || '')) wait = 3000;   // 잠깐 끊긴 것은 계속 다시 물어봄
+    else {
+      if (e.code === 'SIMULATION_NOT_FOUND') store.clear();          // 다른 DB·초기화 → 저장값 삭제 (가이드 5장)
+      return showError(e, 'poll');
+    }
+  }
+  pollT = setTimeout(() => poll(id, t0, my), Math.max(500, wait));
+}
+
+function render(st) {
+  const p = Math.max(0, Math.min(100, st.progress ?? 0));
+  $('pct').textContent = p + '%'; app.simModel && app.simModel.setProgress(p); $('pct').parentElement.style.setProperty('--p', p); $('pbarI').style.transform = `scaleX(${p / 100})`; $('pbar').setAttribute('aria-valuenow', p); $('pbar').setAttribute('aria-valuetext', `${p}% 진행`);
+  const steps = (st.steps && st.steps.length ? st.steps : DEFAULT_STEPS).filter(s => STEP_TEXT[s.code]);
+  app.simModel && app.simModel.setSteps && app.simModel.setSteps(steps);
+  const html = steps.map(s => {
+    const [a, b] = STEP_TEXT[s.code], cls = s.status === 'COMPLETED' ? 'done' : s.status === 'RUNNING' ? 'now' : s.status === 'FAILED' ? 'fail' : s.status === 'SKIPPED' ? 'skipped' : '';
+    return `<li class="${cls}"><span class="c">${cls === 'done' ? CHECK : cls === 'fail' ? '!' : ''}</span><div><b>${a}</b><small>${b}</small></div><span class="st">${cls === 'now' ? '진행 중' : cls === 'fail' ? '중단됨' : cls === 'skipped' ? '건너뜀' : ''}</span></li>`;
+  }).join('');
+  const doneN = steps.filter(s => s.status === 'COMPLETED' || s.status === 'SKIPPED').length;
+  $('steps7').style.setProperty('--sp', Math.min(1, doneN / Math.max(1, steps.length - 1)).toFixed(3));   // 단계 연결선: 끝난 단계까지 채움
+  const k = steps.map(s => s.status).join();
+  if ($('steps7').dataset.k !== k) { $('steps7').innerHTML = html; $('steps7').dataset.k = k; }
+}
+
+function done(st) {
+  store.patch({ done: true });
+  $('toResult').disabled = false; $('toResult').classList.remove('ready'); void $('toResult').offsetWidth; $('toResult').classList.add('ready');
+  $('simH').textContent = '검증이 끝났습니다.'; $('simK').textContent = '검증 완료';
+  $('simNote').textContent = st.status === 'FALLBACK' ? '검증된 대체 모델로 계산했습니다. 결과 화면에서 이유를 확인할 수 있습니다.' : '';
+  app.simModel && app.simModel.finish();              // 도식: 결과 준비 완료
+  $('toResult').focus();
+}
+
+/* 오류 카드
+   source: 'accept' = P06 접수 단계 HTTP 오류 (접수 안 됨 → 같은 key 재전송 가능)
+           'status' = P07 종료 상태 FAILED / UNSUPPORTED (접수됨 → 다시 하려면 새 key)
+           'poll'   = P07 HTTP 오류 (404 등)
+           'wait'   = 화면에서 5분 넘게 기다림 (서버는 아직 작업 중일 수 있음) */
+let errAct = null;
+function showError(e, source) {
+  clearTimeout(pollT);
+  const wait = source === 'wait', code = e.code;
+  if (!wait) app.simModel && app.simModel.fail && app.simModel.fail();
+  let [title, desc] = wait ? ['서버 응답을 기다리다 멈췄습니다', '서버에서는 아직 작업 중일 수 있습니다. 상태를 다시 확인해 보세요.'] : errText(e);
+  if (source === 'status' && e.terminal === 'FAILED' && code !== 'SIMULATION_FAILED') desc = '검증 중 문제가 생겨 중단되었습니다. 같은 조건으로 다시 실행해 볼 수 있습니다.';
+  if (source === 'status' && e.terminal === 'UNSUPPORTED' && !UNSUPPORTED_CODES.includes(code)) title = '예측 지원 범위 밖입니다';
+  const issues = (e.details?.issues || []).map(x => x.message).filter(Boolean).join(' · ');   // 422 INVALID_SCENARIO
+  $('simH').textContent = '검증을 멈췄습니다.'; $('simK').textContent = e.terminal === 'UNSUPPORTED' ? '예측 불가' : '검증 중단'; document.querySelector('.sim7-r .sub').hidden = true;
+  $('simErrT').textContent = title;
+  $('simErrD').innerHTML = esc(issues || desc) + (e.failedStep ? `<span class="fstep">중단 단계: ${esc(STEP_TEXT[e.failedStep]?.[0] || e.failedStep)}</span>` : '');
+  $('simErrC').textContent = wait ? '' : errCode(e) + (errCode(e) ? ' · 문의 시 이 번호를 알려 주세요' : '');
+
+  /* 버튼: 다시 시도(같은 key·같은 본문 / 같은 simulation_id) · 새로 실행(새 key) · 입력 수정 */
+  const rec = store.get();
+  errAct = null;
+  if (wait) errAct = { label: '상태 다시 확인', run: () => startSim() };
+  else if (source === 'accept' && canResend(code)) errAct = { label: '다시 시도', run: () => startSim() };          // 접수 안 됨 → 같은 key 재전송
+  else if (source === 'poll' && code !== 'SIMULATION_NOT_FOUND' && canResend(code)) errAct = { label: '상태 다시 확인', run: () => startSim() };
+  else if (rec?.body && (code === 'IDEMPOTENCY_CONFLICT' || (source === 'accept' && (/^PLAN_/.test(code) || code === 'UNCONFIRMED_ATTRIBUTES')) || (source === 'status' && e.terminal === 'FAILED')))
+    errAct = { label: code === 'IDEMPOTENCY_CONFLICT' ? '새 실행으로 보내기' : '같은 조건으로 다시 실행', run: () => rerun(rec) };
+  $('simRetry').hidden = !errAct; if (errAct) $('simRetry').textContent = errAct.label;
+  $('simEdit').textContent = code === 'SIMULATION_NOT_FOUND' ? '처음부터 다시 입력' : '입력 수정하기';
+  $('simErr').hidden = false; $('toResult').hidden = true; $('simNote').textContent = '';
+  (errAct ? $('simRetry') : $('simEdit')).focus();
+}
+/* 사용자가 명시적으로 누른 '다시 실행' → 새 Idempotency-Key. 봉인된 Plan은 빼고 직접 경로로 */
+function rerun(rec) {
+  const b = directBody(rec.body);
+  if ((rec.body.confirmed_attributes || []).length) toast('설명 속성 선택 없이 다시 실행합니다.');
+  app.newRun(b, rec.facility_name);
+}
+
+export function stopSim() { alive++; clearTimeout(pollT); }
+
+/* 다시 시도: 접수 전 통신 오류면 같은 키로 재전송, 접수 후면 같은 simulation_id로 상태만 다시 조회 */
+$('simRetry').onclick = () => errAct && errAct.run();
+$('simEdit').onclick = () => { store.clear(); app.go('build'); };
+$('toResult').onclick = () => app.go('result');

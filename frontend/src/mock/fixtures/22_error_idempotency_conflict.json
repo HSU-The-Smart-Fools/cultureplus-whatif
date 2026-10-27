@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "IDEMPOTENCY_CONFLICT",
+    "message": "IDEMPOTENCY_CONFLICT",
+    "field": null,
+    "details": {},
+    "request_id": "REQ_DEMO_001"
+  }
+}

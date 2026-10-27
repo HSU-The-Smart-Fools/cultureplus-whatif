@@ -1,0 +1,213 @@
+/* =========================================================
+   mockServer.js — 가짜 백엔드 (계약 v1.3 기준)
+
+   대답은 contract_v1.3/examples 의 JSON 파일을 그대로 씁니다.
+   (src/mock/fixtures 에 복사해 둠 → 계약서와 100% 같은 모양)
+
+   MOCK이 계산해 주는 조건은 딱 하나입니다 (계약서 README):
+     FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN / 14:00~20:00
+   이 밖의 조건은 실제 서버처럼 UNSUPPORTED_MOCK_SCENARIO 로 거절합니다.
+   요금·실내외·타깃·설명처럼 저장만 되는 값(STORED)은 바꿔도 같은 숫자가 나옵니다.
+
+   시험용 주소 옵션 (브라우저 주소 끝에 붙이기)
+     ?mock=fast       검증이 2초 만에 끝남
+     ?mock=slow       65초 걸림 (60초 안내 문구 확인용)
+     ?mock=nobefore   Before(프로그램 미포함 예측) 미제공 결과 (examples/25)
+     ?mock=fail       예측 단계에서 실패 (FAILED · AI_RESPONSE_INVALID, steps 모양은 examples/23)
+     ?mock=timeout    서버 대기시간 초과로 실패 (examples/23 그대로: FAILED · AI_TIMEOUT)
+     ?mock=unsupported 예측 불가 종료 (UNSUPPORTED · UNSUPPORTED_TARGET_WEEK, P08은 422)
+     ?mock=offline    서버 연결 실패
+     ?mock=attrs      P04가 설명 속성 후보 1개를 줌 (examples/05). 기본은 빈 배열 (현재 B1 Fixture와 같음)
+     ?mock=structfail P04가 502 AI_UNAVAILABLE → 직접 실행 경로로 넘어가는지 확인
+   ========================================================= */
+import OPTIONS from './fixtures/01_options.json';
+import FACILITIES from './fixtures/02_facilities.json';
+import FACILITY_DETAIL from './fixtures/03_facility_detail.json';
+import VALIDATE_OK from './fixtures/07_validate_response.json';
+import VALIDATE_NO_DAY from './fixtures/24_validate_business_invalid.json';
+import ACCEPTED from './fixtures/08_simulation_accepted.json';
+import STATUS_DONE from './fixtures/10_status_completed.json';
+import STATUS_FAILED from './fixtures/23_status_failed.json';
+import RESULT from './fixtures/11_simulation_result_response.json';
+import RESULT_NO_BEFORE from './fixtures/25_result_before_unavailable.json';
+import STRUCTURE from './fixtures/05_structure_response.json';
+
+const MODE = new URLSearchParams(location.search).get('mock') || '';
+const DURATION = { fast: 2000, slow: 65000 }[MODE] || 7000;
+const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
+const clone = o => structuredClone(o);
+/* 한국 시각 ISO 문자열 (계약 패턴 …+09:00) */
+const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().replace(/\.\d+Z$/, '+09:00');
+let reqNo = 0;
+
+/* 실제 서버의 오류 응답 { error: { code, message, field, details, request_id } } 과 같은 모양.
+   examples/19~22 처럼 message 는 코드와 같습니다 (사용자 문구는 화면이 errors.js 에서 정함). 두 번째 인자 설명은 코드 읽는 사람용 메모 */
+function fail(status, code, _note, field = null, details = {}) {
+  const e = new Error(code); e.name = 'ApiError'; e.status = status; e.code = code; e.field = field; e.details = details;
+  e.request_id = 'REQ_MOCK_' + (++reqNo); throw e;
+}
+const offlineCheck = () => { if (MODE === 'offline') { const e = new Error('서버에 연결할 수 없습니다.'); e.name = 'ApiError'; e.code = 'NETWORK_ERROR'; throw e; } };
+
+/* ---------- P01 · P02 · P03 ---------- */
+export async function getOptions() { offlineCheck(); await wait(); return clone(OPTIONS); }
+
+export async function getFacilities(keyword = '') {
+  offlineCheck(); await wait(120);
+  const k = keyword.trim(), r = clone(FACILITIES);
+  r.facilities = r.facilities.filter(f => !k || f.name.includes(k));
+  return r;
+}
+
+export async function getFacility(id) {
+  offlineCheck(); await wait(120);
+  if (id !== FACILITY_DETAIL.facility_id) fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
+  return clone(FACILITY_DETAIL);
+}
+
+/* ---------- 요청 본문 검사: 계약서 ScenarioInput 규칙 (실제 서버라면 400) ---------- */
+const KEYS = ['program_name', 'event_type', 'description', 'facility_id', 'start_date', 'end_date', 'operating_schedule', 'fee', 'indoor_outdoor', 'target_audience', 'confirmed_attributes', 'plan_id', 'plan_version'];
+const REQUIRED = ['program_name', 'event_type', 'description', 'facility_id', 'start_date', 'end_date', 'operating_schedule'];
+const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-\d{2}-\d{2}$/;
+function checkBody(b) {
+  const bad = (msg, field) => fail(400, 'VALIDATION_ERROR', msg, field);
+  for (const k of Object.keys(b)) if (!KEYS.includes(k)) bad(`계약에 없는 필드입니다: ${k}`, k);
+  for (const k of REQUIRED) if (b[k] === undefined || b[k] === null || b[k] === '') bad(`필수 값이 없습니다: ${k}`, k);
+  if (b.program_name.length > 100) bad('프로그램명은 100자 이하입니다.', 'program_name');
+  if (b.description.length > 5000) bad('설명은 5000자 이하입니다.', 'description');
+  if (!OPTIONS.event_types.some(o => o.code === b.event_type)) bad('프로그램 유형 값이 올바르지 않습니다.', 'event_type');
+  if (!DATE.test(b.start_date) || !DATE.test(b.end_date)) bad('날짜 형식은 YYYY-MM-DD 입니다.', 'start_date');
+  const s = b.operating_schedule;
+  if (!Array.isArray(s.days_of_week) || !s.days_of_week.length || s.days_of_week.some(d => !DAYS.includes(d))) bad('운영 요일이 올바르지 않습니다.', 'operating_schedule.days_of_week');
+  if (!HHMM.test(s.start_time) || !HHMM.test(s.end_time)) bad('시각 형식은 HH:mm 입니다.', 'operating_schedule.start_time');
+  const cd = s.closed_dates;                                         // 특정 휴무일 (팀 합의 필드, 계약 v1.3 이후 추가)
+  if (cd !== undefined && (!Array.isArray(cd) || cd.some(x => !DATE.test(x) || x < b.start_date || x > b.end_date))) bad('특정 휴무일은 기간 안의 YYYY-MM-DD 목록이어야 합니다.', 'operating_schedule.closed_dates');
+  if ('fee' in b && b.fee === null) bad('fee는 null로 보낼 수 없습니다. 값이 없으면 키를 빼 주세요.', 'fee');
+  if ('target_audience' in b && b.target_audience === null) bad('target_audience는 null로 보낼 수 없습니다. 값이 없으면 키를 빼 주세요.', 'target_audience');
+}
+/* 업무 규칙: 기간 안에 운영 요일이 하루라도 있는지 */
+function operatingDays(b) {
+  const [y0, m0, d0] = b.start_date.split('-').map(Number), [y1, m1, d1] = b.end_date.split('-').map(Number);
+  const out = [], set = new Set(b.operating_schedule.days_of_week), closed = new Set(b.operating_schedule.closed_dates || []);
+  for (let d = new Date(y0, m0 - 1, d0); d <= new Date(y1, m1 - 1, d1); d.setDate(d.getDate() + 1)) if (set.has(DAYS[(d.getDay() + 6) % 7]) && !closed.has(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)) out.push(new Date(d));
+  return out;
+}
+/* MOCK 고정 조건. closed_dates가 비어 있지 않으면 조건이 바뀐 것 → 예측 불가 (가이드 2장) */
+const isMockScenario = b => !(b.operating_schedule.closed_dates || []).length && b.facility_id === 'FAC_DEMO_001' && b.event_type === 'EXHIBITION' && b.start_date === '2026-11-16' && b.end_date === '2026-11-29'
+  && [...b.operating_schedule.days_of_week].sort().join() === 'SAT,SUN' && b.operating_schedule.start_time === '14:00' && b.operating_schedule.end_time === '20:00';
+const MOCK_RULE = '연동 시험용 Mock은 정해진 조건(가상 데모 문화전시관 · 전시 · 2026-11-16~29 · 토·일 · 14:00~20:00 · 특정 휴무일 없음)만 계산합니다.';
+
+/* ---------- P04 설명 구조화 → DRAFT Plan (브라우저 저장소에 보관) ---------- */
+const PLAN_KEY = 'whatif.mock.plans';
+const loadPlans = () => { try { return JSON.parse(localStorage.getItem(PLAN_KEY)) || {}; } catch { return {}; } };
+const savePlans = p => { try { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); } catch { /* 무시 */ } };
+export async function structure(b) {
+  offlineCheck(); await wait(250);
+  if (MODE === 'structfail') fail(502, 'AI_UNAVAILABLE', 'AI_UNAVAILABLE');
+  for (const k of ['program_name', 'event_type', 'description']) if (!b[k]) fail(400, 'VALIDATION_ERROR', 'VALIDATION_ERROR', k);
+  const r = clone(STRUCTURE), plans = loadPlans(), id = 'PLN_MOCK_' + Date.now().toString(36).toUpperCase();
+  r.plan_id = id; r.plan_version = 1;
+  if (MODE !== 'attrs') r.attributes = [];
+  plans[id] = { content: [b.program_name, b.event_type, b.description], attrs: r.attributes.map(a => a.attr_id), sealed: false };
+  savePlans(plans);
+  return r;
+}
+/* Plan 규칙 (가이드 1.2): 둘 다 보내거나 둘 다 빼기 · 내용 같아야 함 · 고른 속성은 후보 안에서만 */
+function checkPlan(b, forRun) {
+  const hasId = 'plan_id' in b, hasV = 'plan_version' in b;
+  if (hasId !== hasV) fail(400, 'VALIDATION_ERROR', 'VALIDATION_ERROR', hasId ? 'plan_version' : 'plan_id');
+  if (!hasId) { if ((b.confirmed_attributes || []).length) fail(422, 'UNCONFIRMED_ATTRIBUTES', 'UNCONFIRMED_ATTRIBUTES', 'confirmed_attributes'); return null; }
+  const plan = loadPlans()[b.plan_id];
+  if (!plan) fail(404, 'PLAN_NOT_FOUND', 'PLAN_NOT_FOUND', 'plan_id');
+  if (b.plan_version !== 1) fail(409, 'PLAN_VERSION_CONFLICT', 'PLAN_VERSION_CONFLICT', 'plan_version');
+  if (plan.content.join('\u0000') !== [b.program_name, b.event_type, b.description].join('\u0000')) fail(409, 'PLAN_CONTENT_CONFLICT', 'PLAN_CONTENT_CONFLICT');
+  if ((b.confirmed_attributes || []).some(a => !plan.attrs.includes(a))) fail(422, 'UNCONFIRMED_ATTRIBUTES', 'UNCONFIRMED_ATTRIBUTES', 'confirmed_attributes');
+  if (forRun && plan.sealed) fail(409, 'PLAN_ALREADY_USED', 'PLAN_ALREADY_USED', 'plan_id');
+  return plan;
+}
+function sealPlan(id) { const p = loadPlans(); if (p[id]) { p[id].sealed = true; savePlans(p); } }
+
+/* ---------- P05 사전 검증 ---------- */
+export async function validate(b) {
+  offlineCheck(); await wait(300); checkBody(b);
+  if (b.facility_id !== 'FAC_DEMO_001') fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
+  checkPlan(b, false);
+  if (b.start_date > b.end_date) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'INVALID_PERIOD', message: '시작일이 종료일보다 늦습니다.', field: 'start_date' }] };
+  if (b.operating_schedule.start_time >= b.operating_schedule.end_time) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'INVALID_TIME', message: '종료 시각은 시작 시각보다 늦어야 합니다.', field: 'operating_schedule.end_time' }] };
+  if (!operatingDays(b).length) return clone(VALIDATE_NO_DAY);
+  if (!isMockScenario(b)) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'UNSUPPORTED_MOCK_SCENARIO', message: MOCK_RULE, field: null }] };
+  return clone(VALIDATE_OK);
+}
+
+/* ---------- P06 시뮬레이션 접수 (Idempotency-Key 필수) ---------- */
+const DB_KEY = 'whatif.mock.sims';
+const load = () => { try { return JSON.parse(localStorage.getItem(DB_KEY)) || {}; } catch { return {}; } };
+const save = db => { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch { /* 저장 불가여도 진행 */ } };
+
+export async function startSimulation(b, idemKey) {
+  offlineCheck(); await wait(300);
+  if (!idemKey || !/^[A-Za-z0-9_-]{8,100}$/.test(idemKey)) fail(400, 'VALIDATION_ERROR', 'Idempotency-Key 헤더가 필요합니다.', 'Idempotency-Key');
+  checkBody(b);
+  const db = load(), body = JSON.stringify(b);
+  const same = Object.values(db).find(s => s.key === idemKey);
+  if (same) {                                         // 같은 키로 다시 보낸 경우
+    if (same.body !== body) fail(409, 'IDEMPOTENCY_CONFLICT', '같은 실행 키로 다른 내용을 보냈습니다.');
+    return clone(same.accepted);                      // 처음 응답을 그대로 돌려줌 (중복 접수 없음)
+  }
+  if (b.facility_id !== 'FAC_DEMO_001') fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
+  checkPlan(b, true);
+  if (!operatingDays(b).length) fail(422, 'INVALID_SCENARIO', '기간 안에 선택한 운영요일이 없습니다.', 'operating_schedule.days_of_week', { issues: VALIDATE_NO_DAY.issues });
+  if (!isMockScenario(b)) fail(422, 'UNSUPPORTED_MOCK_SCENARIO', MOCK_RULE);
+  const n = Object.keys(db).length + 1, id = `SIM_MOCK_${Date.now().toString(36).toUpperCase()}${n}`;
+  if (b.plan_id) sealPlan(b.plan_id);
+  const accepted = { ...clone(ACCEPTED), simulation_id: id, plan_id: b.plan_id || 'PLN_MOCK_' + n,
+    status_url: `/api/v1/simulations/${id}/status`, result_url: `/api/v1/simulations/${id}/result`, created_at: kstNow() };
+  db[id] = { key: idemKey, body, accepted, t0: Date.now(), mode: MODE };
+  save(db);
+  return clone(accepted);
+}
+
+/* ---------- P07 상태 (QUEUED → RUNNING 3단계 → COMPLETED) ---------- */
+function stateOf(sim) {
+  const k = Math.min(1, (Date.now() - sim.t0) / DURATION);
+  const failing = sim.mode === 'fail' || sim.mode === 'timeout';
+  if (failing && k >= .55) return 'FAILED';
+  if (sim.mode === 'unsupported' && k >= .55) return 'UNSUPPORTED';
+  if (k >= 1) return 'COMPLETED';
+  return k < .1 ? 'QUEUED' : 'RUNNING';
+}
+export async function getStatus(id) {
+  offlineCheck(); await wait(80);
+  const sim = load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');
+  const st = stateOf(sim), k = Math.min(1, (Date.now() - sim.t0) / DURATION), now = kstNow();
+  if (st === 'COMPLETED') return { ...clone(STATUS_DONE), simulation_id: id, updated_at: now };
+  if (st === 'FAILED' || st === 'UNSUPPORTED') {
+    /* steps·progress 모양은 examples/23 그대로. UNSUPPORTED 도 FAILED 와 같은 모양 (가이드 5장) */
+    const r = { ...clone(STATUS_FAILED), simulation_id: id, status: st, updated_at: now };
+    if (sim.mode === 'fail') r.error = { ...r.error, code: 'AI_RESPONSE_INVALID', message: 'AI_RESPONSE_INVALID' };
+    if (st === 'UNSUPPORTED') r.error = { ...r.error, code: 'UNSUPPORTED_TARGET_WEEK', message: 'UNSUPPORTED_TARGET_WEEK' };
+    return r;
+  }
+  /* QUEUED: 단계 정보 없음 → 모두 PENDING, current_step=null, progress 0 (가이드 5장 B2 구현 기준) */
+  if (st === 'QUEUED') return { simulation_id: id, data_mode: 'MOCK', status: 'QUEUED', progress: 0, poll_after_ms: 2000, current_step: null,
+    steps: ['DISPATCH', 'PREDICT', 'SAVE_RESULT'].map(code => ({ code, status: 'PENDING' })), error: null, updated_at: now };
+  const progress = Math.max(1, Math.min(99, Math.round(k * 100)));
+  const cur = k < .1 ? 'DISPATCH' : k < .85 ? 'PREDICT' : 'SAVE_RESULT', order = ['DISPATCH', 'PREDICT', 'SAVE_RESULT'], ci = order.indexOf(cur);
+  return { simulation_id: id, data_mode: 'MOCK', status: st, progress, poll_after_ms: 2000, current_step: cur,
+    steps: order.map((code, i) => ({ code, status: i < ci ? 'COMPLETED' : i === ci ? 'RUNNING' : 'PENDING' })), error: null, updated_at: now };
+}
+
+/* ---------- P08 결과 (진행 중 409 · 실패 500) ---------- */
+export async function getResult(id) {
+  offlineCheck(); await wait(250);
+  const sim = load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');
+  const st = stateOf(sim);
+  if (st === 'FAILED') fail(500, 'SIMULATION_FAILED', '분석에 실패해 결과가 없습니다.');
+  if (st === 'UNSUPPORTED') fail(422, 'UNSUPPORTED_TARGET_WEEK', 'P07 status.error.code 와 같은 코드');
+  if (st !== 'COMPLETED') fail(409, 'RESULT_NOT_READY', '아직 결과가 준비되지 않았습니다.');
+  const r = clone(sim.mode === 'nobefore' ? RESULT_NO_BEFORE : RESULT);
+  r.simulation_id = id; r.plan.plan_id = sim.accepted.plan_id;
+  const sent = JSON.parse(sim.body), { plan_id, plan_version, ...sc } = sent;   // 저장된 scenario = 실제로 보낸 입력을 정규화 (NormalizedScenario: plan 키 없음, closed_dates 기본 [])
+  r.plan.scenario = { confirmed_attributes: [], ...sc, operating_schedule: { closed_dates: [], ...sc.operating_schedule } };
+  return r;
+}

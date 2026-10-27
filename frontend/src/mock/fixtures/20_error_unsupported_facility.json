@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "UNSUPPORTED_FACILITY",
+    "message": "UNSUPPORTED_FACILITY",
+    "field": null,
+    "details": {},
+    "request_id": "REQ_DEMO_001"
+  }
+}
