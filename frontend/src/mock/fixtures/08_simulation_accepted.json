@@ -1,0 +1,11 @@
+{
+  "simulation_id": "SIM_DEMO_001",
+  "plan_id": "PLN_DEMO_001",
+  "status": "QUEUED",
+  "data_mode": "MOCK",
+  "forecast_origin": "2026-10-14",
+  "poll_after_ms": 2000,
+  "status_url": "/api/v1/simulations/SIM_DEMO_001/status",
+  "result_url": "/api/v1/simulations/SIM_DEMO_001/result",
+  "created_at": "2026-10-14T12:00:00+09:00"
+}

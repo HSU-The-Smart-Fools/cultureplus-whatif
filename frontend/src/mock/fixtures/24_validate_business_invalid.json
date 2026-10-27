@@ -1,0 +1,17 @@
+{
+  "valid": false,
+  "facility_supported": true,
+  "predictable": false,
+  "data_mode": "MOCK",
+  "data_snapshot_id": null,
+  "model_version": null,
+  "inputs": [],
+  "warnings": [],
+  "issues": [
+    {
+      "code": "NO_OPERATING_DAY",
+      "message": "기간 안에 선택한 운영요일이 없습니다.",
+      "field": "operating_schedule.days_of_week"
+    }
+  ]
+}

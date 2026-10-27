@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "AI_TIMEOUT",
+    "message": "AI_TIMEOUT",
+    "field": null,
+    "details": {},
+    "request_id": "REQ_DEMO_001"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "simulation_id": "SIM_DEMO_001",
+  "data_mode": "MOCK",
+  "status": "RUNNING",
+  "progress": 99,
+  "poll_after_ms": 2000,
+  "current_step": "SAVE_RESULT",
+  "steps": [
+    {
+      "code": "DISPATCH",
+      "status": "COMPLETED"
+    },
+    {
+      "code": "PREDICT",
+      "status": "COMPLETED"
+    },
+    {
+      "code": "SAVE_RESULT",
+      "status": "RUNNING"
+    }
+  ],
+  "error": null,
+  "updated_at": "2026-10-14T12:00:05+09:00"
+}
