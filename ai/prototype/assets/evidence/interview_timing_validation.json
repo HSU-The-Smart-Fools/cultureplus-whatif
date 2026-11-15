@@ -1,0 +1,94 @@
+{
+  "truth_n_facilities": 89,
+  "truth_overall_ratio": 1.38,
+  "truth_by_cell": {
+    "20대|FEMALE": 1.23,
+    "20대|MALE": 1.17,
+    "20대 미만|FEMALE": 2.43,
+    "20대 미만|MALE": 2.05,
+    "30대|FEMALE": 1.47,
+    "30대|MALE": 1.42,
+    "40대|FEMALE": 1.66,
+    "40대|MALE": 1.41,
+    "50대|FEMALE": 1.42,
+    "50대|MALE": 1.07,
+    "60대 이상|FEMALE": 1.2,
+    "60대 이상|MALE": 1.02
+  },
+  "gpt-4.1-mini|demographics_only": {
+    "spearman_vs_LG": 0.173,
+    "interview_overall_ratio": 18.12,
+    "go_rate_pct": 91.7,
+    "by_cell_interview_ratio": {
+      "20대|FEMALE": 122.5,
+      "20대|MALE": 122.5,
+      "20대 미만|FEMALE": 122.5,
+      "20대 미만|MALE": 122.5,
+      "30대|FEMALE": 12.5,
+      "30대|MALE": 12.5,
+      "40대|FEMALE": 122.5,
+      "40대|MALE": 122.5,
+      "50대|FEMALE": 5.0,
+      "50대|MALE": 122.5,
+      "60대 이상|FEMALE": 0.83,
+      "60대 이상|MALE": 12.5
+    }
+  },
+  "gpt-4.1-mini|grounded": {
+    "spearman_vs_LG": 0.028,
+    "interview_overall_ratio": 7.75,
+    "go_rate_pct": 56.9,
+    "by_cell_interview_ratio": {
+      "20대|FEMALE": 122.5,
+      "20대|MALE": 10.0,
+      "20대 미만|FEMALE": 122.5,
+      "20대 미만|MALE": 122.5,
+      "30대|FEMALE": 5.0,
+      "30대|MALE": 1.25,
+      "40대|FEMALE": 2.5,
+      "40대|MALE": 5.0,
+      "50대|FEMALE": 1.25,
+      "50대|MALE": 10.0,
+      "60대 이상|FEMALE": 5.0
+    }
+  },
+  "gpt-5.4-mini|demographics_only": {
+    "spearman_vs_LG": 0.699,
+    "interview_overall_ratio": 5.0,
+    "go_rate_pct": 100.0,
+    "by_cell_interview_ratio": {
+      "20대|FEMALE": 122.5,
+      "20대|MALE": 12.5,
+      "20대 미만|FEMALE": 122.5,
+      "20대 미만|MALE": 122.5,
+      "30대|FEMALE": 122.5,
+      "30대|MALE": 5.0,
+      "40대|FEMALE": 122.5,
+      "40대|MALE": 12.5,
+      "50대|FEMALE": 0.5,
+      "50대|MALE": 2.5,
+      "60대 이상|FEMALE": 0.05,
+      "60대 이상|MALE": 0.05
+    }
+  },
+  "gpt-5.4-mini|grounded": {
+    "spearman_vs_LG": 0.142,
+    "interview_overall_ratio": 6.09,
+    "go_rate_pct": 76.4,
+    "by_cell_interview_ratio": {
+      "20대|FEMALE": 5.0,
+      "20대|MALE": 122.5,
+      "20대 미만|FEMALE": 12.5,
+      "20대 미만|MALE": 0.83,
+      "30대|FEMALE": 7.5,
+      "30대|MALE": 122.5,
+      "40대|FEMALE": 12.5,
+      "40대|MALE": 12.5,
+      "50대|FEMALE": 5.0,
+      "50대|MALE": 7.5,
+      "60대 이상|FEMALE": 1.67,
+      "60대 이상|MALE": 0.83
+    }
+  },
+  "spend_usd_total": 1.799735
+}

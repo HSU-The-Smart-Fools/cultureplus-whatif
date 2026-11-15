@@ -1,0 +1,1741 @@
+{
+  "ok": true,
+  "api_version": "1.0",
+  "model_version": "3.2",
+  "status": "COMPLETED",
+  "elapsed_sec": 17.65,
+  "warnings": [],
+  "result": {
+    "status": "COMPLETED",
+    "parsed_input": {
+      "facility": {
+        "status": "SUPPORTED",
+        "facility": "SeMA_북서울미술관",
+        "name": "서울시립 북서울미술관"
+      },
+      "period": {
+        "status": "OK",
+        "start_date": "2026-11-14",
+        "end_date": "2026-12-27"
+      },
+      "closed": {
+        "closed_weekdays": [
+          "MON",
+          "TUE"
+        ],
+        "closed_dates": [
+          "2026-12-25"
+        ],
+        "closed_holidays": [],
+        "days_of_week": [
+          "WED",
+          "THU",
+          "FRI",
+          "SAT",
+          "SUN"
+        ],
+        "notes": []
+      },
+      "goal": {
+        "target": {
+          "ages": [
+            "30대",
+            "40대"
+          ],
+          "sex": null
+        },
+        "objective": "target",
+        "objective_label": "목표층 최대",
+        "goal_visitors": 30000,
+        "notes": []
+      },
+      "closed_text": "월요일, 화요일, 12월 25일"
+    },
+    "plan": {
+      "facility": "SeMA_북서울미술관",
+      "program_name": "미디어아트 체험전",
+      "event_type": "EXHIBITION",
+      "start_date": "2026-11-14",
+      "end_date": "2026-12-27",
+      "days_of_week": [
+        "WED",
+        "THU",
+        "FRI",
+        "SAT",
+        "SUN"
+      ],
+      "closed_dates": [
+        "2026-12-25"
+      ],
+      "target": {
+        "ages": [
+          "30대",
+          "40대"
+        ],
+        "sex": null
+      },
+      "description": "미디어아트와 사운드 설치 중심의 체험형 전시",
+      "fee_type": "무료"
+    },
+    "simulation": {
+      "status": "COMPLETED",
+      "facility": {
+        "id": "SeMA_북서울미술관",
+        "name": "서울시립 북서울미술관",
+        "culture_plus_id": "16644156"
+      },
+      "program": {
+        "name": "미디어아트 체험전",
+        "event_type": "EXHIBITION",
+        "period": "2026-11-14 ~ 2026-12-27",
+        "operating_days": 31,
+        "excluded_facility_closed_days": 6,
+        "excluded_user_closed_days": 7
+      },
+      "summary": {
+        "baseline_visitors": 48320,
+        "with_program_visitors": 55110,
+        "delta": 6780,
+        "delta_pct": 14.0
+      },
+      "weekly": [
+        {
+          "week": 1,
+          "start": "2026-11-14",
+          "end": "2026-11-20",
+          "days": 5,
+          "baseline": 6870,
+          "with_program": 9840,
+          "delta_pct": 43.3
+        },
+        {
+          "week": 2,
+          "start": "2026-11-21",
+          "end": "2026-11-27",
+          "days": 5,
+          "baseline": 4930,
+          "with_program": 7000,
+          "delta_pct": 42.2
+        },
+        {
+          "week": 3,
+          "start": "2026-11-28",
+          "end": "2026-12-04",
+          "days": 5,
+          "baseline": 6090,
+          "with_program": 7420,
+          "delta_pct": 21.8
+        },
+        {
+          "week": 4,
+          "start": "2026-12-05",
+          "end": "2026-12-11",
+          "days": 5,
+          "baseline": 9540,
+          "with_program": 9540,
+          "delta_pct": 0.0
+        },
+        {
+          "week": 5,
+          "start": "2026-12-12",
+          "end": "2026-12-18",
+          "days": 5,
+          "baseline": 9390,
+          "with_program": 9800,
+          "delta_pct": 4.3
+        },
+        {
+          "week": 6,
+          "start": "2026-12-19",
+          "end": "2026-12-24",
+          "days": 4,
+          "baseline": 7450,
+          "with_program": 7450,
+          "delta_pct": 0.0
+        },
+        {
+          "week": 7,
+          "start": "2026-12-26",
+          "end": "2026-12-27",
+          "days": 2,
+          "baseline": 4060,
+          "with_program": 4060,
+          "delta_pct": 0.0
+        }
+      ],
+      "target_audience": {
+        "label": "30대·40대",
+        "share_pct": 27.1,
+        "baseline": 13120,
+        "with_program": 15120,
+        "share_changes_with_program": false,
+        "source": "LG U+ Culture+ FST 2025 같은 시설·월·주중/주말 비중(성별·연령 판별 인원 기준)",
+        "visitor_weighted": {
+          "share_pct": 41.4,
+          "baseline": 20010,
+          "with_program": 23080,
+          "method": "LG 성·연령 구성 × 같은 성·연령 서울시민의 연간 전시·박물관 관람 횟수(서울서베이 2025, 34,184명) 가중",
+          "validation": "보정 방향 확인: 미술관 4곳 20~30대 비중 28~31% → 32~42% (관람객 조사 60~70%에는 못 미침, 부분 보정)"
+        }
+      },
+      "uncertainty": {
+        "baseline_80": [
+          41620,
+          60680
+        ],
+        "with_program_80": [
+          47470,
+          69200
+        ],
+        "calibration": {
+          "method": "split-conformal, 기간 길이별 log(실측/예측) 분위수 (v2)",
+          "level": "SeMA_42d",
+          "nominal": 0.8,
+          "empirical_coverage": 0.818,
+          "n_test": 88,
+          "note": "v1(3단계) 대비 기간 길이별 보정 — 검증 적중률 76~85%, 최대 182일 기간까지 검증"
+        },
+        "effect_error_reference": {
+          "opening_effect_MAE_pp": 20.1,
+          "direction_hit_pct": 91,
+          "note": "증가율 자체의 통계적 구간은 검증 사례(22건)가 적어 제시하지 않고, 과거 개막 효과 재현 오차만 표시"
+        }
+      },
+      "lgu_insights": {
+        "lg_id": "16644156",
+        "name": "서울시립북서울미술관",
+        "signal_quality": {
+          "level": "LOW",
+          "outside_seoul_share_pct": 8.1,
+          "rule": "서울 외 거주 방문자 비중 42% 이상이면 LG 월·요일 패턴이 실제 관람객과 잘 맞음(잠정 기준: 공식 관람 데이터가 있는 9개 시설로만 검증, 지표-추적 순위상관 0.68)",
+          "meaning": "HIGH: 월·요일 상대 패턴 참고 가능 / LOW: 시설 주변 거주·직장인 비중이 커서 패턴도 참고 수준"
+        },
+        "catchment": {
+          "top_districts": [
+            {
+              "district": "노원구",
+              "code": 1135,
+              "share_pct": 79.1
+            },
+            {
+              "district": "도봉구",
+              "code": 1132,
+              "share_pct": 3.0
+            },
+            {
+              "district": "중랑구",
+              "code": 1126,
+              "share_pct": 1.7
+            },
+            {
+              "district": "성북구",
+              "code": 1129,
+              "share_pct": 1.4
+            },
+            {
+              "district": "의정부시",
+              "code": 4115,
+              "share_pct": 1.3
+            },
+            {
+              "district": "남양주시",
+              "code": 4136,
+              "share_pct": 1.1
+            },
+            {
+              "district": "강북구",
+              "code": 1130,
+              "share_pct": 1.0
+            },
+            {
+              "district": "동대문구",
+              "code": 1123,
+              "share_pct": 0.6
+            }
+          ],
+          "seoul_share_pct": 91.2,
+          "outside_seoul_share_pct": 8.0,
+          "same_name_district_unknown_city_pct": 0.8,
+          "top3_concentration_pct": 83.8,
+          "weekend_leisure_origins": [
+            {
+              "district": "고양시",
+              "weekend_pct": 0.7,
+              "weekday_pct": 0.4,
+              "weekend_lift": 1.48
+            },
+            {
+              "district": "동대문구",
+              "weekend_pct": 0.8,
+              "weekday_pct": 0.5,
+              "weekend_lift": 1.44
+            },
+            {
+              "district": "강동구",
+              "weekend_pct": 0.6,
+              "weekday_pct": 0.5,
+              "weekend_lift": 1.34
+            },
+            {
+              "district": "중랑구",
+              "weekend_pct": 2.0,
+              "weekday_pct": 1.6,
+              "weekend_lift": 1.28
+            },
+            {
+              "district": "남양주시",
+              "weekend_pct": 1.3,
+              "weekday_pct": 1.0,
+              "weekend_lift": 1.21
+            }
+          ],
+          "stability": "월 홀짝 분할 상관 0.994(시설 고유 특성으로 안정적)"
+        },
+        "promotion_gaps": {
+          "facility_type": "미술관",
+          "n_same_type": 112,
+          "under_reached": [
+            {
+              "district": "종로구",
+              "this_pct": 0.4,
+              "same_type_avg_pct": 8.7,
+              "index": 0.04
+            },
+            {
+              "district": "은평구",
+              "this_pct": 0.2,
+              "same_type_avg_pct": 3.8,
+              "index": 0.05
+            },
+            {
+              "district": "서대문구",
+              "this_pct": 0.1,
+              "same_type_avg_pct": 2.8,
+              "index": 0.05
+            },
+            {
+              "district": "용산구",
+              "this_pct": 0.2,
+              "same_type_avg_pct": 2.8,
+              "index": 0.06
+            },
+            {
+              "district": "강서구(동명 구·시도 불명)",
+              "this_pct": 0.2,
+              "same_type_avg_pct": 2.6,
+              "index": 0.08
+            }
+          ],
+          "strong_areas": [
+            {
+              "district": "노원구",
+              "this_pct": 79.1,
+              "same_type_avg_pct": 2.4,
+              "index": 33.59
+            },
+            {
+              "district": "도봉구",
+              "this_pct": 3.0,
+              "same_type_avg_pct": 1.5,
+              "index": 1.93
+            },
+            {
+              "district": "의정부시",
+              "this_pct": 1.3,
+              "same_type_avg_pct": 1.1,
+              "index": 1.15
+            }
+          ],
+          "note": "같은 유형 시설 평균 대비 유입 비율(index<1: 덜 오는 지역, >1: 강세 지역). 거리 차이는 보정하지 않았으므로 먼 지역이 낮게 나오는 것은 자연스러움 — 가까운데 낮은 지역을 우선 검토. 홍보 효과 자체는 검증되지 않음"
+        },
+        "audience": {
+          "target": "30대·40대",
+          "share_pct_by_weekpart": {
+            "주말": 30.4,
+            "주중": 23.6
+          },
+          "age_mix_pct_by_weekpart": {
+            "주말": {
+              "20대 미만": 3.5,
+              "20대": 13.4,
+              "30대": 13.9,
+              "40대": 16.6,
+              "50대": 24.6,
+              "60대 이상": 25.9
+            },
+            "주중": {
+              "20대 미만": 2.3,
+              "20대": 15.4,
+              "30대": 9.5,
+              "40대": 14.2,
+              "50대": 21.9,
+              "60대 이상": 31.5
+            }
+          },
+          "note": "LG 성·연령 구성(성·연령 미상 포함 분모). 수준은 관람객 조사와 다르므로 비교·방향 참고용",
+          "weekend_vs_weekday_ratio": 1.29,
+          "suggestion": "목표층 비중이 주말에 더 높습니다"
+        },
+        "peers": [
+          {
+            "lg_id": "6205386",
+            "name": "다도화랑",
+            "type": "미술관",
+            "distance": 3.69
+          },
+          {
+            "lg_id": "18447644",
+            "name": "리홀아트갤러리",
+            "type": "미술관",
+            "distance": 3.82
+          },
+          {
+            "lg_id": "19497562",
+            "name": "권진규아틀리에",
+            "type": "미술관",
+            "distance": 4.43
+          },
+          {
+            "lg_id": "9650913",
+            "name": "간송미술관",
+            "type": "미술관",
+            "distance": 7.32
+          },
+          {
+            "lg_id": "9650760",
+            "name": "올림픽공원소마미술관",
+            "type": "미술관",
+            "distance": 7.54
+          }
+        ],
+        "source": "LG U+ Culture+ 2025 (FST·THRD·FRTH), 집계값만 사용"
+      },
+      "input_application": {
+        "facility": {
+          "status": "APPLIED"
+        },
+        "start_date": {
+          "status": "APPLIED"
+        },
+        "end_date": {
+          "status": "APPLIED"
+        },
+        "days_of_week": {
+          "status": "APPLIED"
+        },
+        "closed_dates": {
+          "status": "APPLIED"
+        },
+        "target": {
+          "status": "APPLIED",
+          "note": "방문층 규모 계산에만 반영(프로그램이 구성비를 바꾸지는 않음)"
+        },
+        "event_type": {
+          "status": "APPLIED"
+        },
+        "fee_type": {
+          "status": "STORED",
+          "reason_code": "NO_FEE_DATA_IN_TRAINING"
+        },
+        "description": {
+          "status": "STORED",
+          "reason_code": "TEXT_NOT_USED_IN_MODEL"
+        }
+      },
+      "evidence": {
+        "unit": "공식 관람객 수(기관 집계)",
+        "model": "기준선 앙상블(LightGBM Poisson + HistGB; 달력·연휴 길이·명절·방학·날씨 평년값·전시 일정) × 효과 LightGBM(전시 생애주기, 단조 제약) 비율",
+        "baseline_v3_validation": {
+          "sema_weekly_WAPE_pct": {
+            "v2": 20.3,
+            "v3": 19.0
+          },
+          "nmk_forward_weekly_WAPE_pct_5yr_mean": {
+            "v2": 19.3,
+            "v3": 18.9
+          },
+          "holiday_pred_over_actual": {
+            "v2": 0.85,
+            "v3": 0.95
+          }
+        },
+        "baseline_schedule": "미래 기간은 시설의 최근 1년 전시 일정이 반복된다고 가정",
+        "validation": {
+          "sema_weekly_WAPE_pct": {
+            "without_program_features": 22.8,
+            "with_program_features": 20.3,
+            "placebo": 23.4
+          },
+          "opening_effect_test": {
+            "n_openings": 22,
+            "corr_with_actual": 0.77,
+            "direction_hit_pct": 91,
+            "MAE_pp": 20.1
+          }
+        },
+        "effect_confidence": {
+          "level": "MEDIUM",
+          "validated_openings_at_facility": 4,
+          "uplift_cap_pct": 54.4
+        },
+        "is_causal_effect": false
+      },
+      "warnings": [
+        "일부 날짜의 효과가 과거 관측 상위 10%(+54%)를 넘어 상한을 적용했습니다.",
+        "방문층 비중은 LG Culture+(시설 주변 유동인구) 구성이며 실제 관람객 구성과 다를 수 있습니다(예: 미술관 관람객 조사 20~30대 60~70% vs Culture+ 약 20%)."
+      ]
+    },
+    "goal_probability": {
+      "goal": 30000,
+      "what": "목표층 인원",
+      "predicted": 23080,
+      "probability_pct": 5,
+      "reading": "달성 어려움",
+      "method": "검증 창 88개의 실측/예측 비율 분포(SeMA_42d)로 계산",
+      "validation": "보유 기간 8,855개 창에서 확률 보정 오차(ECE) 0.013 — '60%'라고 하면 실제로 약 60% 달성",
+      "note": "목표층 인원의 경우 LG 구성비 자체의 불확실성은 포함하지 않음"
+    },
+    "checks": {
+      "status": "COMPLETED",
+      "items": [
+        {
+          "level": "INFO",
+          "code": "OPERATING_DAYS",
+          "message": "운영 31일 (시설 정기휴관 6일, 입력 휴관 7일 제외)"
+        },
+        {
+          "level": "WARN",
+          "code": "SCHEDULE_OVERLAP",
+          "message": "작년 같은 기간 기존 전시 5건과 겹칩니다(서도호와 아이들 : 아트랜드, 하늘이 극장이 되고, 극장이 하늘에 있으니, 예술가의 연구-미완의 식물지, 예술가의 연구-꽃 시계). 검증 결과 기존 전시와 겹치는 기간보다 공백기를 채울 때 효과가 큽니다."
+        },
+        {
+          "level": "OK",
+          "code": "CROWDING",
+          "message": "최대 예상 일 관람객 3,257명으로 과거 상위 5%(3,962명) 이내입니다."
+        },
+        {
+          "level": "INFO",
+          "code": "HOLIDAYS",
+          "message": "기간 내 공휴일 1일(2026-12-25). 공휴일 관람객은 과소추정 경향이 있습니다."
+        },
+        {
+          "level": "INFO",
+          "code": "LAST_YEAR_BIG_EVENT",
+          "message": "작년 같은 기간 이 시설에서 대형 행사가 있었습니다(제17회 언리미티드 에디션 - 서울아트북페어 2025). 기준선은 일회성 급증을 제외하고 계산하므로, 올해도 열리면 실제 관람객이 더 많을 수 있습니다."
+        },
+        {
+          "level": "INFO",
+          "code": "DISTRICT_EVENTS",
+          "message": "노원구 같은 기간 문화행사 14건 (교육/체험 8, 전시/미술 6)"
+        }
+      ]
+    },
+    "best_windows": {
+      "status": "COMPLETED",
+      "objective": "target",
+      "objective_label": "목표층 참고값",
+      "n_candidates": 23,
+      "current": {
+        "start_date": "2026-11-14",
+        "value": 23080
+      },
+      "rule": "현재안 대비 예측 차이 20% 이상: 순위 신뢰 가능 / 10~20%: 우세 가능성 / 10% 미만: 차이 불확실 (기간 길이 4주 이상 기준, 보유 기간 검증에서 각각 적중 80%·70% 이상)",
+      "validation": {
+        "median_actual_percentile_of_pred_best": 0.96,
+        "mean_spearman": 0.77
+      },
+      "top": [
+        {
+          "start_date": "2026-09-24",
+          "end_date": "2026-11-06",
+          "operating_days": 32,
+          "baseline_visitors": 63940,
+          "with_program_visitors": 73600,
+          "delta_pct": 15.1,
+          "objective_value": 31210,
+          "vs_current_pct": 35.2,
+          "reliability": "순위 신뢰 가능"
+        },
+        {
+          "start_date": "2026-09-10",
+          "end_date": "2026-10-23",
+          "operating_days": 32,
+          "baseline_visitors": 64950,
+          "with_program_visitors": 76580,
+          "delta_pct": 17.9,
+          "objective_value": 30610,
+          "vs_current_pct": 32.6,
+          "reliability": "순위 신뢰 가능"
+        },
+        {
+          "start_date": "2026-10-08",
+          "end_date": "2026-11-20",
+          "operating_days": 32,
+          "baseline_visitors": 55480,
+          "with_program_visitors": 64860,
+          "delta_pct": 16.9,
+          "objective_value": 29270,
+          "vs_current_pct": 26.8,
+          "reliability": "순위 신뢰 가능"
+        }
+      ]
+    },
+    "duration_options": {
+      "what": "목표층 인원",
+      "current": {
+        "end_date": "2026-12-27",
+        "operating_days": 31,
+        "visitors": 23080,
+        "daily_avg": 740,
+        "goal_probability_pct": 5
+      },
+      "options": [
+        {
+          "change_days": -28,
+          "end_date": "2026-11-29",
+          "operating_days": 12,
+          "visitors": 10030,
+          "change_pct": -56.5,
+          "proportional_rule_pct": -61.3,
+          "added_days_per_day": 690,
+          "added_days_vs_current_avg": 0.92,
+          "reading": "빠지는 기간이 현재 평균보다 한산함 → 단축 손실 작음 (하루 690명 vs 현재 평균 740명)",
+          "reliability": "판단 신뢰 높음(검증 적중 95%)",
+          "change_pct_80": [
+            -62.5,
+            -51.0
+          ],
+          "goal_probability_pct": 0
+        },
+        {
+          "change_days": -14,
+          "end_date": "2026-12-13",
+          "operating_days": 22,
+          "visitors": 17800,
+          "change_pct": -22.9,
+          "proportional_rule_pct": -29.0,
+          "added_days_per_day": 590,
+          "added_days_vs_current_avg": 0.79,
+          "reading": "빠지는 기간이 현재 평균보다 한산함 → 단축 손실 작음 (하루 590명 vs 현재 평균 740명)",
+          "reliability": "우세 가능성(검증 적중 83%)",
+          "change_pct_80": [
+            -28.1,
+            -18.1
+          ],
+          "goal_probability_pct": 2
+        },
+        {
+          "change_days": 14,
+          "end_date": "2027-01-10",
+          "operating_days": 40,
+          "visitors": 27380,
+          "change_pct": 18.6,
+          "proportional_rule_pct": 29.0,
+          "added_days_per_day": 480,
+          "added_days_vs_current_avg": 0.64,
+          "reading": "늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 (하루 480명 vs 현재 평균 740명)",
+          "reliability": "우세 가능성(검증 적중 83%)",
+          "change_pct_80": [
+            11.2,
+            27.5
+          ],
+          "goal_probability_pct": 24
+        },
+        {
+          "change_days": 28,
+          "end_date": "2027-01-24",
+          "operating_days": 50,
+          "visitors": 31610,
+          "change_pct": 37.0,
+          "proportional_rule_pct": 61.3,
+          "added_days_per_day": 450,
+          "added_days_vs_current_avg": 0.6,
+          "reading": "늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 (하루 450명 vs 현재 평균 740명)",
+          "reliability": "판단 신뢰 높음(검증 적중 95%)",
+          "change_pct_80": [
+            22.6,
+            54.2
+          ],
+          "goal_probability_pct": 74
+        }
+      ],
+      "validation": "보유 기간 9,143개 사례: 연장·단축 시 증감 오차 10.77%p (운영일 비례 규칙 19.47%p), 늘린 기간 붐빔/한산 판단 적중 80.1%",
+      "note": "기준 관람 흐름(계절·요일·연휴) 검증값입니다. 프로그램 효과의 기간별 감소는 개막 22건 기반이라 방향만 참고하세요.",
+      "goal_advice": "목표 30,000명: 현재 기간으로 달성 확률 5% → 2027-01-24까지(+28일) 운영하면 74%"
+    },
+    "explain": {
+      "status": "COMPLETED",
+      "baseline": 48320,
+      "with_program": 55110,
+      "drivers": [
+        {
+          "driver": "공휴일·연휴",
+          "visitors": 40,
+          "pct_of_baseline": 0.1
+        },
+        {
+          "driver": "방학",
+          "visitors": -30,
+          "pct_of_baseline": -0.1
+        },
+        {
+          "driver": "날씨(기온·강수·눈)",
+          "visitors": -5730,
+          "pct_of_baseline": -11.9
+        },
+        {
+          "driver": "주말 효과",
+          "visitors": 9100,
+          "pct_of_baseline": 18.8
+        },
+        {
+          "driver": "신규 프로그램(전시 효과)",
+          "visitors": 6790,
+          "pct_of_baseline": 14.1
+        }
+      ],
+      "method": "요인 제거 비교: 해당 요인이 없다고 가정한 예측과의 차이(요인끼리 겹치는 부분이 있어 합은 정확히 일치하지 않음)",
+      "note": "공휴일 효과는 검증상 실제의 약 95% 수준으로 약간 과소추정"
+    },
+    "sensitivity": {
+      "status": "COMPLETED",
+      "scenarios": [
+        {
+          "scenario": "기준(평년 날씨)",
+          "baseline": 48320,
+          "with_program": 55110,
+          "delta_pct": 14.0,
+          "vs_base_pct": 0.0
+        },
+        {
+          "scenario": "기온 +3°C(폭염·따뜻한 겨울)",
+          "baseline": 50780,
+          "with_program": 57720,
+          "delta_pct": 13.7,
+          "vs_base_pct": 4.7
+        },
+        {
+          "scenario": "기온 -3°C(한파·선선한 여름)",
+          "baseline": 45050,
+          "with_program": 51470,
+          "delta_pct": 14.3,
+          "vs_base_pct": -6.6
+        },
+        {
+          "scenario": "강수 2배(장마·궂은 날 많음)",
+          "baseline": 47510,
+          "with_program": 54250,
+          "delta_pct": 14.2,
+          "vs_base_pct": -1.6
+        },
+        {
+          "scenario": "전시 효과 하한(재현오차 -20%p)",
+          "baseline": 48320,
+          "with_program": 48320,
+          "delta_pct": 0.0,
+          "vs_base_pct": -12.3
+        },
+        {
+          "scenario": "전시 효과 상한(재현오차 +20%p)",
+          "baseline": 48320,
+          "with_program": 64810,
+          "delta_pct": 34.1,
+          "vs_base_pct": 17.6
+        }
+      ],
+      "robustness": "보통",
+      "max_min_spread_pct": 34.1,
+      "reading": "날씨는 관람객을 수% 바꾸는 반면 전시 효과 크기의 불확실성(±MAE)이 결과를 가장 크게 흔듭니다"
+    },
+    "scorecard": {
+      "facility": "SeMA_북서울미술관",
+      "official_data": "2025 일별(1년)",
+      "monthly_pattern_corr": 0.84,
+      "monthly_WAPE_pct": 14.6,
+      "weekend_ratio_actual_vs_pred": [
+        1.9,
+        1.79
+      ],
+      "holiday_ratio_actual_vs_pred": [
+        1.82,
+        1.77
+      ],
+      "validated_openings": 4,
+      "effect_confidence": "MEDIUM",
+      "interval_coverage_80": {
+        "SeMA_7d": 0.777,
+        "SeMA_28d": 0.775,
+        "SeMA_56d": 0.727
+      },
+      "weekly_WAPE_pct": 19.0
+    },
+    "interview": {
+      "status": "COMPLETED",
+      "version": "v2-grounded",
+      "provider": "gemini:gemini-3.5-flash-lite",
+      "meaningful": true,
+      "panel_source": "LG U+ Culture+ 2025 같은 시설·기간의 성·연령·거주지·주중/주말 구성",
+      "grounding": "각 인물에 같은 성·연령·거주구 실제 서울시민 응답(서울서베이 2025)과 통계 기반 생활 배경(NVIDIA Nemotron-Personas-Korea, CC BY 4.0)을 부여",
+      "n_personas": 8,
+      "summary": {
+        "panel_real_exh_or_museum_rate_pct": 100.0,
+        "evidence_examples": [
+          "[30대 여성] 지난 1년 전시 3회 관람했으나 주로 집에서 취미 활동을 즐기는 생활 패턴",
+          "[20대 여성] 학습지 방문강사로 주중 외출이 많고 평일 여가는 주로 휴식 활동을 함",
+          "[30대 여성] 주중에는 유치원 교사로 바쁘고 주말에는 주로 쉬거나 나들이를 선호하는 생활 조건.",
+          "[40대 여성] 지난 1년 전시 1회, 주말 휴식 위주"
+        ],
+        "visit_probability_mean": 16.1,
+        "visit_probability_note": "인물별 '이 기간에 실제로 갈 확률'(0~100) 가중 평균 — 패널 간 비교용. 검증: 실제 관람 경험과 순위상관 0.62(3지선다 대신 채택), 절대 수준은 수요 예측이 아님",
+        "intent_pct": {
+          "안 가겠다": 52.8,
+          "잘 모르겠다": 47.2
+        },
+        "interest_mean": 2.09,
+        "when_pct": {
+          "가지 않음": 52.8,
+          "주말 낮": 25.0,
+          "주중 낮": 11.3,
+          "주중 저녁": 10.9
+        },
+        "barrier_pct": {
+          "관심 있는 프로그램이 없다": 64.7,
+          "시간이 없다": 22.2,
+          "문화예술 자체에 관심이 없다": 13.1
+        },
+        "channel_pct": {
+          "인스타그램 등 SNS": 47.2,
+          "유튜브": 15.3,
+          "현수막·지하철 광고": 13.1,
+          "포털 검색·블로그": 13.0,
+          "지인 추천": 11.4
+        },
+        "by_age": {
+          "20대": {
+            "n": 2,
+            "intent_yes_pct": 0.0,
+            "interest_mean": 2.5
+          },
+          "30대": {
+            "n": 2,
+            "intent_yes_pct": 0.0,
+            "interest_mean": 2.5
+          },
+          "40대": {
+            "n": 2,
+            "intent_yes_pct": 0.0,
+            "interest_mean": 2.0
+          },
+          "50대": {
+            "n": 1,
+            "intent_yes_pct": 0.0,
+            "interest_mean": 2.0
+          },
+          "60대 이상": {
+            "n": 1,
+            "intent_yes_pct": 0.0,
+            "interest_mean": 1.0
+          }
+        },
+        "quotes": [
+          "[20대 여성, 노원구] 노원구 살아서 북서울미술관이 가까운데, 평일엔 일하고 주말엔 쉬다 보면 가기 귀찮아서 아마 안 가게 될 것 같아요.",
+          "[30대 여성, 노원구] 노원구에 있어 가깝고 무료라 솔직히 끌리긴 하지만, 유치원 업무로 평일에 지쳐서 주말엔 그냥 쉬고 싶을 것 같아요.",
+          "[40대 남성, 노원구] 노원구에 있긴 하지만 주중에는 일하고 주말에는 집에서 쉬고 싶어서 굳이 미디어아트 전시까지 찾아갈 일은 없을 것 같습니다.",
+          "[60대 이상 여성, 노원구] 미디어아트가 뭔지도 잘 모르고, 솔직히 미술관 같은 데는 평생 가본 기억이 없어요. 일 끝나고 집에 와서 TV 보는 게 훨씬 편합니다."
+        ],
+        "change_mind": [
+          "일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요.",
+          "평일 밤늦게까지 야간 개장해서 퇴근 후에 가볍게 들릴 수 있으면 좋겠어요.",
+          "아이들과 함께 체험할 수 있는 주말 프로그램이 있거나, 퇴근 후 저녁 시간에 여유롭게 볼 수 있다면 좋겠어요.",
+          "좋아하는 연예인이 나오거나 드라마와 연계된 흥미로운 체험 프로그램이라면 솔깃했을 것 같습니다.",
+          "정신없는 미디어아트 대신 마음이 차분해지는 전통 자수나 소박한 지역 주민들의 사진전이었다면 한번 가보지 않았을까 싶습니다."
+        ],
+        "answer_check": {
+          "n": 8,
+          "passed": 8,
+          "by_type": {},
+          "rule": "실제 응답자 근거 수치·기획안 조건·답변 내부 일관성 규칙 점검, 위반 응답은 통계·인용에서 제외"
+        },
+        "barrier_top": {
+          "value": "관심 있는 프로그램이 없다",
+          "support_pct": 86,
+          "stable": true,
+          "candidates": [
+            "관심 있는 프로그램이 없다",
+            "시간이 없다"
+          ],
+          "n": 8
+        },
+        "channel_top": {
+          "value": "인스타그램 등 SNS",
+          "support_pct": 78,
+          "stable": false,
+          "candidates": [
+            "인스타그램 등 SNS",
+            "유튜브"
+          ],
+          "n": 8
+        },
+        "visit_probability_ci80": [
+          11.5,
+          20.7
+        ]
+      },
+      "answers": [
+        {
+          "id": "P01",
+          "age": "30대",
+          "sex": "여성",
+          "district": "노원구",
+          "region": "시설과 같은 자치구(가까움)",
+          "weekpart": "주말",
+          "weight": 0.11248069493752151,
+          "twin_visited_exh_or_museum": 1,
+          "visit_probability": 30.0,
+          "interest": 2,
+          "intent": "잘 모르겠다",
+          "when": "주말 낮",
+          "barrier": "관심 있는 프로그램이 없다",
+          "channel": "인스타그램 등 SNS",
+          "comment": "노원구에 무료라 가깝긴 한데, 미디어아트 체험전보다는 집에서 넷플릭스 보는 게 더 편해서 굳이 찾아갈지 모르겠어요.",
+          "would_change_mind": "일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요.",
+          "evidence": "지난 1년 전시 3회 관람했으나 주로 집에서 취미 활동을 즐기는 생활 패턴",
+          "violations": []
+        },
+        {
+          "id": "P02",
+          "age": "20대",
+          "sex": "여성",
+          "district": "노원구",
+          "region": "시설과 같은 자치구(가까움)",
+          "weekpart": "주중",
+          "weight": 0.10931096041433704,
+          "twin_visited_exh_or_museum": 1,
+          "visit_probability": 30.0,
+          "interest": 3,
+          "intent": "잘 모르겠다",
+          "when": "주중 저녁",
+          "barrier": "시간이 없다",
+          "channel": "인스타그램 등 SNS",
+          "comment": "노원구 살아서 북서울미술관이 가까운데, 평일엔 일하고 주말엔 쉬다 보면 가기 귀찮아서 아마 안 가게 될 것 같아요.",
+          "would_change_mind": "평일 밤늦게까지 야간 개장해서 퇴근 후에 가볍게 들릴 수 있으면 좋겠어요.",
+          "evidence": "학습지 방문강사로 주중 외출이 많고 평일 여가는 주로 휴식 활동을 함",
+          "violations": []
+        },
+        {
+          "id": "P03",
+          "age": "30대",
+          "sex": "여성",
+          "district": "노원구",
+          "region": "시설과 같은 자치구(가까움)",
+          "weekpart": "주중",
+          "weight": 0.11262504012023296,
+          "twin_visited_exh_or_museum": 1,
+          "visit_probability": 30.0,
+          "interest": 3,
+          "intent": "잘 모르겠다",
+          "when": "주중 낮",
+          "barrier": "시간이 없다",
+          "channel": "인스타그램 등 SNS",
+          "comment": "노원구에 있어 가깝고 무료라 솔직히 끌리긴 하지만, 유치원 업무로 평일에 지쳐서 주말엔 그냥 쉬고 싶을 것 같아요.",
+          "would_change_mind": "아이들과 함께 체험할 수 있는 주말 프로그램이 있거나, 퇴근 후 저녁 시간에 여유롭게 볼 수 있다면 좋겠어요.",
+          "evidence": "주중에는 유치원 교사로 바쁘고 주말에는 주로 쉬거나 나들이를 선호하는 생활 조건.",
+          "violations": []
+        },
+        {
+          "id": "P04",
+          "age": "40대",
+          "sex": "여성",
+          "district": "노원구",
+          "region": "시설과 같은 자치구(가까움)",
+          "weekpart": "주중",
+          "weight": 0.15304513656163415,
+          "twin_visited_exh_or_museum": 1,
+          "visit_probability": 10.0,
+          "interest": 2,
+          "intent": "안 가겠다",
+          "when": "가지 않음",
+          "barrier": "관심 있는 프로그램이 없다",
+          "channel": "유튜브",
+          "comment": "무료라도 미디어아트는 내 취향이 아니라서 굳이 보러 갈 마음이 안 생깁니다. 평일에 일하고 와서 집에서 쉬는 게 훨씬 좋아요.",
+          "would_change_mind": "좋아하는 연예인이 나오거나 드라마와 연계된 흥미로운 체험 프로그램이라면 솔깃했을 것 같습니다.",
+          "evidence": "지난 1년 전시 1회, 주말 휴식 위주",
+          "violations": []
+        },
+        {
+          "id": "P05",
+          "age": "50대",
+          "sex": "여성",
+          "district": "노원구",
+          "region": "시설과 같은 자치구(가까움)",
+          "weekpart": "주중",
+          "weight": 0.11442942395695266,
+          "twin_visited_exh_or_museum": 1,
+          "visit_probability": 10.0,
+          "interest": 2,
+          "intent": "안 가겠다",
+          "when": "가지 않음",
+          "barrier": "관심 있는 프로그램이 없다",
+          "channel": "지인 추천",
+          "comment": "북서울미술관이 가까이 있긴 하지만 화려한 미디어아트보다는 조용히 책을 읽거나 집에서 쉬는 게 더 편해서 굳이 찾아갈 것 같지 않아요.",
+          "would_change_mind": "정신없는 미디어아트 대신 마음이 차분해지는 전통 자수나 소박한 지역 주민들의 사진전이었다면 한번 가보지 않았을까 싶습니다.",
+          "evidence": "지난 1년 전시 0회, 조용하고 소박한 일상을 선호하는 성향",
+          "violations": []
+        },
+        {
+          "id": "P06",
+          "age": "60대 이상",
+          "sex": "여성",
+          "district": "노원구",
+          "region": "시설과 같은 자치구(가까움)",
+          "weekpart": "주중",
+          "weight": 0.13077962798058482,
+          "twin_visited_exh_or_museum": 1,
+          "visit_probability": 0.0,
+          "interest": 1,
+          "intent": "안 가겠다",
+          "when": "가지 않음",
+          "barrier": "문화예술 자체에 관심이 없다",
+          "channel": "현수막·지하철 광고",
+          "comment": "미디어아트가 뭔지도 잘 모르고, 솔직히 미술관 같은 데는 평생 가본 기억이 없어요. 일 끝나고 집에 와서 TV 보는 게 훨씬 편합니다.",
+          "would_change_mind": "트로트 가수 공연이나 무료로 노래를 들을 수 있는 행사가 아니라면 미술관에는 갈 일이 없을 것 같아요.",
+          "evidence": "지난 1년 전시 0회, 집에서 TV 시청이나 휴식을 선호하는 생활 성향",
+          "violations": []
+        },
+        {
+          "id": "P07",
+          "age": "20대",
+          "sex": "남성",
+          "district": "노원구",
+          "region": "시설과 같은 자치구(가까움)",
+          "weekpart": "주중",
+          "weight": 0.1372978459162129,
+          "twin_visited_exh_or_museum": 1,
+          "visit_probability": 15.0,
+          "interest": 2,
+          "intent": "잘 모르겠다",
+          "when": "주말 낮",
+          "barrier": "관심 있는 프로그램이 없다",
+          "channel": "인스타그램 등 SNS",
+          "comment": "북서울미술관이 가깝긴 한데 미디어아트는 평소에 잘 안 봐서 굳이 찾아갈지 모르겠네요. 무료라 부담은 없지만 주말엔 주로 쉬거나 게임을 해서 생각이 잘 안 납니다.",
+          "would_change_mind": "농구 관련 팝업이나 제가 관심 있는 브랜드와의 협업 전시라면 한 번쯤 가볼 것 같습니다.",
+          "evidence": "지난 1년 전시 2회, 평소 주말엔 취미/오락활동 위주",
+          "violations": []
+        },
+        {
+          "id": "P08",
+          "age": "40대",
+          "sex": "남성",
+          "district": "노원구",
+          "region": "시설과 같은 자치구(가까움)",
+          "weekpart": "주중",
+          "weight": 0.13003127011252408,
+          "twin_visited_exh_or_museum": 1,
+          "visit_probability": 10.0,
+          "interest": 2,
+          "intent": "안 가겠다",
+          "when": "가지 않음",
+          "barrier": "관심 있는 프로그램이 없다",
+          "channel": "포털 검색·블로그",
+          "comment": "노원구에 있긴 하지만 주중에는 일하고 주말에는 집에서 쉬고 싶어서 굳이 미디어아트 전시까지 찾아갈 일은 없을 것 같습니다.",
+          "would_change_mind": "퇴근길에 혼자 가볍게 들러서 머리를 비울 수 있는 직장인 맞춤형 야간 프로그램이 있다면 고민해 보겠습니디.",
+          "evidence": "지난 1년 전시회 0회 관람 및 주말 주로 휴식 활동 선호",
+          "violations": []
+        }
+      ],
+      "panels": {
+        "visitors": "예상 관람층(LG 구성 × 관람 성향, 실제 관람 경험자 응답 기반) — 기획안 반응·개선 아이디어",
+        "non_visitors": "시설 주변 비관람층(지난 1년 전시·박물관 0회 실제 응답 기반) — 걸림돌·유입 조건"
+      },
+      "caveats": [
+        "가상 응답(합성 의견)이며 실제 설문이 아닙니다. 기획안의 우려·개선 아이디어 발굴용으로 사용하세요.",
+        "가상 응답의 방문 의향은 실제 관람률과 다릅니다(검증: 일반 시민 대상 LLM 추정 26.6% vs 실제 11.1%). 비율을 수요 예측으로 해석하지 마세요.",
+        "전시 간 인기 순위 판단에는 쓰지 마세요(검증 실패: 과거 전시 43건 순위상관 0.10).",
+        "언제 가겠다(주중/주말) 응답은 실제보다 주말 쏠림이 크게 과장됩니다(검증: LG 실제 주말/평일 1일당 1.38배 vs 인터뷰 5~18배). 시기 판단은 LG U+ 구성을 쓰세요.",
+        "관람객 수 예측(시뮬레이터)에는 반영되지 않습니다."
+      ],
+      "non_visitor_panel": {
+        "n": 4,
+        "summary": {
+          "panel_real_exh_or_museum_rate_pct": 0.0,
+          "evidence_examples": [
+            "[50대 여성] 지난 1년 전시 0회 및 안산 거주",
+            "[60대 이상 여성] 지난 1년 전시 0회 및 자연 풍경 선호 성향",
+            "[20대 남성] 지난 1년 전시 0회 및 평소 주로 게임이나 취미 오락활동 위주로 시간을 보내는 생활 조건",
+            "[60대 이상 남성] 지난 1년 전시 0회 관람 및 주로 취미/오락활동 위주로 여가를 보내는 성향"
+          ],
+          "visit_probability_mean": 4.1,
+          "visit_probability_note": "인물별 '이 기간에 실제로 갈 확률'(0~100) 가중 평균 — 패널 간 비교용. 검증: 실제 관람 경험과 순위상관 0.62(3지선다 대신 채택), 절대 수준은 수요 예측이 아님",
+          "intent_pct": {
+            "안 가겠다": 100.0
+          },
+          "interest_mean": 1.19,
+          "when_pct": {
+            "가지 않음": 100.0
+          },
+          "barrier_pct": {
+            "관심 있는 프로그램이 없다": 76.9,
+            "가까운 곳에 시설이 없다(거리)": 23.1
+          },
+          "channel_pct": {
+            "지인 추천": 33.5,
+            "뉴스·기사": 24.5,
+            "포털 검색·블로그": 23.1,
+            "유튜브": 18.9
+          },
+          "by_age": {
+            "20대": {
+              "n": 1,
+              "intent_yes_pct": 0.0,
+              "interest_mean": 2.0
+            },
+            "50대": {
+              "n": 1,
+              "intent_yes_pct": 0.0,
+              "interest_mean": 1.0
+            },
+            "60대 이상": {
+              "n": 2,
+              "intent_yes_pct": 0.0,
+              "interest_mean": 1.0
+            }
+          },
+          "quotes": [
+            "[20대 남성, 강북구] 미디어아트나 전시회 같은 건 솔직히 평소에 찾아보지도 않고, 게임이나 하거나 쉬는 게 더 편해서 굳이 발걸음이 안 갈 것 같아요.",
+            "[50대 여성, 안산시] 안산에 살면서 노원구에 있는 북서울미술관까지 찾아가는 건 거리가 너무 멀어서 엄두가 안 나요. 평소에 미술 전시도 거의 안 보는 편이라 굳이 찾아갈 일은 없을 것 같아요.",
+            "[60대 이상 여성, 의정부시] 의정부에서 서울까지 미디어아트를 보러 가는 것은 손자 돌보고 살림하는 나에게는 먼 나라 이야기처럼 느껴져서 굳이 가지 않을 것 같아요.",
+            "[60대 이상 남성, 도봉구] 택시 운전 끝나고 쉬기도 바쁜데 미디어아트 같은 거에는 별로 흥미가 안 갑니다. 솔직히 가본 적도 없고 앞으로도 굳이 찾아갈 일은 없을 겁니다."
+          ],
+          "change_mind": [
+            "집 근처 안산의 문화예술회관이나 가까운 곳에서 이런 무료 체험전이 열린다면 한번 가볼 의향이 생길 것 같아요.",
+            "복잡한 서울 미술관 대신 집 근처 수목원에서 계절 꽃을 보는 프로그램이라면 한번 생각해 보겠어요.",
+            "게임 캐릭터나 제가 좋아하는 서브컬처 IP와 직접 콜라보레이션한 체험형 콘텐츠라면 한번쯤 솔깃했을 것 같습니다.",
+            "바둑이나 성당 관련해서 마음을 편하게 해주는 프로그램이라면 모를까, 전시회 자체는 생각이 없습니다."
+          ],
+          "answer_check": {
+            "n": 4,
+            "passed": 4,
+            "by_type": {},
+            "rule": "실제 응답자 근거 수치·기획안 조건·답변 내부 일관성 규칙 점검, 위반 응답은 통계·인용에서 제외"
+          },
+          "barrier_top": {
+            "value": "관심 있는 프로그램이 없다",
+            "support_pct": 85,
+            "stable": true,
+            "candidates": [
+              "관심 있는 프로그램이 없다",
+              "가까운 곳에 시설이 없다(거리)"
+            ],
+            "n": 4
+          },
+          "channel_top": {
+            "value": "포털 검색·블로그",
+            "support_pct": 24,
+            "stable": false,
+            "candidates": [
+              "포털 검색·블로그",
+              "지인 추천"
+            ],
+            "n": 4
+          },
+          "visit_probability_ci80": [
+            1.1,
+            8.1
+          ]
+        },
+        "answers": [
+          {
+            "id": "P01",
+            "age": "50대",
+            "sex": "여성",
+            "district": "안산시",
+            "region": "수도권(경기·인천)",
+            "weekpart": "주중",
+            "weight": 0.23074054124636828,
+            "twin_visited_exh_or_museum": 0,
+            "visit_probability": 0.0,
+            "interest": 1,
+            "intent": "안 가겠다",
+            "when": "가지 않음",
+            "barrier": "가까운 곳에 시설이 없다(거리)",
+            "channel": "포털 검색·블로그",
+            "comment": "안산에 살면서 노원구에 있는 북서울미술관까지 찾아가는 건 거리가 너무 멀어서 엄두가 안 나요. 평소에 미술 전시도 거의 안 보는 편이라 굳이 찾아갈 일은 없을 것 같아요.",
+            "would_change_mind": "집 근처 안산의 문화예술회관이나 가까운 곳에서 이런 무료 체험전이 열린다면 한번 가볼 의향이 생길 것 같아요.",
+            "evidence": "지난 1년 전시 0회 및 안산 거주",
+            "violations": []
+          },
+          {
+            "id": "P02",
+            "age": "60대 이상",
+            "sex": "여성",
+            "district": "의정부시",
+            "region": "수도권(경기·인천)",
+            "weekpart": "주중",
+            "weight": 0.33543727352854763,
+            "twin_visited_exh_or_museum": 0,
+            "visit_probability": 0.0,
+            "interest": 1,
+            "intent": "안 가겠다",
+            "when": "가지 않음",
+            "barrier": "관심 있는 프로그램이 없다",
+            "channel": "지인 추천",
+            "comment": "의정부에서 서울까지 미디어아트를 보러 가는 것은 손자 돌보고 살림하는 나에게는 먼 나라 이야기처럼 느껴져서 굳이 가지 않을 것 같아요.",
+            "would_change_mind": "복잡한 서울 미술관 대신 집 근처 수목원에서 계절 꽃을 보는 프로그램이라면 한번 생각해 보겠어요.",
+            "evidence": "지난 1년 전시 0회 및 자연 풍경 선호 성향",
+            "violations": []
+          },
+          {
+            "id": "P03",
+            "age": "20대",
+            "sex": "남성",
+            "district": "강북구",
+            "region": "서울 다른 자치구",
+            "weekpart": "주중",
+            "weight": 0.18856788430777263,
+            "twin_visited_exh_or_museum": 0,
+            "visit_probability": 15.0,
+            "interest": 2,
+            "intent": "안 가겠다",
+            "when": "가지 않음",
+            "barrier": "관심 있는 프로그램이 없다",
+            "channel": "유튜브",
+            "comment": "미디어아트나 전시회 같은 건 솔직히 평소에 찾아보지도 않고, 게임이나 하거나 쉬는 게 더 편해서 굳이 발걸음이 안 갈 것 같아요.",
+            "would_change_mind": "게임 캐릭터나 제가 좋아하는 서브컬처 IP와 직접 콜라보레이션한 체험형 콘텐츠라면 한번쯤 솔깃했을 것 같습니다.",
+            "evidence": "지난 1년 전시 0회 및 평소 주로 게임이나 취미 오락활동 위주로 시간을 보내는 생활 조건",
+            "violations": []
+          },
+          {
+            "id": "P04",
+            "age": "60대 이상",
+            "sex": "남성",
+            "district": "도봉구",
+            "region": "서울 다른 자치구",
+            "weekpart": "주중",
+            "weight": 0.24525430091731135,
+            "twin_visited_exh_or_museum": 0,
+            "visit_probability": 5.0,
+            "interest": 1,
+            "intent": "안 가겠다",
+            "when": "가지 않음",
+            "barrier": "관심 있는 프로그램이 없다",
+            "channel": "뉴스·기사",
+            "comment": "택시 운전 끝나고 쉬기도 바쁜데 미디어아트 같은 거에는 별로 흥미가 안 갑니다. 솔직히 가본 적도 없고 앞으로도 굳이 찾아갈 일은 없을 겁니다.",
+            "would_change_mind": "바둑이나 성당 관련해서 마음을 편하게 해주는 프로그램이라면 모를까, 전시회 자체는 생각이 없습니다.",
+            "evidence": "지난 1년 전시 0회 관람 및 주로 취미/오락활동 위주로 여가를 보내는 성향",
+            "violations": []
+          }
+        ]
+      },
+      "target_panel": {
+        "ages": [
+          "30대",
+          "40대"
+        ],
+        "n": 4,
+        "summary": {
+          "panel_real_exh_or_museum_rate_pct": 100.0,
+          "evidence_examples": [
+            "[30대 여성] 지난 1년 전시 3회 관람했으나 주로 집에서 취미 활동을 즐기는 생활 패턴",
+            "[30대 여성] 평소 잔잔한 인디 음악을 들으며 집에서 쉬는 걸 좋아하고 최신 유행하는 전시보다는 소소한 취향을 선호하는 점",
+            "[40대 여성] 지난 1년 전시 0회, 주중 주로 외출 및 바쁜 일상",
+            "[40대 남성] 지난 1년 전시 0회 관람 및 평일 여가 주로 취미·오락활동 선호"
+          ],
+          "visit_probability_mean": 23.2,
+          "visit_probability_note": "인물별 '이 기간에 실제로 갈 확률'(0~100) 가중 평균 — 패널 간 비교용. 검증: 실제 관람 경험과 순위상관 0.62(3지선다 대신 채택), 절대 수준은 수요 예측이 아님",
+          "intent_pct": {
+            "잘 모르겠다": 100.0
+          },
+          "interest_mean": 2.0,
+          "when_pct": {
+            "주중 저녁": 77.9,
+            "주말 낮": 22.1
+          },
+          "barrier_pct": {
+            "관심 있는 프로그램이 없다": 69.9,
+            "시간이 없다": 30.1
+          },
+          "channel_pct": {
+            "포털 검색·블로그": 55.7,
+            "인스타그램 등 SNS": 44.3
+          },
+          "by_age": {
+            "30대": {
+              "n": 2,
+              "intent_yes_pct": 0.0,
+              "interest_mean": 2.0
+            },
+            "40대": {
+              "n": 2,
+              "intent_yes_pct": 0.0,
+              "interest_mean": 2.0
+            }
+          },
+          "quotes": [
+            "[30대 여성, 노원구] 노원구에 무료라 가깝긴 한데, 미디어아트 체험전보다는 집에서 넷플릭스 보는 게 더 편해서 굳이 찾아갈지 모르겠어요.",
+            "[30대 여성, 노원구] 북서울미술관이 집 근처라 가깝긴 한데, 미디어아트 체험전은 평소에 즐겨 찾는 스타일이 아니라 굳이 찾아갈지는 모르겠어요.",
+            "[40대 여성, 노원구] 집 근처에 북서울미술관이 있어서 가깝긴 하지만, 평일에 일하고 주말에는 쉬거나 나들이를 가다 보니 전시 보러 갈 여유를 내기가 쉽지 않네요.",
+            "[40대 남성, 노원구] 북서울미술관이 가깝긴 하지만, 평소에 미디어아트나 전시는 잘 안 보게 돼서 일부러 찾아갈지는 모르겠네요."
+          ],
+          "change_mind": [
+            "일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요.",
+            "조용하고 정적인 분위기의 소규모 일러스트 전시나 독립 출판 관련 프로그램이었다면 더 끌렸을 것 같아요.",
+            "퇴근 후에 여유롭게 볼 수 있도록 야간 개장을 하거나 주말에 확실하게 힐링이 될 만한 프로그램이면 고려해보겠어요.",
+            "게임 아트나 SF적인 요소를 결합한 대중적인 서브컬처 성격의 미디어아트라면 퇴근길에 한번 가볼 것 같습니다."
+          ],
+          "answer_check": {
+            "n": 4,
+            "passed": 4,
+            "by_type": {},
+            "rule": "실제 응답자 근거 수치·기획안 조건·답변 내부 일관성 규칙 점검, 위반 응답은 통계·인용에서 제외"
+          },
+          "barrier_top": {
+            "value": "관심 있는 프로그램이 없다",
+            "support_pct": 84,
+            "stable": true,
+            "candidates": [
+              "관심 있는 프로그램이 없다",
+              "시간이 없다"
+            ],
+            "n": 4
+          },
+          "channel_top": {
+            "value": "인스타그램 등 SNS",
+            "support_pct": 51,
+            "stable": false,
+            "candidates": [
+              "인스타그램 등 SNS",
+              "포털 검색·블로그"
+            ],
+            "n": 4
+          },
+          "visit_probability_ci80": [
+            19.7,
+            26.9
+          ]
+        },
+        "answers": [
+          {
+            "id": "P01",
+            "age": "30대",
+            "sex": "여성",
+            "district": "노원구",
+            "region": "시설과 같은 자치구(가까움)",
+            "weekpart": "주말",
+            "weight": 0.22133933033180014,
+            "twin_visited_exh_or_museum": 1,
+            "visit_probability": 30.0,
+            "interest": 2,
+            "intent": "잘 모르겠다",
+            "when": "주말 낮",
+            "barrier": "관심 있는 프로그램이 없다",
+            "channel": "인스타그램 등 SNS",
+            "comment": "노원구에 무료라 가깝긴 한데, 미디어아트 체험전보다는 집에서 넷플릭스 보는 게 더 편해서 굳이 찾아갈지 모르겠어요.",
+            "would_change_mind": "일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요.",
+            "evidence": "지난 1년 전시 3회 관람했으나 주로 집에서 취미 활동을 즐기는 생활 패턴",
+            "violations": []
+          },
+          {
+            "id": "P02",
+            "age": "30대",
+            "sex": "여성",
+            "district": "노원구",
+            "region": "시설과 같은 자치구(가까움)",
+            "weekpart": "주중",
+            "weight": 0.22162337254985118,
+            "twin_visited_exh_or_museum": 1,
+            "visit_probability": 30.0,
+            "interest": 2,
+            "intent": "잘 모르겠다",
+            "when": "주중 저녁",
+            "barrier": "관심 있는 프로그램이 없다",
+            "channel": "인스타그램 등 SNS",
+            "comment": "북서울미술관이 집 근처라 가깝긴 한데, 미디어아트 체험전은 평소에 즐겨 찾는 스타일이 아니라 굳이 찾아갈지는 모르겠어요.",
+            "would_change_mind": "조용하고 정적인 분위기의 소규모 일러스트 전시나 독립 출판 관련 프로그램이었다면 더 끌렸을 것 같아요.",
+            "evidence": "평소 잔잔한 인디 음악을 들으며 집에서 쉬는 걸 좋아하고 최신 유행하는 전시보다는 소소한 취향을 선호하는 점",
+            "violations": []
+          },
+          {
+            "id": "P03",
+            "age": "40대",
+            "sex": "여성",
+            "district": "노원구",
+            "region": "시설과 같은 자치구(가까움)",
+            "weekpart": "주중",
+            "weight": 0.30116197322489124,
+            "twin_visited_exh_or_museum": 1,
+            "visit_probability": 20.0,
+            "interest": 2,
+            "intent": "잘 모르겠다",
+            "when": "주중 저녁",
+            "barrier": "시간이 없다",
+            "channel": "포털 검색·블로그",
+            "comment": "집 근처에 북서울미술관이 있어서 가깝긴 하지만, 평일에 일하고 주말에는 쉬거나 나들이를 가다 보니 전시 보러 갈 여유를 내기가 쉽지 않네요.",
+            "would_change_mind": "퇴근 후에 여유롭게 볼 수 있도록 야간 개장을 하거나 주말에 확실하게 힐링이 될 만한 프로그램이면 고려해보겠어요.",
+            "evidence": "지난 1년 전시 0회, 주중 주로 외출 및 바쁜 일상",
+            "violations": []
+          },
+          {
+            "id": "P04",
+            "age": "40대",
+            "sex": "남성",
+            "district": "노원구",
+            "region": "시설과 같은 자치구(가까움)",
+            "weekpart": "주중",
+            "weight": 0.25587532389345746,
+            "twin_visited_exh_or_museum": 1,
+            "visit_probability": 15.0,
+            "interest": 2,
+            "intent": "잘 모르겠다",
+            "when": "주중 저녁",
+            "barrier": "관심 있는 프로그램이 없다",
+            "channel": "포털 검색·블로그",
+            "comment": "북서울미술관이 가깝긴 하지만, 평소에 미디어아트나 전시는 잘 안 보게 돼서 일부러 찾아갈지는 모르겠네요.",
+            "would_change_mind": "게임 아트나 SF적인 요소를 결합한 대중적인 서브컬처 성격의 미디어아트라면 퇴근길에 한번 가볼 것 같습니다.",
+            "evidence": "지난 1년 전시 0회 관람 및 평일 여가 주로 취미·오락활동 선호",
+            "violations": []
+          }
+        ]
+      }
+    },
+    "weekday_contribution": {
+      "rows": [
+        {
+          "weekday": "수",
+          "days": 6,
+          "visitors": 8510,
+          "share_pct": 15.4,
+          "per_day": 1418,
+          "target_per_day": 550
+        },
+        {
+          "weekday": "목",
+          "days": 6,
+          "visitors": 8090,
+          "share_pct": 14.7,
+          "per_day": 1348,
+          "target_per_day": 523
+        },
+        {
+          "weekday": "금",
+          "days": 5,
+          "visitors": 8060,
+          "share_pct": 14.6,
+          "per_day": 1612,
+          "target_per_day": 630
+        },
+        {
+          "weekday": "토",
+          "days": 7,
+          "visitors": 15210,
+          "share_pct": 27.6,
+          "per_day": 2173,
+          "target_per_day": 962
+        },
+        {
+          "weekday": "일",
+          "days": 7,
+          "visitors": 15240,
+          "share_pct": 27.7,
+          "per_day": 2177,
+          "target_per_day": 966
+        }
+      ],
+      "least_loss_weekday": "목",
+      "least_loss_per_closure_day": 1348,
+      "weekend_vs_weekday_per_day": 1.49,
+      "validation": "요일 구성 오차 중앙 0.38%p (시뮬레이터 교차검증, 7개 시설)"
+    },
+    "segments": {
+      "top": [
+        {
+          "segment": "40대 여성",
+          "expected_visitor_share_pct": 12.4,
+          "lg_presence_share_pct": 8.1
+        },
+        {
+          "segment": "30대 여성",
+          "expected_visitor_share_pct": 11.3,
+          "lg_presence_share_pct": 5.8
+        },
+        {
+          "segment": "40대 남성",
+          "expected_visitor_share_pct": 11.1,
+          "lg_presence_share_pct": 7.6
+        },
+        {
+          "segment": "20대 남성",
+          "expected_visitor_share_pct": 9.8,
+          "lg_presence_share_pct": 9.7
+        }
+      ],
+      "all": [
+        {
+          "segment": "40대 여성",
+          "expected_visitor_share_pct": 12.4,
+          "lg_presence_share_pct": 8.1
+        },
+        {
+          "segment": "30대 여성",
+          "expected_visitor_share_pct": 11.3,
+          "lg_presence_share_pct": 5.8
+        },
+        {
+          "segment": "40대 남성",
+          "expected_visitor_share_pct": 11.1,
+          "lg_presence_share_pct": 7.6
+        },
+        {
+          "segment": "20대 남성",
+          "expected_visitor_share_pct": 9.8,
+          "lg_presence_share_pct": 9.7
+        },
+        {
+          "segment": "50대 여성",
+          "expected_visitor_share_pct": 9.3,
+          "lg_presence_share_pct": 13.6
+        },
+        {
+          "segment": "60대 이상 여성",
+          "expected_visitor_share_pct": 9.3,
+          "lg_presence_share_pct": 17.3
+        },
+        {
+          "segment": "20대 여성",
+          "expected_visitor_share_pct": 8.9,
+          "lg_presence_share_pct": 5.6
+        },
+        {
+          "segment": "60대 이상 남성",
+          "expected_visitor_share_pct": 7.9,
+          "lg_presence_share_pct": 13.5
+        },
+        {
+          "segment": "30대 남성",
+          "expected_visitor_share_pct": 7.4,
+          "lg_presence_share_pct": 5.7
+        },
+        {
+          "segment": "50대 남성",
+          "expected_visitor_share_pct": 6.1,
+          "lg_presence_share_pct": 10.3
+        },
+        {
+          "segment": "20대 미만 여성",
+          "expected_visitor_share_pct": 3.6,
+          "lg_presence_share_pct": 1.7
+        },
+        {
+          "segment": "20대 미만 남성",
+          "expected_visitor_share_pct": 2.9,
+          "lg_presence_share_pct": 1.2
+        }
+      ],
+      "method": "LG U+ 같은 시설·기간 성·연령 인원 x 서울서베이 2025 성·연령별 연간 전시·박물관 관람 횟수",
+      "validation": "성·연령 집단별 관람 성향 순위상관 0.72(실제 응답자 144명) — 인터뷰 LLM(0.06~0.71)보다 안정적",
+      "sample_quality": "OK",
+      "sample_note": null
+    },
+    "decision_card": {
+      "rows": [
+        {
+          "question": "언제 여는 것이 좋은가(기간)",
+          "answer": "2026-09-24~2026-11-06가 목표층 참고값 기준 +35%",
+          "simulator": "현재안 23,080 vs 최선 대안 31,210 (순위 신뢰 가능)",
+          "lg": "목표층 기준이면 LG 월·주중/주말 성·연령 구성으로 기간별 목표층 인원 계산",
+          "interview": "사용 안 함(시기 응답 검증 실패)",
+          "reliability": "순위 신뢰 가능",
+          "source_label": "시뮬레이터"
+        },
+        {
+          "question": "목표 인원을 달성할 수 있나",
+          "answer": "목표층 인원 30,000명 목표 → 달성 확률 약 5% (달성 어려움, 예측 23,080명)",
+          "simulator": "검증 창 88개의 실측/예측 비율 분포(SeMA_42d)로 계산",
+          "lg": "목표층이면 LG 성·연령 구성 x 서울서베이 보정 인원 기준",
+          "interview": "-",
+          "reliability": "확률 보정 검증 ECE 0.013",
+          "source_label": "시뮬레이터"
+        },
+        {
+          "question": "기간을 늘리거나 줄이면",
+          "answer": "목표 30,000명: 현재 기간으로 달성 확률 5% → 2027-01-24까지(+28일) 운영하면 74%",
+          "simulator": "2주 연장 시 +19%(27,380명), 늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 (하루 480명 vs 현재 평균 740명) / 2주 단축 시 -23%",
+          "lg": "목표층 기준이면 LG 성·연령 구성으로 기간별 목표층 인원 계산",
+          "interview": "-",
+          "reliability": "우세 가능성(검증 적중 83%) · 기준 관람 흐름(계절·요일·연휴) 검증값입니다. 프로그램 효과의 기간별 감소는 개막 22건 기반이라 방향만 참고하세요.",
+          "source_label": "시뮬레이터"
+        },
+        {
+          "question": "어느 요일에 힘을 줄까(주중/주말)",
+          "answer": "목표층 비중이 주말에 더 높습니다 / 평일을 하루 더 쉰다면 목요일 손실이 가장 작음(하루 약 1,348명)",
+          "simulator": "주말 1일 관람객 = 평일의 1.49배",
+          "lg": "목표층 비중 주말/주중 1.29배",
+          "interview": "응답자 중 주말 선호 53% — 시기 응답은 검증 실패(LG 실제 주말/평일 1일당 1.38배인데 인터뷰는 모델·조건에 따라 5~18배로 흔들림), 판단에 쓰지 않음",
+          "reliability": "높음(시뮬레이터 요일 구성 오차 0.4%p) / LG 신호 품질 LOW — 목표층 주중·주말 비중은 주변 직장인·거주자 영향이 섞일 수 있음",
+          "source_label": "시뮬레이터"
+        },
+        {
+          "question": "누가 올까 / 목표층 규모",
+          "answer": "목표층 약 23,080명(비중 41.4%) · 가장 많이 올 층: 40대 여성(12.4%), 30대 여성(11.3%), 40대 남성(11.1%)",
+          "simulator": "전체 55,110명 x 목표층 비중",
+          "lg": "같은 시설·기간 성·연령 구성 (x 서울서베이 관람 성향 보정)",
+          "interview": "가상 방문 확률 목표층 패널 23.2% vs 전체 예상관람층 16.1% (차이 80% 범위 +0.6~+13.8%p) — 목표층 반응이 더 좋음 (패널 간 상대 비교, 실제 관람 경험과 순위상관 0.62, 반복 패널 검증에서 범위 기준 판단은 충돌 0%)",
+          "reliability": "중간(규모는 참고값, 층 간 순위는 검증 0.72)",
+          "source_label": "시뮬레이터"
+        },
+        {
+          "question": "어디에·무엇으로 알릴까",
+          "answer": "핵심 배후지 노원구 79.1%, 도봉구 3.0%, 중랑구 1.7% / 주말에 더 오는 지역 고양시, 동대문구, 강동구 / 상대적으로 덜 오는 지역 종로구, 은평구, 서대문구",
+          "simulator": "-",
+          "lg": "거주지 분포(상·하반기 안정성 0.99), 동일 유형 시설 대비 유입 지수",
+          "interview": "주된 정보 경로 판단 보류 — 후보 인스타그램 등 SNS, 유튜브(패널 8명으로는 1위가 불안정)",
+          "reliability": "높음(지역) / 참고(채널: 가상 응답)",
+          "source_label": "시뮬레이터"
+        },
+        {
+          "question": "무엇이 걸림돌인가 / 무엇을 바꿀까",
+          "answer": "예상관람층: 관심 있는 프로그램이 없다 64.7% (재표본 지지 86%) / 비관람층: 관심 있는 프로그램이 없다 76.9% (재표본 지지 85%)",
+          "simulator": "민감도: 보통",
+          "lg": "인터뷰 대상자 구성(성·연령·거주지·주중/주말) = LG 같은 시설·기간",
+          "interview": "일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요.; 평일 밤늦게까지 야간 개장해서 퇴근 후에 가볍게 들릴 수 있으면 좋겠어요.",
+          "consistency": [
+            "기획안 조건·LG 사실과 어긋나는 응답 없음",
+            "예상관람층 답변 규칙 점검 8/8 통과",
+            "비관람층 답변 규칙 점검 4/4 통과"
+          ],
+          "reliability": "참고(정성 의견)",
+          "source_label": "시뮬레이터"
+        }
+      ],
+      "tier": "A",
+      "principles": [
+        "숫자는 시뮬레이터·LG U+(·서울서베이)에서만 나옵니다.",
+        "언제(주중/주말)는 LG U+ 실제 구성으로 판단합니다(인터뷰 시기 응답은 검증 실패).",
+        "가상인터뷰는 이유·조건·채널을 설명하는 근거로만 씁니다.",
+        "가상인터뷰 결론은 재표본으로 안정적일 때만 단정하고, 규칙 점검(실제 근거·기획안 조건·답변 일관성)을 통과한 답변만 씁니다.",
+        "배후지가 겹치는 시설의 행사 경고는 검증에서 효과가 없어 넣지 않았습니다."
+      ]
+    },
+    "report": {
+      "backend": "template",
+      "text": "> 입력 해석 안내\n> - 지정 휴관일: 2026-12-25\n\n## 서울시립 북서울미술관 · 미디어아트 체험전 (2026-11-14 ~ 2026-12-27, 운영 31일)\n**결론:** 프로그램 포함 시 예상 관람객 55,110명으로, 미포함 48,320명 대비 +6,780명(+14.0%)입니다. 효과 신뢰도는 MEDIUM입니다(이 시설의 검증된 과거 개막 4건).\n- 미포함 관람객 80% 예측구간: 41,620 ~ 60,680명 (실측 포함률 검증 82%)\n- 포함 시 80% 예측구간: 47,470 ~ 69,200명\n- 증가율 정확도 참고: 과거 개막 효과 재현 시 평균 오차 20.1%p, 증감 방향 일치 91%\n- 목표층(30대·40대) 참고값: 13,120 → 15,120명 (Culture+ 구성비 27.1%, 실제 관람객 구성과 다를 수 있음)\n  · 관람 성향 보정 시(서울서베이 성·연령별 전시·박물관 관람 횟수 가중): 비중 41.4% → 20,010 → 23,080명\n- 효과가 가장 큰 주: 1주차(2026-11-14~2026-11-20) +43.3%\n**왜 이 숫자인가 (요인별 기여, 요인 제거 비교)**\n- 공휴일·연휴 +40명(+0.1%), 방학 -30명(-0.1%), 날씨(기온·강수·눈) -5,730명(-11.9%), 주말 효과 +9,100명(+18.8%), 신규 프로그램(전시 효과) +6,790명(+14.1%)\n- 민감도: 날씨·효과 크기 시나리오 간 차이 최대 34.1% → 결과 견고성 보통\n**방문객 배후지·홍보 (LG U+ Culture+)**\n- 주요 유입 지역: 노원구 79.1%, 도봉구 3.0%, 중랑구 1.7%, 성북구 1.4%, 의정부시 1.3% (서울 거주 91.2%)\n- 주말 여가 유입이 두드러진 지역(주말 홍보 후보): 고양시(주말 0.7% / 주중 0.4%), 동대문구(주말 0.8% / 주중 0.5%), 강동구(주말 0.6% / 주중 0.5%)\n- 같은 유형 시설 대비 덜 오는 지역(거리 미보정, 참고): 종로구(0.4% vs 평균 8.7%), 은평구(0.2% vs 평균 3.8%), 서대문구(0.1% vs 평균 2.8%)\n- 목표층(30대·40대) 비중 주말 30.4% / 주중 23.6% → 목표층 비중이 주말에 더 높습니다 (참고)\n**운영 조건 점검**\n- [INFO] 운영 31일 (시설 정기휴관 6일, 입력 휴관 7일 제외)\n- [WARN] 작년 같은 기간 기존 전시 5건과 겹칩니다(서도호와 아이들 : 아트랜드, 하늘이 극장이 되고, 극장이 하늘에 있으니, 예술가의 연구-미완의 식물지, 예술가의 연구-꽃 시계). 검증 결과 기존 전시와 겹치는 기간보다 공백기를 채울 때 효과가 큽니다.\n- [OK] 최대 예상 일 관람객 3,257명으로 과거 상위 5%(3,962명) 이내입니다.\n- [INFO] 기간 내 공휴일 1일(2026-12-25). 공휴일 관람객은 과소추정 경향이 있습니다.\n- [INFO] 작년 같은 기간 이 시설에서 대형 행사가 있었습니다(제17회 언리미티드 에디션 - 서울아트북페어 2025). 기준선은 일회성 급증을 제외하고 계산하므로, 올해도 열리면 실제 관람객이 더 많을 수 있습니다.\n- [INFO] 노원구 같은 기간 문화행사 14건 (교육/체험 8, 전시/미술 6)\n**대안 기간(같은 길이, 목표: 목표층 참고값)**\n- 2026-09-24 ~ 2026-11-06: 목표층 참고값 31,210명, 총 관람객(포함) 73,600명 (+15.1%) — 현재안 대비 목표층 참고값 +35.2% [순위 신뢰 가능]\n- 2026-09-10 ~ 2026-10-23: 목표층 참고값 30,610명, 총 관람객(포함) 76,580명 (+17.9%) — 현재안 대비 목표층 참고값 +32.6% [순위 신뢰 가능]\n- 2026-10-08 ~ 2026-11-20: 목표층 참고값 29,270명, 총 관람객(포함) 64,860명 (+16.9%) — 현재안 대비 목표층 참고값 +26.8% [순위 신뢰 가능]\n**가상 인터뷰 — 예상 관람층 패널 8명 (합성 의견, 실제 서울시민 응답 근거)**\n- 반응: 안 가겠다 52.8%, 잘 모르겠다 47.2% (관심도 평균 2.09/5, 수요 예측 아님)\n- 걸림돌: 관심 있는 프로그램이 없다 64.7%, 시간이 없다 22.2%, 문화예술 자체에 관심이 없다 13.1% / 선호 시간: 가지 않음 52.8%, 주말 낮 25.0%, 주중 낮 11.3% / 접할 경로: 인스타그램 등 SNS 47.2%, 유튜브 15.3%, 현수막·지하철 광고 13.1%\n- \"[20대 여성, 노원구] 노원구 살아서 북서울미술관이 가까운데, 평일엔 일하고 주말엔 쉬다 보면 가기 귀찮아서 아마 안 가게 될 것 같아요.\"\n- \"[30대 여성, 노원구] 노원구에 있어 가깝고 무료라 솔직히 끌리긴 하지만, 유치원 업무로 평일에 지쳐서 주말엔 그냥 쉬고 싶을 것 같아요.\"\n- \"[40대 남성, 노원구] 노원구에 있긴 하지만 주중에는 일하고 주말에는 집에서 쉬고 싶어서 굳이 미디어아트 전시까지 찾아갈 일은 없을 것 같습니다.\"\n- 이렇게 바뀌면 가겠다: 일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요. / 평일 밤늦게까지 야간 개장해서 퇴근 후에 가볍게 들릴 수 있으면 좋겠어요. / 아이들과 함께 체험할 수 있는 주말 프로그램이 있거나, 퇴근 후 저녁 시간에 여유롭게 볼 수 있다면 좋겠어요.\n- 목표층(30대·40대) 패널 반응: 잘 모르겠다 100.0%, 걸림돌 관심 있는 프로그램이 없다 69.9%, 시간이 없다 30.1%\n**가상 인터뷰 — 주변 비관람층 패널 4명 (지난 1년 전시·박물관 0회 실제 응답 근거)**\n- 안 오는 이유: 관심 있는 프로그램이 없다 76.9%, 가까운 곳에 시설이 없다(거리) 23.1% / 닿을 경로: 지인 추천 33.5%, 뉴스·기사 24.5%, 포털 검색·블로그 23.1%\n- 이렇게 바뀌면 와 볼 의향: 집 근처 안산의 문화예술회관이나 가까운 곳에서 이런 무료 체험전이 열린다면 한번 가볼 의향이 생길 것 같아요. / 복잡한 서울 미술관 대신 집 근처 수목원에서 계절 꽃을 보는 프로그램이라면 한번 생각해 보겠어요. / 게임 캐릭터나 제가 좋아하는 서브컬처 IP와 직접 콜라보레이션한 체험형 콘텐츠라면 한번쯤 솔깃했을 것 같습니다.\n- 가상 응답(합성 의견)이며 실제 설문이 아닙니다. 기획안의 우려·개선 아이디어 발굴용으로 사용하세요.\n**주의:** 과거 패턴 기반 예측이며 인과효과가 아닙니다.\n- 일부 날짜의 효과가 과거 관측 상위 10%(+54%)를 넘어 상한을 적용했습니다.\n- 방문층 비중은 LG Culture+(시설 주변 유동인구) 구성이며 실제 관람객 구성과 다를 수 있습니다(예: 미술관 관람객 조사 20~30대 60~70% vs Culture+ 약 20%).\n\n## 통합 판단표 (시뮬레이터 · LG U+ · 가상인터뷰)\n\n### 언제 여는 것이 좋은가(기간)\n- **판단:** 2026-09-24~2026-11-06가 목표층 참고값 기준 +35%\n- 시뮬레이터: 현재안 23,080 vs 최선 대안 31,210 (순위 신뢰 가능)\n- LG U+: 목표층 기준이면 LG 월·주중/주말 성·연령 구성으로 기간별 목표층 인원 계산\n- 가상인터뷰: 사용 안 함(시기 응답 검증 실패)\n- 신뢰도: 순위 신뢰 가능\n\n### 목표 인원을 달성할 수 있나\n- **판단:** 목표층 인원 30,000명 목표 → 달성 확률 약 5% (달성 어려움, 예측 23,080명)\n- 시뮬레이터: 검증 창 88개의 실측/예측 비율 분포(SeMA_42d)로 계산\n- LG U+: 목표층이면 LG 성·연령 구성 x 서울서베이 보정 인원 기준\n- 신뢰도: 확률 보정 검증 ECE 0.013\n\n### 기간을 늘리거나 줄이면\n- **판단:** 목표 30,000명: 현재 기간으로 달성 확률 5% → 2027-01-24까지(+28일) 운영하면 74%\n- 시뮬레이터: 2주 연장 시 +19%(27,380명), 늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 (하루 480명 vs 현재 평균 740명) / 2주 단축 시 -23%\n- LG U+: 목표층 기준이면 LG 성·연령 구성으로 기간별 목표층 인원 계산\n- 신뢰도: 우세 가능성(검증 적중 83%) · 기준 관람 흐름(계절·요일·연휴) 검증값입니다. 프로그램 효과의 기간별 감소는 개막 22건 기반이라 방향만 참고하세요.\n\n### 어느 요일에 힘을 줄까(주중/주말)\n- **판단:** 목표층 비중이 주말에 더 높습니다 / 평일을 하루 더 쉰다면 목요일 손실이 가장 작음(하루 약 1,348명)\n- 시뮬레이터: 주말 1일 관람객 = 평일의 1.49배\n- LG U+: 목표층 비중 주말/주중 1.29배\n- 가상인터뷰: 응답자 중 주말 선호 53% — 시기 응답은 검증 실패(LG 실제 주말/평일 1일당 1.38배인데 인터뷰는 모델·조건에 따라 5~18배로 흔들림), 판단에 쓰지 않음\n- 신뢰도: 높음(시뮬레이터 요일 구성 오차 0.4%p) / LG 신호 품질 LOW — 목표층 주중·주말 비중은 주변 직장인·거주자 영향이 섞일 수 있음\n\n### 누가 올까 / 목표층 규모\n- **판단:** 목표층 약 23,080명(비중 41.4%) · 가장 많이 올 층: 40대 여성(12.4%), 30대 여성(11.3%), 40대 남성(11.1%)\n- 시뮬레이터: 전체 55,110명 x 목표층 비중\n- LG U+: 같은 시설·기간 성·연령 구성 (x 서울서베이 관람 성향 보정)\n- 가상인터뷰: 가상 방문 확률 목표층 패널 23.2% vs 전체 예상관람층 16.1% (차이 80% 범위 +0.6~+13.8%p) — 목표층 반응이 더 좋음 (패널 간 상대 비교, 실제 관람 경험과 순위상관 0.62, 반복 패널 검증에서 범위 기준 판단은 충돌 0%)\n- 신뢰도: 중간(규모는 참고값, 층 간 순위는 검증 0.72)\n\n### 어디에·무엇으로 알릴까\n- **판단:** 핵심 배후지 노원구 79.1%, 도봉구 3.0%, 중랑구 1.7% / 주말에 더 오는 지역 고양시, 동대문구, 강동구 / 상대적으로 덜 오는 지역 종로구, 은평구, 서대문구\n- LG U+: 거주지 분포(상·하반기 안정성 0.99), 동일 유형 시설 대비 유입 지수\n- 가상인터뷰: 주된 정보 경로 판단 보류 — 후보 인스타그램 등 SNS, 유튜브(패널 8명으로는 1위가 불안정)\n- 신뢰도: 높음(지역) / 참고(채널: 가상 응답)\n\n### 무엇이 걸림돌인가 / 무엇을 바꿀까\n- **판단:** 예상관람층: 관심 있는 프로그램이 없다 64.7% (재표본 지지 86%) / 비관람층: 관심 있는 프로그램이 없다 76.9% (재표본 지지 85%)\n- 시뮬레이터: 민감도: 보통\n- LG U+: 인터뷰 대상자 구성(성·연령·거주지·주중/주말) = LG 같은 시설·기간\n- 가상인터뷰: 일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요.; 평일 밤늦게까지 야간 개장해서 퇴근 후에 가볍게 들릴 수 있으면 좋겠어요.\n- 일치 점검: 기획안 조건·LG 사실과 어긋나는 응답 없음\n- 일치 점검: 예상관람층 답변 규칙 점검 8/8 통과\n- 일치 점검: 비관람층 답변 규칙 점검 4/4 통과\n- 신뢰도: 참고(정성 의견)\n\n원칙: 숫자는 시뮬레이터·LG U+(·서울서베이)에서만 나옵니다. 언제(주중/주말)는 LG U+ 실제 구성으로 판단합니다(인터뷰 시기 응답은 검증 실패). 가상인터뷰는 이유·조건·채널을 설명하는 근거로만 씁니다. 가상인터뷰 결론은 재표본으로 안정적일 때만 단정하고, 규칙 점검(실제 근거·기획안 조건·답변 일관성)을 통과한 답변만 씁니다. 배후지가 겹치는 시설의 행사 경고는 검증에서 효과가 없어 넣지 않았습니다.\n\n## 추천 기획안 (현재안 → 추천안, 다시 계산)\n\n**판단: 2개 항목 조정 권장**\n\n| 항목 | 현재안 | 추천안 | 근거 |\n|---|---|---|---|\n| 운영 기간 | 2026-11-14~2026-12-27 | 2026-09-24~2026-11-06 | 목표층 참고값 기준 +35% (순위 신뢰 가능) |\n| 운영 길이 | ~2026-11-06 | ~2026-11-20 (2주 연장) | 목표 30,000명 달성 확률 65% → 97% (우세 가능성(검증 적중 83%)) |\n\n- 현재안: 2026-11-14~2026-12-27, 운영 31일, 예상 55,110명 (80% 범위 47,470~69,200명)\n- 추천안: 2026-09-24~2026-11-20, 운영 42일, 예상 86,590명 (80% 범위 73,820~106,010명) → **+57.1%**\n- 목표층: 23,080명 → 37,210명 (+61.2%)\n- 목표 달성 확률: 5% → 97%\n\n**선택 사항**\n- 운영 인력이 부족하면 목요일 추가 휴관의 손실이 가장 작음(하루 약 1,348명)\n\n**함께 할 일 (누구·어디·무엇)**\n- 주요 대상: 가장 많이 올 층 중심으로 기획·홍보: 40대 여성(12.4%), 30대 여성(11.3%), 40대 남성(11.1%) — LG U+ × 서울서베이 관람 성향, 층 간 순위 검증 0.72\n- 홍보 지역: 핵심 배후지 노원구, 도봉구, 중랑구 집중, 확장 후보(상대적으로 덜 오는 곳) 종로구, 은평구, 서대문구 — LG U+ 거주지 분포, 높음(상·하반기 안정성 0.99)\n- 목표층 요일: 목표층 비중이 주말에 더 높습니다 — LG U+ 성·연령 × 주중/주말, 참고\n- 걸림돌 대응: 예상관람층의 주된 걸림돌 '관심 있는 프로그램이 없다' 해소 방안 마련 — 가상인터뷰(재표본 지지 86%), 참고(가상 응답)\n- 신규층 유입: 비관람층의 주된 걸림돌 '관심 있는 프로그램이 없다' — 신규 관람객 유입 조건으로 검토 — 가상인터뷰 비관람층(재표본 지지 85%), 참고(가상 응답)\n- 콘텐츠 보완 아이디어: 일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요. / 평일 밤늦게까지 야간 개장해서 퇴근 후에 가볍게 들릴 수 있으면 좋겠어요. / 아이들과 함께 체험할 수 있는 주말 프로그램이 있거나, 퇴근 후 저녁 시간에 여유롭게 볼 수 있다면 좋겠어요. — 가상인터뷰(규칙 점검 통과 응답), 아이디어 발굴용(관람객 수에는 반영 안 함)\n\n주의: 추천안 숫자는 같은 시뮬레이터로 다시 계산한 값이며 80% 범위를 함께 봐야 합니다. 휴관 규칙은 입력 그대로 새 기간에 적용했습니다. 콘텐츠·홍보 행동은 관람객 수 계산에 반영하지 않았습니다(효과 크기 검증 불가, 방향만 신뢰).",
+      "guard": null
+    },
+    "recommended_plan": {
+      "status": "COMPLETED",
+      "tier": "A",
+      "adopted_changes": 2,
+      "verdict": "2개 항목 조정 권장",
+      "recommended_plan": {
+        "facility": "SeMA_북서울미술관",
+        "start_date": "2026-09-24",
+        "end_date": "2026-11-20",
+        "days_of_week": [
+          "WED",
+          "THU",
+          "FRI",
+          "SAT",
+          "SUN"
+        ],
+        "closed_dates": [
+          "2026-12-25"
+        ],
+        "operating_days": 42
+      },
+      "changes": [
+        {
+          "item": "운영 기간",
+          "current": "2026-11-14~2026-12-27",
+          "recommended": "2026-09-24~2026-11-06",
+          "why": "목표층 참고값 기준 +35% (순위 신뢰 가능)",
+          "source": "시뮬레이터 기간 비교"
+        },
+        {
+          "item": "운영 길이",
+          "current": "~2026-11-06",
+          "recommended": "~2026-11-20 (2주 연장)",
+          "why": "목표 30,000명 달성 확률 65% → 97% (우세 가능성(검증 적중 83%))",
+          "source": "시뮬레이터 기간 길이 비교"
+        }
+      ],
+      "optional": [
+        "운영 인력이 부족하면 목요일 추가 휴관의 손실이 가장 작음(하루 약 1,348명)"
+      ],
+      "actions": [
+        {
+          "area": "주요 대상",
+          "action": "가장 많이 올 층 중심으로 기획·홍보: 40대 여성(12.4%), 30대 여성(11.3%), 40대 남성(11.1%)",
+          "source": "LG U+ × 서울서베이 관람 성향",
+          "reliability": "층 간 순위 검증 0.72"
+        },
+        {
+          "area": "홍보 지역",
+          "action": "핵심 배후지 노원구, 도봉구, 중랑구 집중, 확장 후보(상대적으로 덜 오는 곳) 종로구, 은평구, 서대문구",
+          "source": "LG U+ 거주지 분포",
+          "reliability": "높음(상·하반기 안정성 0.99)"
+        },
+        {
+          "area": "목표층 요일",
+          "action": "목표층 비중이 주말에 더 높습니다",
+          "source": "LG U+ 성·연령 × 주중/주말",
+          "reliability": "참고"
+        },
+        {
+          "area": "걸림돌 대응",
+          "action": "예상관람층의 주된 걸림돌 '관심 있는 프로그램이 없다' 해소 방안 마련",
+          "source": "가상인터뷰(재표본 지지 86%)",
+          "reliability": "참고(가상 응답)"
+        },
+        {
+          "area": "신규층 유입",
+          "action": "비관람층의 주된 걸림돌 '관심 있는 프로그램이 없다' — 신규 관람객 유입 조건으로 검토",
+          "source": "가상인터뷰 비관람층(재표본 지지 85%)",
+          "reliability": "참고(가상 응답)"
+        },
+        {
+          "area": "콘텐츠 보완 아이디어",
+          "action": "일식 요리나 평소 관심 있는 메이크업, 일본 감성과 관련된 체험 프로그램이 같이 있으면 더 가보고 싶을 것 같아요. / 평일 밤늦게까지 야간 개장해서 퇴근 후에 가볍게 들릴 수 있으면 좋겠어요. / 아이들과 함께 체험할 수 있는 주말 프로그램이 있거나, 퇴근 후 저녁 시간에 여유롭게 볼 수 있다면 좋겠어요.",
+          "source": "가상인터뷰(규칙 점검 통과 응답)",
+          "reliability": "아이디어 발굴용(관람객 수에는 반영 안 함)"
+        }
+      ],
+      "result": {
+        "current": {
+          "start_date": "2026-11-14",
+          "end_date": "2026-12-27",
+          "operating_days": 31,
+          "visitors": 55110,
+          "visitors_80": [
+            47470,
+            69200
+          ],
+          "target_visitors": 23080,
+          "daily_avg": 1780,
+          "goal_probability_pct": 5
+        },
+        "recommended": {
+          "start_date": "2026-09-24",
+          "end_date": "2026-11-20",
+          "operating_days": 42,
+          "visitors": 86590,
+          "visitors_80": [
+            73820,
+            106010
+          ],
+          "target_visitors": 37210,
+          "daily_avg": 2060,
+          "goal_probability_pct": 97
+        },
+        "visitors_change_pct": 57.1,
+        "target_change_pct": 61.2
+      },
+      "notes": [
+        "추천안 숫자는 같은 시뮬레이터로 다시 계산한 값이며 80% 범위를 함께 봐야 합니다.",
+        "휴관 규칙은 입력 그대로 새 기간에 적용했습니다.",
+        "콘텐츠·홍보 행동은 관람객 수 계산에 반영하지 않았습니다(효과 크기 검증 불가, 방향만 신뢰)."
+      ]
+    },
+    "notices": [
+      "지정 휴관일: 2026-12-25"
+    ]
+  }
+}

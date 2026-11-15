@@ -1,0 +1,33 @@
+{
+  "daily_NMK_8week": {
+    "n_site_years": 6,
+    "mean_spearman": 0.702,
+    "median_actual_percentile_of_pred_best": 0.93,
+    "pairwise_accuracy_by_pred_gap": {
+      "<10%": 0.69,
+      "10-20%": 0.77,
+      ">=20%": 0.94
+    },
+    "pairwise_n": {
+      "<10%": 518,
+      "10-20%": 453,
+      ">=20%": 415
+    }
+  },
+  "monthly_tour_2month": {
+    "n_site_years": 27,
+    "mean_spearman": 0.511,
+    "median_actual_percentile_of_pred_best": 0.55,
+    "pairwise_accuracy_by_pred_gap": {
+      "<10%": 0.55,
+      "10-20%": 0.74,
+      ">=20%": 0.85
+    },
+    "pairwise_n": {
+      "<10%": 609,
+      "10-20%": 575,
+      ">=20%": 301
+    }
+  },
+  "engine_reference_supported": "지원 시설 엔진: 추천 기간 실제 중앙 상위 4%, 평균 순위상관 0.77"
+}

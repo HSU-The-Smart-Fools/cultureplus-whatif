@@ -1,5 +1,9 @@
 # Culture+ What-if Simulator AI
 
+> **실제 AI는 [`prototype/`](prototype/) (AI API 1.0, 모델 v3.2)입니다.** 설치·실행·기능·실험 결과는 [prototype/README.md](prototype/README.md),
+> Backend 연동 기준은 [contracts/AI_API.md](../contracts/AI_API.md)를 보세요.
+> 아래 내용과 `api/`·`mock/` 폴더는 2026-10-09에 만든 예전 v1 Mock(`POST /internal/predict`) 안내로, 현재 연동에 쓰지 않습니다.
+
 LG U+ Culture+ 2025년 시설 방문데이터와 서울시 문화행사 데이터를 활용하는 시설 방문규모 What-if 예측 영역입니다.
 
 - `data/facility_matcher/`: 시설 매칭

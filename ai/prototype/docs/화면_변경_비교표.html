@@ -1,0 +1,222 @@
+<title>What-if 화면 변경 비교표</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; summary tiles, then three comparison tables (입력 · 진행 · 결과) with a status filter */
+:root{
+  --bg:#f7f6fa; --surface:#ffffff; --fg:#1d1a26; --muted:#6b6678; --line:#e4e1ec;
+  --accent:#c2187a; --accent-soft:#fbe7f2;
+  --keep:#4b5a78; --keep-bg:#e9edf5;
+  --add:#127a4a;  --add-bg:#dff3e8;
+  --del:#b4232f;  --del-bg:#fbe4e6;
+  --font-body:"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15131b; --surface:#1e1b26; --fg:#ece9f3; --muted:#a29db0; --line:#332f3e;
+  --accent:#f062ad; --accent-soft:#3a1d2e;
+  --keep:#a9b6d3; --keep-bg:#262c3b;
+  --add:#5fd39a;  --add-bg:#163326;
+  --del:#f27983;  --del-bg:#3b1a1e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15131b; --surface:#1e1b26; --fg:#ece9f3; --muted:#a29db0; --line:#332f3e;
+  --accent:#f062ad; --accent-soft:#3a1d2e;
+  --keep:#a9b6d3; --keep-bg:#262c3b;
+  --add:#5fd39a;  --add-bg:#163326;
+  --del:#f27983;  --del-bg:#3b1a1e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+h1{font-size:clamp(24px,4vw,32px);font-weight:800;line-height:1.3;margin:0;text-wrap:balance}
+h2{font-size:20px;font-weight:800;margin:0;text-wrap:balance}
+.lead{color:var(--muted);margin:0;max-width:68ch}
+.ba{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.ba b{color:var(--fg)}
+/* legend + filter */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:env(safe-area-inset-top,0px);
+  background:var(--bg);padding-block:10px;z-index:5;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--fg);
+  border-radius:999px;padding:5px 14px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.filters button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+/* summary tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tile h3{margin:0;font-size:14px;font-weight:700}
+.counts{display:flex;gap:8px;flex-wrap:wrap}
+.count{display:flex;align-items:baseline;gap:6px;font-size:13px}
+.count strong{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.count.add strong{color:var(--add)} .count.keep strong{color:var(--keep)} .count.del strong{color:var(--del)}
+/* badges */
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:44px;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.badge.add{color:var(--add);background:var(--add-bg)}
+.badge.keep{color:var(--keep);background:var(--keep-bg)}
+.badge.del{color:var(--del);background:var(--del-bg)}
+/* tables */
+section{display:flex;flex-direction:column;gap:12px}
+.sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sec-head p{margin:0;color:var(--muted);font-size:13px}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.item{font-weight:700;white-space:nowrap}
+td.bef,td.aft{font-size:14px}
+td.bef{color:var(--muted)}
+.none{color:var(--muted);opacity:.7}
+code{font-family:var(--font-mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}
+tr.del td.item{text-decoration:line-through;text-decoration-color:var(--del)}
+tr.group td{background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.04em;padding-block:7px}
+.note{font-size:12.5px;color:var(--muted)}
+footer{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:640px){.tiles{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">WHAT-IF SIMULATOR · 화면 변경 사항</span>
+    <h1>입력·결과 화면, 무엇이 바뀌나</h1>
+    <p class="lead">기존 mock 연동 화면과 실제 AI 서버(v3.2) 연동 화면을 비교했습니다. 항목마다 <b>추가</b>, <b>유지</b>, <b>삭제</b> 중 하나로 표시했습니다.</p>
+    <div class="ba"><span><b>기존</b> · mock 연동 화면 (가짜 수치)</span><span><b>현재</b> · AI 서버 연동 (실제 계산 결과)</span><span>필드 상세 · <code>docs/ai_결과_API_명세_연동가이드.md</code></span></div>
+  </header>
+
+  <div class="tiles" aria-label="변경 요약">
+    <div class="tile"><h3>입력 화면</h3><div class="counts">
+      <span class="count add"><strong>5</strong>추가</span><span class="count keep"><strong>6</strong>유지</span><span class="count del"><strong>2</strong>삭제</span></div></div>
+    <div class="tile"><h3>진행 화면</h3><div class="counts">
+      <span class="count add"><strong>3</strong>추가</span><span class="count keep"><strong>1</strong>유지</span><span class="count del"><strong>0</strong>삭제</span></div></div>
+    <div class="tile"><h3>결과 화면</h3><div class="counts">
+      <span class="count add"><strong>14</strong>추가</span><span class="count keep"><strong>7</strong>유지</span><span class="count del"><strong>2</strong>삭제</span></div></div>
+  </div>
+
+  <div class="bar">
+    <div class="filters" role="group" aria-label="상태 필터">
+      <button type="button" id="f-all" data-f="all" aria-pressed="true">전체</button>
+      <button type="button" id="f-add" data-f="add" aria-pressed="false">추가만</button>
+      <button type="button" id="f-keep" data-f="keep" aria-pressed="false">유지만</button>
+      <button type="button" id="f-del" data-f="del" aria-pressed="false">삭제만</button>
+    </div>
+    <div class="legend"><span><span class="badge add">추가</span> 새로 생김</span><span><span class="badge keep">유지</span> 그대로 (값은 실제 결과로)</span><span><span class="badge del">삭제</span> 화면에서 뺌</span></div>
+  </div>
+
+  <!-- 입력 -->
+  <section id="input">
+    <div class="sec-head"><h2>1. 입력 화면</h2><p>요청 필드는 <code>POST /simulate</code> 본문</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th style="width:76px">구분</th><th>항목</th><th>기존 (mock)</th><th>현재 (AI 서버)</th><th>요청 필드</th></tr></thead>
+      <tbody>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">프로젝트명</td><td class="bef">입력</td><td class="aft">입력</td><td><code>program_name</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">프로젝트 설명</td><td class="bef">입력</td><td class="aft">입력</td><td><code>description</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">분석 시설</td><td class="bef">아무 시설이나 선택</td><td class="aft">지원 시설에서만 결과가 나옴 (아래 표)</td><td><code>facility</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">일정 (시작~종료)</td><td class="bef">달력 선택</td><td class="aft">달력 선택 → 기간 문자열</td><td><code>period</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">운영 요일</td><td class="bef">요일 선택</td><td class="aft">운영하지 않는 요일은 휴관으로 전달</td><td><code>closed</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">대상</td><td class="bef">선택 칩</td><td class="aft">선택 칩 (예: 20대, 가족)</td><td><code>goal</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">목표 인원</td><td class="bef none">없음</td><td class="aft">예: "가족 관람객 3천명" → 목표 달성 확률·기간 연장 제안의 근거</td><td><code>goal</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">특정 휴관일</td><td class="bef none">없음</td><td class="aft">예: 12월 25일, 설날, "공휴일인 경우 다음날"</td><td><code>closed</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">요금</td><td class="bef none">없음</td><td class="aft">무료 / 유료</td><td><code>fee</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">가상인터뷰 켜기</td><td class="bef none">없음</td><td class="aft">선택 기능 (켜면 처리 시간이 늘어남)</td><td><code>interview</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">인터뷰 인원</td><td class="bef none">없음</td><td class="aft">4~24명 (기본 8명)</td><td><code>n_personas</code></td></tr>
+        <tr class="del"><td><span class="badge del">삭제</span></td><td class="item">운영 시간</td><td class="bef">14:00~20:00 입력</td><td class="aft">결과에 반영되지 않음 (하루 단위로 예측)</td><td class="none">없음</td></tr>
+        <tr class="del"><td><span class="badge del">삭제</span></td><td class="item">가상 데모 시설</td><td class="bef">"가상 데모 문화전시관"</td><td class="aft">실제 지원 시설로 교체 (예: 북서울미술관)</td><td class="none">없음</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>지원 시설 구분</th><th>시설</th><th>결과</th></tr></thead>
+      <tbody>
+        <tr><td class="item">완전 시뮬레이션</td><td>서소문본관, 북서울미술관, 남서울미술관, 미술아카이브, 백남준기념관, 사진미술관, 국립중앙박물관</td><td>결과 화면 전체</td></tr>
+        <tr><td class="item">참고 추정</td><td>서울 소재 박물관·미술관 (예: 서울역사박물관)</td><td>결과 일부 (참고 관람객, 구성, 대안, 추천안 등)</td></tr>
+        <tr><td class="item">공연장</td><td>서울 문예회관 29곳 (예: 마포아트센터)</td><td>규모·예매 실적 비교</td></tr>
+        <tr><td class="item">그 외</td><td>등록되지 않은 시설, "미술관" 같은 일반 이름</td><td>안내 문구만</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- 진행 -->
+  <section id="progress">
+    <div class="sec-head"><h2>2. 진행 화면</h2><p>"검증이 끝났습니다" 화면</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th style="width:76px">구분</th><th>항목</th><th>기존 (mock)</th><th>현재 (AI 서버)</th><th>응답 필드</th></tr></thead>
+      <tbody>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">진행 단계</td><td class="bef">요청 접수 → 포함·미포함 예측 → 결과 저장</td><td class="aft">같은 단계</td><td class="none">없음</td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">소요 시간 안내</td><td class="bef">바로 완료</td><td class="aft">1건 약 15~20초 (인터뷰를 켜면 더 걸림)</td><td><code>elapsed_sec</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">대기 순번</td><td class="bef none">없음</td><td class="aft">요청이 몰리면 몇 번째인지 표시</td><td><code>queue_position</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">가상인터뷰 단계</td><td class="bef none">없음</td><td class="aft">인터뷰를 켰을 때만 단계 추가</td><td><code>interview</code></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- 결과 -->
+  <section id="result">
+    <div class="sec-head"><h2>3. 결과 화면</h2><p>응답 필드는 <code>result</code> 아래</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th style="width:76px">구분</th><th>항목</th><th>기존 (mock)</th><th>현재 (AI 서버)</th><th>응답 필드</th></tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="5">요약 · 예측</td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">프로젝트 제목·시설·기간</td><td class="bef">표시</td><td class="aft">AI가 해석한 입력으로 표시</td><td><code>plan</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">미포함 / 포함 예측</td><td class="bef">17,200 → 19,900명 (가짜)</td><td class="aft">실제 계산 값</td><td><code>simulation.summary</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">증감</td><td class="bef">+15.7%, +2,700명 (가짜)</td><td class="aft">실제 계산 값</td><td><code>delta_pct</code> <code>delta</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">예측 범위</td><td class="bef none">없음</td><td class="aft">80% 범위 (하한~상한)</td><td><code>simulation.uncertainty</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">목표 달성 확률</td><td class="bef none">없음</td><td class="aft">달성 확률 %와 판정 (예: 3%, 달성 어려움)</td><td><code>goal_probability</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">주차별 예측</td><td class="bef">메뉴만</td><td class="aft">주차별 실제 수치</td><td><code>simulation.weekly</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">요일별 관람객</td><td class="bef none">없음</td><td class="aft">요일별 인원·비중</td><td><code>weekday_contribution</code></td></tr>
+
+        <tr class="group"><td colspan="5">관람객 분석</td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">성별·연령 구성</td><td class="bef none">없음</td><td class="aft">6개 연령 × 남녀, 12개 집단의 예상 비율</td><td><code>segments</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">목표층 인원</td><td class="bef none">없음</td><td class="aft">목표 대상의 비중과 인원</td><td><code>simulation.target_audience</code></td></tr>
+
+        <tr class="group"><td colspan="5">기획 대안</td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">더 좋은 시기</td><td class="bef none">없음</td><td class="aft">다른 시작일 후보와 차이, 신뢰도</td><td><code>best_windows</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">기간 연장·단축</td><td class="bef none">없음</td><td class="aft">기간을 바꿨을 때 관람객·목표 확률</td><td><code>duration_options</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">날씨 민감도</td><td class="bef none">없음</td><td class="aft">기온·강수 시나리오별 변화</td><td><code>sensitivity</code></td></tr>
+
+        <tr class="group"><td colspan="5">의사결정지원</td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">AI 추천 기획안</td><td class="bef none">없음</td><td class="aft">현재안 → 추천안, 바꾸는 이유, 실행 제안</td><td><code>recommended_plan</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">통합 판단표</td><td class="bef none">없음</td><td class="aft">질문별 답, 근거(시뮬레이터·LG·인터뷰), 신뢰도</td><td><code>decision_card</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">시설 진단</td><td class="bef none">없음</td><td class="aft">방문자 거주 지역, 홍보 공백 지역, 주중·주말 연령 구성</td><td><code>simulation.lgu_insights</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">가상인터뷰 결과</td><td class="bef none">없음</td><td class="aft">방문 의향, 방해 요인, 알게 되는 경로, 대표 발언 (선택)</td><td><code>interview</code></td></tr>
+
+        <tr class="group"><td colspan="5">근거 · 보고서</td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">예측 근거</td><td class="bef">메뉴만</td><td class="aft">요인별 기여(주말·날씨·공휴일·방학·신규 전시)와 검증 정확도</td><td><code>explain</code> <code>scorecard</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">해석 주의</td><td class="bef">메뉴만</td><td class="aft">입력 해석 안내, 신뢰도 문구</td><td><code>notices</code></td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">점검 사항</td><td class="bef none">없음</td><td class="aft">운영일 수, 기존 전시와 겹침 등 경고</td><td><code>checks</code></td></tr>
+        <tr class="keep"><td><span class="badge keep">유지</span></td><td class="item">PDF 보고서</td><td class="bef">버튼만</td><td class="aft">실제 보고서 본문 (마크다운)</td><td><code>report.text</code></td></tr>
+
+        <tr class="group"><td colspan="5">화면 상태</td></tr>
+        <tr class="add"><td><span class="badge add">추가</span></td><td class="item">결과 종류별 화면</td><td class="bef">1종</td><td class="aft">완전 시뮬레이션 / 참고 추정 / 공연장 / 미지원 / 입력 오류</td><td><code>status</code></td></tr>
+        <tr class="del"><td><span class="badge del">삭제</span></td><td class="item">MOCK 안내 배너</td><td class="bef">"MOCK 연동 시험용 가상 수치" 배너</td><td class="aft">실제 결과이므로 뺌</td><td class="none">없음</td></tr>
+        <tr class="del"><td><span class="badge del">삭제</span></td><td class="item">고정 가짜 수치</td><td class="bef">화면에 박힌 예시 숫자</td><td class="aft">모두 응답 값으로 바뀜</td><td class="none">없음</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <footer>
+    <span>필드 이름과 값 형식은 <code>docs/ai_결과_API_명세_연동가이드.md</code>, 실제 응답 예시는 <code>examples/response_*.json</code>에 있습니다.</span>
+    <span>기존 화면의 "대상" 선택 칩은 mock 화면 캡처를 보고 추정한 항목입니다.</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var btns = document.querySelectorAll('.filters button');
+  var rows = document.querySelectorAll('tbody tr.add, tbody tr.keep, tbody tr.del');
+  var groups = document.querySelectorAll('tbody tr.group');
+  function apply(f){
+    btns.forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.f === f)); });
+    rows.forEach(function(r){ r.hidden = !(f === 'all' || r.classList.contains(f)); });
+    groups.forEach(function(g){
+      var n = g.nextElementSibling, any = false;
+      while (n && !n.classList.contains('group')) { if (!n.hidden) any = true; n = n.nextElementSibling; }
+      g.hidden = !any;
+    });
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ apply(b.dataset.f); }); });
+})();
+</script>

@@ -1,0 +1,12 @@
+{
+ "ok": false,
+ "api_version": "1.0",
+ "error": {
+  "code": "BAD_REQUEST",
+  "message": "'facility'는 필수 문자열입니다.",
+  "fields": [
+   "'facility'는 필수 문자열입니다."
+  ]
+ },
+ "warnings": []
+}
