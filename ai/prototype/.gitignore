@@ -1,0 +1,50 @@
+# ── 비밀 정보 (절대 커밋 금지) ─────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+# ── LG U+ 기반 집계 (비공개: git에 올리지 않고 팀원에게 별도 전달) ──
+# 실행에 필요합니다. 받은 4개 파일을 assets/data/ 에 넣으세요 (README 5절).
+assets/data/lgu_*
+lgu_*.zip
+assets/data/README_*.txt
+
+# ── 실행 중 생성 (서버·PC마다 다름) ─────────────────────────
+# runtime/interview_cache/ 는 커밋합니다: 시연·테스트용 저장 응답(합성 페르소나 답변, 키·LG 원본 없음)
+runtime/reports/
+runtime/logs/
+runtime/*.log
+runtime/*.jsonl
+runtime/openai_spend.json
+runtime/.write_test
+output/
+
+# ── 파이썬 ─────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ── 가상환경 ───────────────────────────────────────────────
+.venv/
+venv/
+env/
+whatif-venv/
+
+# ── 편집기·OS ──────────────────────────────────────────────
+.vscode/
+.idea/
+.claude/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

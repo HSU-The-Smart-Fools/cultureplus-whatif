@@ -1,0 +1,262 @@
+{
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "meaningful": true,
+  "E1_twin_test": {
+    "C0_prevalence": {
+      "AUC": 0.5,
+      "Brier": 0.0991,
+      "mean_pred_pct": 9.2,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 4.5,
+      "pred_std_pp": 0.0,
+      "n": 144
+    },
+    "C1_logit_demo": {
+      "AUC": 0.634,
+      "Brier": 0.0965,
+      "mean_pred_pct": 10.9,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 3.7,
+      "pred_std_pp": 5.6,
+      "n": 144
+    },
+    "C5_logit_demo_other": {
+      "AUC": 0.708,
+      "Brier": 0.0956,
+      "mean_pred_pct": 10.9,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 3.1,
+      "pred_std_pp": 8.1,
+      "n": 144
+    },
+    "C2_llm_demo": {
+      "AUC": 0.572,
+      "Brier": 0.1647,
+      "mean_pred_pct": 32.0,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 20.8,
+      "pred_std_pp": 17.7,
+      "n": 144
+    },
+    "C3_llm_demo_nemotron": {
+      "AUC": 0.665,
+      "Brier": 0.1752,
+      "mean_pred_pct": 32.5,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 21.4,
+      "pred_std_pp": 24.3,
+      "n": 144
+    },
+    "C4_llm_demo_real_answers": {
+      "AUC": 0.725,
+      "Brier": 0.1212,
+      "mean_pred_pct": 26.6,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 15.5,
+      "pred_std_pp": 19.4,
+      "n": 144
+    },
+    "C4_rectified_subgroup_MAE_pp": {
+      "before": 18.4,
+      "after": 12.0,
+      "global_bias_pp": -15.9
+    },
+    "C2_llm_demo_platt": {
+      "AUC": 0.386,
+      "Brier": 0.102,
+      "mean_pred_pct": 10.8,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 4.7,
+      "pred_std_pp": 4.0,
+      "n": 144
+    },
+    "C3_llm_demo_nemotron_platt": {
+      "AUC": 0.631,
+      "Brier": 0.0985,
+      "mean_pred_pct": 10.8,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 4.9,
+      "pred_std_pp": 7.0,
+      "n": 144
+    },
+    "C4_llm_demo_real_answers_platt": {
+      "AUC": 0.698,
+      "Brier": 0.0885,
+      "mean_pred_pct": 11.1,
+      "actual_pct": 11.1,
+      "subgroup_rate_MAE_pp": 3.5,
+      "pred_std_pp": 9.4,
+      "n": 144
+    }
+  },
+  "E2_visitor_composition": {
+    "by_facility": {
+      "서울시립미술관 서소문본관": {
+        "LG_raw_20_30_pct": 28.1,
+        "visitor_weighted_20_30_pct": 39.6,
+        "LG_raw_age_pct": {
+          "20대": 12.8,
+          "20대 미만": 5.6,
+          "30대": 15.3,
+          "40대": 16.8,
+          "50대": 22.2,
+          "60대 이상": 27.3
+        },
+        "visitor_weighted_age_pct": {
+          "20대": 16.8,
+          "20대 미만": 11.3,
+          "30대": 22.8,
+          "40대": 22.7,
+          "50대": 12.7,
+          "60대 이상": 13.8
+        },
+        "catchment_culture_multiplier": 1.02
+      },
+      "서울시립 북서울미술관": {
+        "LG_raw_20_30_pct": 29.5,
+        "visitor_weighted_20_30_pct": 35.6,
+        "LG_raw_age_pct": {
+          "20대": 19.4,
+          "20대 미만": 14.0,
+          "30대": 10.1,
+          "40대": 10.8,
+          "50대": 21.7,
+          "60대 이상": 24.0
+        },
+        "visitor_weighted_age_pct": {
+          "20대": 22.4,
+          "20대 미만": 27.3,
+          "30대": 13.2,
+          "40대": 13.8,
+          "50대": 12.0,
+          "60대 이상": 11.4
+        },
+        "catchment_culture_multiplier": 0.86
+      },
+      "국립중앙박물관": {
+        "LG_raw_20_30_pct": 28.2,
+        "visitor_weighted_20_30_pct": 32.3,
+        "LG_raw_age_pct": {
+          "20대": 13.2,
+          "20대 미만": 16.5,
+          "30대": 15.0,
+          "40대": 21.3,
+          "50대": 17.5,
+          "60대 이상": 16.4
+        },
+        "visitor_weighted_age_pct": {
+          "20대": 13.3,
+          "20대 미만": 28.3,
+          "30대": 19.0,
+          "40대": 24.1,
+          "50대": 8.5,
+          "60대 이상": 6.8
+        },
+        "catchment_culture_multiplier": 1.02
+      },
+      "서울시립 남서울미술관": {
+        "LG_raw_20_30_pct": 30.6,
+        "visitor_weighted_20_30_pct": 42.4,
+        "LG_raw_age_pct": {
+          "20대": 11.8,
+          "20대 미만": 5.7,
+          "30대": 18.7,
+          "40대": 10.6,
+          "50대": 16.5,
+          "60대 이상": 36.6
+        },
+        "visitor_weighted_age_pct": {
+          "20대": 14.4,
+          "20대 미만": 12.5,
+          "30대": 28.0,
+          "40대": 15.2,
+          "50대": 10.1,
+          "60대 이상": 19.8
+        },
+        "catchment_culture_multiplier": 1.04
+      }
+    },
+    "reference": "미술관 관람객 조사: 20~30대 60~70% (SeMA 미디어시티비엔날레 70.2%, MMCA 약 60%)",
+    "seoul_visits_per_person_by_age_sex": {
+      "20대|남성": 0.33,
+      "20대|여성": 0.53,
+      "20대 미만|남성": 0.79,
+      "20대 미만|여성": 0.73,
+      "30대|남성": 0.43,
+      "30대|여성": 0.65,
+      "40대|남성": 0.49,
+      "40대|여성": 0.51,
+      "50대|남성": 0.2,
+      "50대|여성": 0.23,
+      "60대 이상|남성": 0.19,
+      "60대 이상|여성": 0.18
+    }
+  },
+  "E3_exhibition_popularity": {
+    "A_neutral": {
+      "all": {
+        "rho": 0.383,
+        "ci90": [
+          0.153,
+          0.571
+        ]
+      },
+      "post_cutoff": {
+        "rho": 0.342,
+        "ci90": [
+          -0.109,
+          0.68
+        ]
+      }
+    },
+    "B_generic": {
+      "all": {
+        "rho": 0.213,
+        "ci90": [
+          -0.063,
+          0.453
+        ]
+      },
+      "post_cutoff": {
+        "rho": -0.022,
+        "ci90": [
+          -0.4,
+          0.382
+        ]
+      }
+    },
+    "C_lg": {
+      "all": {
+        "rho": 0.255,
+        "ci90": [
+          -0.01,
+          0.48
+        ]
+      },
+      "post_cutoff": {
+        "rho": 0.089,
+        "ci90": [
+          -0.29,
+          0.477
+        ]
+      }
+    },
+    "C_v2": {
+      "all": {
+        "rho": 0.101,
+        "ci90": [
+          -0.185,
+          0.359
+        ]
+      },
+      "post_cutoff": {
+        "rho": -0.058,
+        "ci90": [
+          -0.394,
+          0.306
+        ]
+      }
+    }
+  },
+  "llm_calls": 0
+}

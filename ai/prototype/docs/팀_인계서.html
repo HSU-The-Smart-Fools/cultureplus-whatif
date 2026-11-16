@@ -1,0 +1,397 @@
+<title>What-if U+ AI 인계서</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 문서형. 넓은 화면은 왼쪽 목차 + 본문, 좁은 화면은 한 줄. 표·코드는 각자 가로 스크롤 */
+:root{
+  --bg:#f7f8fb; --surface:#ffffff; --ink:#1b2130; --muted:#5b6476; --line:#dfe3ec;
+  --accent:#3c4fd1; --accent-soft:#e8ebfb; --code-bg:#f1f3f8;
+  --ok:#16794b; --ok-soft:#e3f4ea; --warn:#9a5b00; --warn-soft:#fbf0dc; --no:#b4232f; --no-soft:#fbe5e7; --info:#2d5fa8; --info-soft:#e4edf9;
+  --f-display:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12151d; --surface:#1a1f2a; --ink:#e6e9f1; --muted:#a2aabb; --line:#2c3341;
+  --accent:#8f9dff; --accent-soft:#252c4a; --code-bg:#202634;
+  --ok:#5fd29a; --ok-soft:#173527; --warn:#f0b65a; --warn-soft:#3a2c14; --no:#ff8a93; --no-soft:#3d1b20; --info:#8ab4f2; --info-soft:#1b2a40; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151d; --surface:#1a1f2a; --ink:#e6e9f1; --muted:#a2aabb; --line:#2c3341;
+  --accent:#8f9dff; --accent-soft:#252c4a; --code-bg:#202634;
+  --ok:#5fd29a; --ok-soft:#173527; --warn:#f0b65a; --warn-soft:#3a2c14; --no:#ff8a93; --no-soft:#3d1b20; --info:#8ab4f2; --info-soft:#1b2a40; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:13.5px}
+nav.toc b{display:block;font-family:var(--f-display);font-size:12px;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0 4px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent);border-left-color:var(--accent);outline:none}
+main{min-width:0}
+header.doc{margin-bottom:28px}
+.eyebrow{font-family:var(--f-display);font-size:12.5px;letter-spacing:.1em;color:var(--accent);font-weight:600}
+h1{font-family:var(--f-display);font-size:2rem;line-height:1.3;margin:.3em 0 .4em;text-wrap:balance}
+h2{font-family:var(--f-display);font-size:1.35rem;margin:2.4em 0 .6em;padding-top:.4em;border-top:1px solid var(--line);text-wrap:balance}
+h3{font-family:var(--f-display);font-size:1.05rem;margin:1.6em 0 .4em}
+p{margin:.5em 0;max-width:72ch}
+.lead{font-size:1.05rem;color:var(--muted);max-width:70ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;padding:2px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.no{background:var(--no-soft);color:var(--no)} .chip.info{background:var(--info-soft);color:var(--info)}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.role{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.role h4{margin:0 0 4px;font-family:var(--f-display);font-size:.98rem}
+.role p{margin:0;font-size:13.5px;color:var(--muted)}
+.tbl{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--f-display);font-weight:600;font-size:12.5px;color:var(--muted);background:var(--code-bg);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+code,.k{font-family:var(--f-mono);font-size:12.5px;background:var(--code-bg);padding:1px 5px;border-radius:4px;white-space:nowrap}
+pre{font-family:var(--f-mono);font-size:12.5px;line-height:1.55;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:12px 0}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:16px 0}
+.step{flex:1 1 150px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0;position:relative}
+.step small{display:block;color:var(--accent);font-family:var(--f-display);font-weight:600;font-size:11.5px;letter-spacing:.06em}
+.step b{display:block;font-family:var(--f-display);font-size:.95rem;margin:2px 0}
+.step span{font-size:12.5px;color:var(--muted);display:block}
+.callout{border-left:3px solid var(--warn);background:var(--warn-soft);border-radius:0 8px 8px 0;padding:10px 14px;margin:14px 0;font-size:14px}
+.callout.no{border-color:var(--no);background:var(--no-soft)} .callout.info{border-color:var(--info);background:var(--info-soft)}
+.callout b{font-family:var(--f-display)}
+ul.tight{margin:.4em 0;padding-left:1.2em} ul.tight li{margin:.15em 0}
+.screen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.panel h4{margin:0 0 6px;font-family:var(--f-display);font-size:.95rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel p,.panel li{font-size:13.5px;color:var(--muted)}
+.panel .src{font-family:var(--f-mono);font-size:11.5px;color:var(--accent)}
+.panel.full{grid-column:1/-1}
+footer{margin-top:48px;color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)} nav.toc{display:none} .roles,.screen{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+html{scroll-behavior:smooth}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="목차">
+  <b>목차</b>
+  <a href="#overview">1. 한눈에 보기</a>
+  <a href="#scope">2. 완료된 기능과 범위</a>
+  <a href="#data">3. 데이터셋과 사용 방식</a>
+  <a href="#flow">4. 처리 흐름</a>
+  <a href="#input">5. 입력 명세</a>
+  <a href="#backend">6. 백엔드 연동</a>
+  <a href="#output">7. 출력 명세</a>
+  <a href="#frontend">8. 프론트 화면 구성</a>
+  <a href="#rules">9. 꼭 지킬 표시 규칙</a>
+  <a href="#security">10. 보안과 파일 위치</a>
+</nav>
+
+<main>
+<header class="doc">
+  <div class="eyebrow">WHAT-IF U+ · AI 모듈 인계</div>
+  <h1>백엔드·프론트엔드 팀을 위한 AI 프로토타입 인계서</h1>
+  <p class="lead">시설·기간·휴관일·목표를 받아 관람객을 시뮬레이션하고, 판단표와 추천 기획안을 만들고, 가상인터뷰로 이유를 설명하는 AI 모듈의 연동 안내입니다. 코드는 <code>ai_prototype/</code> 폴더에 있습니다. 백엔드는 <b>HTTP 서버</b>, <b>파이썬 함수</b>, <b>명령줄</b> 중 하나로 부르면 됩니다.</p>
+  <div class="meta">
+    <span class="chip">기준: v3.2 (원본 없이 실행 · 2026-11-15)</span>
+    <span class="chip ok">검증 통과: 기존 1,251 항목 + 7개 시설 조건 조합 119건(1,884 점검) + 보안 10</span>
+    <span class="chip info">API 1.0 · POST /simulate · whatif.run()</span>
+  </div>
+</header>
+
+<section id="overview">
+<h2>1. 한눈에 보기</h2>
+<p>AI 모듈은 요청 JSON 하나를 받아 응답 JSON 하나를 돌려줍니다. 응답에는 화면용 데이터와 한국어 보고서(마크다운)가 함께 들어 있습니다. 바로 쓸 수 있는 <b>HTTP 서버</b>(<code>scripts/serve.py</code>)가 들어 있고, 화면은 들어 있지 않습니다.</p>
+<div class="roles">
+  <div class="role"><h4>AI (완료)</h4><p>입력 해석, 시뮬레이션, 판단표, 추천 기획안, 가상인터뷰, 보고서. 요청 검증·오류 형식·HTTP 서버까지 포함</p></div>
+  <div class="role"><h4>백엔드 (할 일)</h4><p>AI 서버 실행·호출, 인터뷰 포함 요청은 비동기(/jobs)로 처리, 키와 데이터 경로 설정, 결과 저장·사용자 관리</p></div>
+  <div class="role"><h4>프론트엔드 (할 일)</h4><p>입력 폼, 결과 JSON을 카드·차트·표로 그리기, 안내와 신뢰도 표시</p></div>
+</div>
+<h3>연동 구조: AI 서버를 따로 띄우고 백엔드가 HTTP로 호출</h3>
+<pre>[프론트엔드] ──요청──▶ [백엔드] ──HTTP (POST /simulate · /jobs)──▶ [AI 서버: scripts/serve.py, 기본 127.0.0.1:8000]
+      ▲                    │                                                │  모델·데이터는 서버 시작 때 1회 적재
+      └──── 화면 데이터 ◀───┘ ◀──────────────── 응답 JSON ───────────────────┘  가상인터뷰만 Gemini API 호출(키는 AI 서버에만)</pre>
+<ul class="tight">
+<li>프론트는 AI 서버를 직접 부르지 않고 <b>백엔드만</b> 부릅니다. AI 서버에는 인증이 없으므로 인터넷에 열지 않습니다.</li>
+<li>같은 서버에 두면 기본값(<code>127.0.0.1</code>) 그대로, 다른 서버에 두면 내부망 주소로 띄우고 방화벽으로 백엔드 서버만 허용합니다.</li>
+<li>백엔드가 파이썬이면 서버 없이 같은 프로세스에서 <code>whatif.run()</code>을 불러도 됩니다(6장).</li>
+</ul>
+<p>세 기능은 따로 돌지 않습니다. 숫자는 시뮬레이터와 LG U+ 데이터에서만 나오고, 가상인터뷰는 "왜, 무엇을 바꾸면, 어떻게 알릴지"의 근거로만 쓰입니다. 판단표와 추천 기획안이 세 가지를 한 화면에 묶습니다.</p>
+</section>
+
+<section id="scope">
+<h2>2. 완료된 기능과 범위</h2>
+<h3>시설 종류에 따라 결과 단계가 다릅니다 (<code>status</code>)</h3>
+<div class="tbl"><table>
+<thead><tr><th>status</th><th>대상 시설</th><th>나오는 결과</th><th>응답 시간</th></tr></thead>
+<tbody>
+<tr><td><span class="chip ok">COMPLETED</span></td><td>공식 일별 데이터가 있는 7곳: 국립중앙박물관, 서울시립미술관 서소문본관·북서울·남서울·미술아카이브·백남준기념관·사진미술관</td><td>예상 관람객과 80% 범위, 목표 달성 확률, 대안 기간, 기간 길이 조정, 요일 분석, 목표층, 홍보 지역, 가상인터뷰, 통합 판단표, 추천 기획안</td><td>15~20초<br>(인터뷰 포함 시 새 입력 +1~2분)</td></tr>
+<tr><td><span class="chip info">REFERENCE_ESTIMATE</span></td><td>문화기반시설총람의 서울 박물관·미술관 약 170곳 (예: 서울역사박물관, 리움미술관)</td><td>넓은 범위의 참고 추정, 대안 기간, LG 진단, 가상인터뷰, 판단표, 추천 기획안(기간 이동만)</td><td>약 1.5초</td></tr>
+<tr><td><span class="chip info">SCALE_BENCHMARK</span></td><td>서울 공공 문예회관 28곳 (예: 마포아트센터, 세종문화회관)</td><td>연간 규모, 공연 1회당 예매 관객과 범위(KOPIS), 최근 12개월 실적, LG 배후지</td><td>약 0.5초</td></tr>
+<tr><td><span class="chip warn">UNSUPPORTED</span></td><td>그 밖의 LG 문화시설 약 1,500곳 (예: 예술의전당)</td><td>LG 진단만: 방문자 구성, 배후지, 주중·주말 패턴 (관람객 수 없음)</td><td>약 0.3초</td></tr>
+<tr><td><span class="chip no">INVALID_INPUT</span></td><td>잘못된 입력, 모호한 시설명("미술관")</td><td><code>reason</code>에 한국어 안내</td><td>즉시</td></tr>
+</tbody></table></div>
+
+<h3>기능 목록</h3>
+<div class="tbl"><table>
+<thead><tr><th>구분</th><th>기능</th><th>신뢰 수준 (보유 기간 검증)</th></tr></thead>
+<tbody>
+<tr><td>시뮬레이터</td><td>기간 예상 관람객 + 80% 범위, 주별 흐름</td><td>주간 오차 약 19% (시설별 13~24%, 아래 표), 80% 범위 적중 76~85%</td></tr>
+<tr><td></td><td>목표 인원 달성 확률</td><td>확률 오차 0.013 ("60%"라고 하면 실제 약 60%)</td></tr>
+<tr><td></td><td>대안 기간 비교 (같은 길이, 1년 안)</td><td>4주 이상은 차이 20%+에서 87%+ 적중. 1일·1주는 차이 50%+에서만 "순위 신뢰 가능"</td></tr>
+<tr><td></td><td>기간 길이 조정 (±2·4주)</td><td>증감 오차 10.8%p (단순 비례 19.5%p)</td></tr>
+<tr><td></td><td>요일 분석, 추가 휴관 시 손실이 가장 작은 요일</td><td>요일 구성 오차 0.4%p</td></tr>
+<tr><td></td><td>프로그램 효과</td><td><span class="chip warn">방향만 신뢰 (91%)</span> 크기 ±20%p</td></tr>
+<tr><td>의사결정지원</td><td>통합 판단표 7문항 (언제·목표 달성·기간 길이·요일·누가·어디에·걸림돌)</td><td>문항별 근거와 신뢰도 표시</td></tr>
+<tr><td></td><td>추천 기획안 (검증 기준을 넘는 조정만 반영 후 다시 계산)</td><td>재계산 값 독립 재현 100%, 목표 기준 악화 0건</td></tr>
+<tr><td>가상인터뷰</td><td>LG 구성 패널(예상 관람층·비관람층·목표층) × 서울서베이 실제 응답자 근거</td><td>실제 관람 여부 AUC 0.725, 답변 규칙 위반 0%, 패널 간 결론 충돌 0%</td></tr>
+<tr><td>공연장</td><td>공연 1회당 예매 관객 (KOPIS)</td><td>오차 중앙값 16%</td></tr>
+</tbody></table></div>
+<h3>시설별 정확도 (학습에 쓰지 않은 기간)</h3>
+<div class="tbl"><table>
+<thead><tr><th>시설</th><th>주간 오차</th><th>비고</th></tr></thead>
+<tbody>
+<tr><td>미술아카이브</td><td>13.1%</td><td></td></tr>
+<tr><td>남서울미술관</td><td>16.7%</td><td></td></tr>
+<tr><td>서소문본관</td><td>17.3%</td><td>1~4월은 LG 성·연령 표본이 작아 구성비 "참고용"(<code>segments.sample_quality: LOW</code>)</td></tr>
+<tr><td>사진미술관</td><td>18.1%</td><td>2025년 5월 개관, 1~4월 실측 없음</td></tr>
+<tr><td>국립중앙박물관</td><td>18.4% (연도별 16~20%)</td><td>다음 해 예측까지 검증</td></tr>
+<tr><td>북서울미술관</td><td>23.5%</td><td>일회성 대형 행사 영향</td></tr>
+<tr><td>백남준기념관</td><td>24.0%</td><td>하루 약 50명이라 비율 오차가 큼</td></tr>
+</tbody></table></div>
+<p>7개 시설 모두 계절 4 × 기간 4(1일·2주·2개월·6개월) × 휴관 8종 · 목표 6종 조합과 방향성(휴관 추가 → 감소, 기간 연장 → 증가, 목표를 키우면 확률 감소 등)을 시험해 119/119 통과했습니다.</p>
+<div class="callout no"><b>제공하지 않는 것:</b> 프로그램 효과의 크기("+30%"), 기획안 내용으로 흥행 예측, 외국인 관람객, 공연장 기간별 관객, 인터뷰를 실제 설문 대신으로 쓰기. 검증에서 실패했기 때문이며, 결과에도 나오지 않거나 경고가 붙습니다. 화면에서 이 값들을 만들어 내지 마세요.</div>
+</section>
+
+<section id="data">
+<h2>3. 데이터셋과 사용 방식</h2>
+<div class="tbl"><table>
+<thead><tr><th>데이터</th><th>범위</th><th>어디에 쓰나</th><th>파일</th></tr></thead>
+<tbody>
+<tr><td><b>LG U+ Culture+</b> (기밀)</td><td>2025, 문화시설 약 1,500곳</td><td>목표층 규모·층별 순위, 주중·주말 판단, 배후지·홍보 지역, 인터뷰 패널 구성, 참고 추정 시설의 기간 패턴, 미지원 시설 진단</td><td><code>assets/data/lgu_*.parquet</code> 집계표 4개. <b>git에 없음</b> → 담당자에게 따로 받아 넣기 (원본은 포함하지 않음)</td></tr>
+<tr><td>공식 일별 관람객</td><td>국립중앙박물관 2015~2025, 서울시립미술관 2025</td><td>시뮬레이터 학습과 검증</td><td><code>assets/data/facility_daily.parquet</code>, <code>assets/models/models.pkl</code></td></tr>
+<tr><td>달력·날씨·전시 일정</td><td>공휴일, 방학, 날씨 평년값, 과거 프로그램</td><td>시뮬레이터 입력 요인</td><td><code>assets/data/calendar.parquet</code>, <code>assets/data/programs.parquet</code></td></tr>
+<tr><td>문화기반시설총람</td><td>2023~2025판 (실적 2022~2024) + 2025 공개 실적</td><td>참고 추정 시설의 연간 규모·변동 폭, 공연장 규모</td><td><code>assets/data/chongram_*.parquet</code>, <code>level_2025_known.csv</code></td></tr>
+<tr><td>관광지점 월별 입장객</td><td>2015~2025</td><td>참고 추정 시설 3곳의 월별 패턴</td><td><code>assets/data/tour_seoul_monthly_2015_2025.csv</code></td></tr>
+<tr><td>KOPIS 공연시설별 예매</td><td>2022.01~2026.10</td><td>공연장 1회당 예매 관객</td><td><code>assets/data/kopis_*.parquet</code>, <code>kopis_link.csv</code></td></tr>
+<tr><td>서울서베이 2025</td><td>시민 34,184명</td><td>관람 성향 보정, 인터뷰 인물의 실제 근거</td><td><code>assets/data/seoul_survey_culture.parquet</code></td></tr>
+<tr><td>Nemotron 페르소나 (CC BY 4.0)</td><td>한국 합성 인물</td><td>인터뷰 인물의 생활 배경</td><td><code>assets/data/nemotron_personas.parquet</code></td></tr>
+<tr><td>서울시 문화행사 정보</td><td>약 19,700건</td><td>같은 기간 행사, 비슷한 과거 프로그램 검색(RAG)</td><td><code>assets/data/seoul_culture_events.csv</code></td></tr>
+</tbody></table></div>
+<h3>LG U+ 데이터를 쓰지 않는 곳 (검증 결과)</h3>
+<ul class="tight">
+<li>관람객 수 자체: 공식 실적과 상관 0.25라 쓰지 않습니다. 숫자는 공식 데이터가 담당합니다.</li>
+<li>프로그램 효과, 외국인(상관 0.07), 경쟁 시설 경고(상관 −0.02)</li>
+</ul>
+<div class="callout info"><b>외부 AI로 나가는 정보:</b> 가상인터뷰 호출에는 "30대·여성·마포구·주말 외출" 같은 범주와 공개 통계만 들어갑니다. LG 원본과 인원 수는 나가지 않습니다.</div>
+</section>
+
+<section id="flow">
+<h2>4. 처리 흐름</h2>
+<div class="flow">
+  <div class="step"><small>입력</small><b>문자열 4개 + 선택 3개</b><span>시설, 기간, 휴관일, 목표 / 프로그램명, 설명, 요금</span></div>
+  <div class="step"><small>해석</small><b>규칙 기반 파서</b><span>오타·줄임말 교정, 명절·공휴일 날짜 계산, 목표층과 인원</span></div>
+  <div class="step"><small>경로 선택</small><b>시설 단계 결정</b><span>완전 / 참고 추정 / 공연장 / 진단 / 오류</span></div>
+  <div class="step"><small>계산</small><b>시뮬레이터 + LG</b><span>관람객, 범위, 확률, 대안 기간, 기간 길이, 목표층, 배후지</span></div>
+  <div class="step"><small>설명</small><b>가상인터뷰</b><span>LG 패널 × 실제 응답자 근거, 규칙 점검, 판단 보류</span></div>
+  <div class="step"><small>종합</small><b>판단표 + 추천안</b><span>검증된 조정만 반영해 다시 계산</span></div>
+  <div class="step"><small>출력</small><b>dict(JSON) + 보고서</b><span>백엔드가 그대로 전달</span></div>
+</div>
+<p>보고서 문장은 템플릿으로 만들기 때문에 AI가 숫자를 지어낼 수 없습니다. 외부 AI(Gemini, 직접 켰을 때만 대체 모델 OpenAI)는 가상인터뷰 응답에만 씁니다.</p>
+</section>
+
+<section id="input">
+<h2>5. 입력 명세</h2>
+<div class="tbl"><table>
+<thead><tr><th>파라미터</th><th>필수</th><th>형식</th><th>예시</th><th>설명</th></tr></thead>
+<tbody>
+<tr><td><code>facility</code></td><td>필수</td><td>str</td><td>북서울미술관 · 국중박 · SeMA 북서울 · 서울역사박물관 · 마포아트센터</td><td>오타("국립중앙박물간")는 고쳐서 해석하고 <code>notices</code>로 알립니다. "미술관"처럼 모호하면 INVALID_INPUT</td></tr>
+<tr><td><code>period</code></td><td>필수</td><td>str</td><td>2027년 7월 1일~2027년 8월 31일 · 27.7.1~8.31 · 2027-07-01 ~ 2027-08-31 · ~부터 ~까지</td><td>시작~종료, 최대 1년. 하루 행사는 같은 날짜를 두 번. 지난 기간이면 안내</td></tr>
+<tr><td><code>closed</code></td><td>선택</td><td>str</td><td>월요일 · 매주 월·화 · 주말 · 12월 25일 · 공휴일 · 설날 · 추석 연휴 · 매월 첫째 월요일 · 연중무휴</td><td>시설의 정기 휴관일은 자동으로 반영됩니다. "공휴일이면 다음날" 같은 대체 규칙은 반영하지 않고 안내</td></tr>
+<tr><td><code>goal</code></td><td>선택</td><td>str</td><td>20대 · 2030 여성 · 가족 · 시니어 · 관람객 3만명 · 20대 1만5천명 · 전시 효과 극대화</td><td>인원을 넣으면 달성 확률을 계산합니다. 비율 목표("10% 증가")·외국인은 지원하지 않고 안내</td></tr>
+<tr><td><code>program_name</code></td><td>선택</td><td>str</td><td>미디어아트 체험전</td><td rowspan="3">가상인터뷰와 판단표 점검에만 씁니다. 관람객 수에는 영향 없음</td></tr>
+<tr><td><code>description</code></td><td>선택</td><td>str</td><td>체험형 미디어아트 전시</td></tr>
+<tr><td><code>fee</code></td><td>선택</td><td>str</td><td>무료 · 유료(성인 18,000원)</td></tr>
+<tr><td><code>interview</code></td><td>선택</td><td>bool (기본 true)</td><td>false</td><td>가상인터뷰 실행 여부. 키가 없거나 실패해도 나머지 결과는 정상</td></tr>
+<tr><td><code>n_personas</code></td><td>선택</td><td>int (기본 8)</td><td>8</td><td>예상 관람층 인원 수. 늘리면 시간과 비용이 늘어납니다</td></tr>
+</tbody></table></div>
+<p><b>프론트 입력 폼 권장:</b> 자유 입력을 그대로 받아도 되고, 날짜 선택기·요일 체크박스를 쓴다면 위 예시 형식의 문자열로 바꿔서 보내면 됩니다. 시설명 자동완성에 쓸 완전 시뮬레이션 7곳은 <code>src/whatif/pipeline/service.py</code>의 ALIASES, 참고 추정 목록은 <code>assets/data/chongram_seoul.parquet</code>에 있습니다.</p>
+</section>
+
+<section id="backend">
+<h2>6. 백엔드 연동</h2>
+<h3>준비 (서버 한 대 기준)</h3>
+<pre># 1) Python 3.11 + 버전 고정 라이브러리 (저장된 모델이 이 버전으로 만들어졌습니다)
+#    전용 가상환경 권장. 설치한 "바로 그 python"으로 아래 명령을 모두 실행 (다른 python이 잡히면 'No module named scipy' 오류)
+python -m pip install -r requirements.txt   # Linux·macOS는 lightgbm==4.5.0 holidays==0.108 도 설치 (파일 안내 참고)
+# 2) 데이터: 공개 데이터는 assets/data/에 포함. LG 집계 4개(lgu_*.parquet)는 git에 없으니
+#    담당자에게 받은 파일을 assets/data/ 에 넣고 확인 → python -X utf8 scripts/verify_integrity.py  ("ok": true)
+# 3) (인터뷰) .env.example 을 .env 로 복사해 GEMINI_API_KEY 입력. 키는 각자 Google AI Studio에서 무료 발급,
+#    서버는 관리자가 환경변수로 설정 (OpenAI 유료 대체는 기본 꺼짐, WHATIF_LLM_FALLBACK 으로 직접 켤 때만)
+# 4) 점검: 모두 [OK]면 준비 완료
+python -X utf8 scripts/check_env.py --warmup
+# 5) 서버 실행 (시작 시 예열 포함)
+python -X utf8 scripts/serve.py --host 127.0.0.1 --port 8000</pre>
+
+<h3>호출 방법 (셋 중 하나)</h3>
+<div class="tbl"><table>
+<thead><tr><th>방법</th><th>사용</th><th>적합한 경우</th></tr></thead>
+<tbody>
+<tr><td><b>HTTP 서버</b> (권장)</td><td><code>POST /simulate</code>, <code>POST /jobs</code> → <code>GET /jobs/{id}</code>, <code>GET /health</code></td><td>Spring·Node 등 어떤 백엔드든. AI 서버를 별도 프로세스로 운영</td></tr>
+<tr><td>파이썬 함수</td><td><code>sys.path</code>에 <code>ai_prototype/src</code> 추가(또는 <code>pip install -e .</code>) 후 <code>import whatif; whatif.warmup(); whatif.run(request_dict)</code></td><td>백엔드가 파이썬일 때 같은 프로세스에서 호출</td></tr>
+<tr><td>명령줄</td><td><code>python scripts/cli.py run '&lt;요청 JSON&gt;'</code> (표준입력도 가능)</td><td>간단한 연동, 배치 작업. 매번 적재하므로 느림(호출당 +수십 초)</td></tr>
+</tbody></table></div>
+<p>호출 코드 예시(curl, Java HttpClient, JavaScript, Python)는 <code>examples/호출_예시.md</code>, 상태별 실제 응답은 <code>examples/response_*.json</code>에 있습니다.</p>
+
+<h3>HTTP 엔드포인트</h3>
+<div class="tbl"><table>
+<thead><tr><th>엔드포인트</th><th>내용</th><th>HTTP 상태</th></tr></thead>
+<tbody>
+<tr><td><code>POST /simulate</code></td><td>요청 JSON → 응답 JSON (동기). <code>interview:false</code>면 약 15~20초</td><td>200 정상(INVALID_INPUT 포함) · 400 요청 형식 오류 · 413 본문 과대 · 500 내부 오류</td></tr>
+<tr><td><code>POST /jobs</code></td><td>요청을 작업으로 접수하고 <code>job_id</code>를 돌려줌. 인터뷰를 포함한 요청에 사용</td><td>202 접수 · 400</td></tr>
+<tr><td><code>GET /jobs/{id}</code></td><td><code>status</code>: queued → running → done. done이면 <code>response</code>에 응답 전체, queued면 <code>queue_position</code></td><td>200 · 404</td></tr>
+<tr><td><code>GET /health</code></td><td>버전, 실행 데이터, 모델, 쓰기 권한, 인터뷰 키 설정 여부 (키 값은 나오지 않음)</td><td>200</td></tr>
+</tbody></table></div>
+<p><b>권장 흐름:</b> 사용자가 실행하면 <code>interview:false</code>로 <code>/simulate</code>를 불러 결과를 먼저 보여 주고, 같은 요청을 <code>interview:true</code>로 <code>/jobs</code>에 넣어 2~3초 간격으로 조회해서 인터뷰 영역을 채웁니다.</p>
+
+<h3>응답 형식 (공통 봉투)</h3>
+<pre>성공  {"ok": true,  "api_version": "1.0", "model_version": "3.2", "status": "COMPLETED", "elapsed_sec": 16.2,
+       "warnings": [], "result": { ...7장의 결과... }}
+실패  {"ok": false, "api_version": "1.0",
+       "error": {"code": "BAD_REQUEST", "message": "'facility'는 필수 문자열입니다.", "fields": [...]}}
+내부  {"ok": false, "error": {"code": "INTERNAL_ERROR", "message": "... 오류 ID: 3f9a…", "error_id": "3f9a…"}}   → runtime/logs/errors.log</pre>
+<div class="tbl"><table>
+<thead><tr><th>상황</th><th>응답</th><th>백엔드 처리</th></tr></thead>
+<tbody>
+<tr><td>정상 (COMPLETED · REFERENCE_ESTIMATE · SCALE_BENCHMARK · UNSUPPORTED)</td><td>ok=true</td><td><code>result</code>를 화면으로 전달</td></tr>
+<tr><td>사용자 입력을 해석할 수 없음 (모호한 시설명, 날짜 역전 등)</td><td>ok=true, status=INVALID_INPUT</td><td><code>result.reason</code>을 사용자에게 표시</td></tr>
+<tr><td>요청 형식 오류 (필수값 누락, 타입 오류)</td><td>ok=false, BAD_REQUEST</td><td>백엔드 코드 문제. <code>error.fields</code> 확인</td></tr>
+<tr><td>인터뷰만 실패 (키 없음, 외부 AI 장애)</td><td>ok=true, <code>result.interview.status="UNAVAILABLE"</code></td><td>오류로 처리하지 말고 인터뷰 영역에 사유만 표시</td></tr>
+<tr><td>추천안만 실패</td><td>ok=true, <code>result.recommended_plan.status="NOT_AVAILABLE"</code></td><td>나머지는 정상</td></tr>
+<tr><td>내부 오류</td><td>ok=false, INTERNAL_ERROR</td><td>재시도 가능. <code>error_id</code>로 로그 추적</td></tr>
+</tbody></table></div>
+
+<h3>운영 사항</h3>
+<ul class="tight">
+<li><b>한 번에 하나씩 처리:</b> 내부 잠금으로 동시 요청은 줄을 서서 처리됩니다(동시 호출 테스트 통과). 많은 동시 사용자를 처리하는 용도는 아니므로 요청이 몰리면 <code>/jobs</code>로 대기열 처리하세요.</li>
+<li><b>예열:</b> 서버 시작 시 자동 예열(약 30초)이 끝나면 첫 요청부터 빠릅니다. 파이썬 함수 방식은 시작 때 <code>whatif.warmup()</code>을 호출하세요.</li>
+<li><b>쓰기 권한:</b> <code>runtime/</code>(또는 <code>WHATIF_RUNTIME_DIR</code>)에 인터뷰 응답 저장소, 비용 장부, 오류 로그를 씁니다.</li>
+<li><b>키가 없을 때:</b> 가상인터뷰만 UNAVAILABLE이고 나머지는 정상입니다. 가짜 응답을 만들지 않습니다.</li>
+<li><b>응답 형식:</b> 언제나 엄격한 JSON이고 UTF-8입니다. NaN은 null로 바뀝니다.</li>
+<li><b>환경변수:</b> <code>WHATIF_RUNTIME_DIR</code>, <code>WHATIF_ENV_FILE</code>, <code>WHATIF_CORS_ORIGIN</code>(브라우저에서 직접 부를 때만)</li>
+</ul>
+</section>
+
+<section id="output">
+<h2>7. 출력 명세</h2>
+<p>아래는 응답 봉투 안의 <code>result</code> 내용입니다. 모든 블록은 <b>없을 수 있다</b>고 가정하고, 있는 것만 그리세요. 전체 필드 목록은 <code>docs/출력_구조.md</code>, 상태별 실제 응답은 <code>examples/response_*.json</code>에 있습니다.</p>
+<h3>공통</h3>
+<div class="tbl"><table>
+<thead><tr><th>키</th><th>내용</th></tr></thead>
+<tbody>
+<tr><td><code>status</code></td><td>결과 단계 (2장 표)</td></tr>
+<tr><td><code>notices[]</code></td><td>입력 해석 안내 (오타 교정, 지난 기간, 휴관 처리한 공휴일, 지원하지 않는 목표). <b>화면 상단에 노출</b></td></tr>
+<tr><td><code>parsed_input</code></td><td>입력을 어떻게 해석했는지 (시설, 기간, 휴관 요일·날짜, 목표층·목표 인원)</td></tr>
+<tr><td><code>plan</code></td><td>계산에 쓴 기획안 (시작·종료일, 운영 요일, 휴관 날짜, 목표층)</td></tr>
+<tr><td><code>report.text</code></td><td>한국어 마크다운 보고서 전체. 화면이 준비되기 전에는 이것만 보여 줘도 됩니다</td></tr>
+<tr><td><code>reason</code></td><td>INVALID_INPUT일 때 안내 문구</td></tr>
+</tbody></table></div>
+
+<h3>COMPLETED 주요 필드 (형식 설명용 가짜 값 · 실제 결과 아님)</h3>
+<pre>{
+  "status": "COMPLETED",
+  "notices": ["지정 휴관일: 2027-12-25"],
+  "simulation": {
+    "summary": {"baseline_visitors": 10000, "with_program_visitors": 11500, "delta": 1500, "delta_pct": 15.0},
+    "program": {"operating_days": 30, ...},
+    "uncertainty": {"with_program_80": [9800, 13500], "baseline_80": [8600, 11800], "calibration": {...}},
+    "weekly": [{"week": 1, "start": "2027-11-13", "end": "2027-11-19", "days": 5, "baseline": 1500, "with_program": 1900, "delta_pct": 26.7}, ...],
+    "target_audience": {"visitor_weighted": {"with_program": 4000, "share_pct": 35.0}},
+    "lgu_insights": {"catchment": {"top_districts": [{"district": "가나구", "share_pct": 30.0}, ...]}, "audience": {...}, "signal_quality": {...}}
+  },
+  "goal_probability": {"goal": 5000, "predicted": 4000, "probability_pct": 20, "reading": "달성 어려움"},
+  "best_windows": {"top": [{"start_date": "2027-09-10", "end_date": "2027-10-23", "vs_current_pct": 25.0, "reliability": "순위 신뢰 가능"}, ...]},
+  "duration_options": {"options": [{"change_days": 14, "visitors": 13500, "change_pct": 17.4, "reading": "늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 ...", "reliability": "..."}], "goal_advice": "..."},
+  "weekday_contribution": {"rows": [{"weekday": "수", "visitors": 1600, "share_pct": 14.0, "per_day": 270}], "least_loss_weekday": "목"},
+  "segments": {"top": [{"segment": "30대 여성", "expected_visitor_share_pct": 10.0}, ...], "all": [항상 12개 집단],
+               "sample_quality": "OK", "sample_note": null},   // LOW면 sample_note에 "참고용" 안내
+  "checks": {"items": [{"level": "INFO", "code": "OPERATING_DAYS", "message": "운영 30일 ..."}]},
+  "interview": {...},          // 8장 '가상인터뷰'
+  "decision_card": {"rows": [{"question": "언제 여는 것이 좋은가(기간)", "answer": "...", "simulator": "...", "lg": "...", "interview": "...", "reliability": "..."}]},
+  "recommended_plan": {"verdict": "2개 항목 조정 권장", "changes": [...], "result": {"current": {...}, "recommended": {...}, "visitors_change_pct": 30.0}, "actions": [...]},
+  "report": {"text": "## 예시미술관 ..."}
+}</pre>
+<h3>다른 상태의 핵심 필드</h3>
+<div class="tbl"><table>
+<thead><tr><th>status</th><th>핵심 필드</th></tr></thead>
+<tbody>
+<tr><td>REFERENCE_ESTIMATE</td><td><code>reference_estimate.period_visitors_reference</code>, <code>band80</code>(넓은 참고 범위), <code>monthly[]</code>, <code>history</code>, <code>target_reference</code> / <code>diagnosis</code>(LG) / <code>best_windows</code>, <code>decision_card</code>, <code>recommended_plan</code>(tier "B")</td></tr>
+<tr><td>SCALE_BENCHMARK</td><td><code>reference_estimate.annual_users_2024</code>, <code>rank_among_seoul_arts_centers</code> / <code>reference_estimate.kopis.per_show.tickets_per_show</code>, <code>range80_next_year</code>, <code>recent_12m</code>, <code>caveat</code>, <code>not_provided</code> / <code>diagnosis</code></td></tr>
+<tr><td>UNSUPPORTED</td><td><code>diagnosis</code>: catchment(배후지), audience(목표층 주중·주말), pattern(월·요일), peers(유사 시설), not_provided</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="frontend">
+<h2>8. 프론트 화면 구성</h2>
+<p>아래는 COMPLETED 결과 기준의 권장 화면 요소입니다. 각 요소 옆에 데이터 출처 키를 적었습니다.</p>
+<div class="screen">
+  <div class="panel full"><h4>① 입력 해석 안내 배너 <span class="chip warn">필수</span></h4><p>오타 교정, 지난 기간, 휴관 처리한 공휴일, 지원하지 않는 목표를 결과 맨 위에 보여 줍니다.</p><span class="src">notices[]</span></div>
+  <div class="panel"><h4>② 결과 요약 카드</h4><ul class="tight"><li>예상 관람객(큰 숫자) + <b>80% 범위 막대</b></li><li>프로그램 미포함 대비 증감 (효과 크기 경고 문구와 함께)</li><li>운영일, 목표층 인원과 비중</li></ul><span class="src">simulation.summary · uncertainty.with_program_80 · program.operating_days · target_audience.visitor_weighted</span></div>
+  <div class="panel"><h4>③ 목표 달성 확률</h4><ul class="tight"><li>게이지나 퍼센트 + 문구(달성 가능성 높음 / 반반 / 달성 어려움)</li><li>목표 인원을 넣었을 때만 표시</li></ul><span class="src">goal_probability.probability_pct · reading</span></div>
+  <div class="panel"><h4>④ 주별 관람객 차트</h4><ul class="tight"><li>막대 또는 선 2개: 미포함(baseline) / 포함(with_program)</li></ul><span class="src">simulation.weekly[]</span></div>
+  <div class="panel"><h4>⑤ 대안 기간</h4><ul class="tight"><li>상위 3개 기간 + 현재안 대비 % + <b>신뢰 칩</b></li><li>순위 신뢰 가능(초록) · 우세 가능성(노랑) · 차이 불확실(회색)</li></ul><span class="src">best_windows.top[] · rule</span></div>
+  <div class="panel"><h4>⑥ 기간 길이 조정</h4><ul class="tight"><li>−4·−2·+2·+4주 표: 관람객, 증감 %, 붐빔/한산 문구, 신뢰도</li><li>목표가 있으면 달성 확률 열과 <code>goal_advice</code></li></ul><span class="src">duration_options.options[] · goal_advice</span></div>
+  <div class="panel"><h4>⑦ 요일 분석</h4><ul class="tight"><li>요일별 관람객 막대, 주말 1일 = 평일 n배</li><li>추가 휴관 시 손실이 가장 작은 요일</li></ul><span class="src">weekday_contribution</span></div>
+  <div class="panel"><h4>⑧ 누가 오나 (LG)</h4><ul class="tight"><li>가장 많이 올 성·연령층 상위 막대</li><li>목표층의 주중·주말 비중</li></ul><span class="src">segments.top[] · simulation.lgu_insights.audience</span></div>
+  <div class="panel"><h4>⑨ 어디서 오나 (LG)</h4><ul class="tight"><li>배후지 상위 구/시 비중(지도나 막대)</li><li>상대적으로 덜 오는 지역 = 홍보 확장 후보</li></ul><span class="src">simulation.lgu_insights.catchment.top_districts · promotion_gaps</span></div>
+  <div class="panel"><h4>⑩ 운영 점검</h4><ul class="tight"><li>PASS/WARN/INFO 목록: 같은 기간 행사, 비슷한 과거 프로그램 등</li></ul><span class="src">checks.items[]</span></div>
+  <div class="panel full"><h4>⑪ 통합 판단표 <span class="chip">핵심</span></h4><p>질문 7개를 행(아코디언)으로 보여 줍니다. 각 행은 <b>판단(answer)</b>을 크게, 그 아래 근거 세 개를 탭이나 아이콘으로 구분합니다: 시뮬레이터 / LG U+ / 가상인터뷰. 값이 "-"인 근거는 숨깁니다. 신뢰도 문구와 일치 점검(consistency)을 함께 표시합니다.</p><span class="src">decision_card.rows[] {question, answer, simulator, lg, interview, reliability, consistency[]} · principles[]</span></div>
+  <div class="panel full"><h4>⑫ 추천 기획안 <span class="chip">핵심</span></h4><ul class="tight"><li>판단 배지: "현재안 유지 권장" 또는 "N개 항목 조정 권장"</li><li><b>현재안 vs 추천안 비교 카드:</b> 기간, 운영일, 예상 관람객(+80% 범위), 목표층, 달성 확률, 증감 %</li><li>변경 표: 항목 / 현재 / 추천 / 근거</li><li>선택 사항, 함께 할 일(대상·지역·채널·걸림돌·콘텐츠 아이디어, 출처와 신뢰도 표시), 주의 문구</li></ul><span class="src">recommended_plan.verdict · result.current/recommended · changes[] · optional[] · actions[] · notes[]</span></div>
+  <div class="panel full"><h4>⑬ 가상인터뷰 <span class="chip warn">"가상 응답" 표시 필수</span></h4><ul class="tight"><li><b>패널 요약</b>(예상 관람층 / 비관람층 / 목표층): 방문 확률 평균 + 80% 범위, 관심도</li><li><b>걸림돌·정보 경로 분포 막대:</b> <code>barrier_top.stable</code>이 false면 1위를 강조하지 말고 "판단 보류"로 표시</li><li>인물 응답 카드: 연령·성별·지역, 한마디(comment), 바뀌면 갈 조건(would_change_mind)</li><li>배지: "답변 규칙 점검 8/8 통과" (answer_check)</li><li>주의 문구(caveats)는 접어 두더라도 항상 제공</li><li>로딩: 인터뷰는 별도 스피너. 시뮬레이션 결과를 먼저 보여 주세요</li></ul><span class="src">interview.summary · answers[] · non_visitor_panel · target_panel · caveats[] · status · provider</span></div>
+</div>
+<h3>다른 상태의 화면</h3>
+<div class="tbl"><table>
+<thead><tr><th>status</th><th>화면</th></tr></thead>
+<tbody>
+<tr><td>REFERENCE_ESTIMATE</td><td>"참고 추정" 라벨을 붙인 요약 카드(넓은 범위 막대), 월별 막대, 연도별 실적, 대안 기간, LG 진단(⑧⑨), 판단표, 추천안, 인터뷰. 프로그램 효과 숫자는 없습니다</td></tr>
+<tr><td>SCALE_BENCHMARK</td><td>연간 규모와 서울 문예회관 중 순위, <b>공연 1회당 예매 관객 + 범위</b>, 10회 공연 예시, 최근 12개월 실적, KOPIS 집계 범위 경고, "기간 추정을 제공하지 않는 이유", LG 배후지</td></tr>
+<tr><td>UNSUPPORTED</td><td>"관람객 수는 제공하지 않음" 안내 + LG 진단(배후지, 목표층 주중·주말, 월·요일 패턴, 유사 시설)</td></tr>
+<tr><td>INVALID_INPUT</td><td>입력 폼 아래에 <code>reason</code> 표시</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="rules">
+<h2>9. 꼭 지킬 표시 규칙</h2>
+<div class="tbl"><table>
+<thead><tr><th>규칙</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td>예상 관람객은 <b>항상 80% 범위와 함께</b> 표시</td><td>점 하나만 보이면 실제보다 정확해 보입니다</td></tr>
+<tr><td>프로그램 효과 %는 "방향 참고"로만 표시하고 강조하지 않음</td><td>크기 오차 ±20%p, 방향만 91%</td></tr>
+<tr><td>신뢰 칩(순위 신뢰 가능 / 우세 가능성 / 차이 불확실)을 그대로 노출</td><td>차이가 작은 비교는 동전 던지기 수준입니다</td></tr>
+<tr><td><code>notices[]</code>를 결과 맨 위에 표시</td><td>입력을 어떻게 해석했는지 사용자가 알아야 합니다</td></tr>
+<tr><td>가상인터뷰에 "가상 응답" 라벨, <code>stable=false</code>는 "판단 보류"</td><td>실제 설문이 아니며, 작은 패널의 1위는 흔들릴 수 있습니다</td></tr>
+<tr><td>인터뷰의 "언제 가겠다" 응답으로 주중·주말을 판단하지 않음</td><td>주말 쏠림이 5~18배로 과장됩니다. 요일 판단은 LG와 시뮬레이터 값을 씁니다</td></tr>
+<tr><td>참고 추정·공연장에는 "참고" 라벨, 공연장 기간별 관객은 만들지 않음</td><td>검증 수준이 다릅니다</td></tr>
+<tr><td><code>segments.sample_quality</code>가 <code>LOW</code>면 성·연령 차트에 <code>sample_note</code>("참고용")를 함께 표시</td><td>그 기간 LG 표본이 작아 소수 인원에 좌우됩니다</td></tr>
+<tr><td>AI가 주지 않은 숫자를 화면에서 계산해 만들지 않음 (효과 크기, 외국인, 흥행 순위 등)</td><td>검증되지 않은 값이 됩니다</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="security">
+<h2>10. 보안과 파일 위치</h2>
+<div class="callout no"><b>LG U+ 데이터는 기밀입니다.</b> <code>assets/data/lgu_*.parquet</code> 4개는 <code>.gitignore</code>로 <b>git에 올라가지 않습니다</b>. 담당자가 팀원 전용 경로(사내 메신저, 권한 제한 드라이브)로 직접 전달하고, 외부 공유·메일 첨부·공개 링크·외부 AI 업로드는 금지입니다. 프로젝트가 끝나면 삭제하세요. 화면과 API 응답에는 집계된 비율과 지역 분포만 나갑니다.</div>
+<ul class="tight">
+<li><b>API 키:</b> <code>.env</code>는 <code>.gitignore</code>로 git에서 제외됩니다. <code>.env.example</code>만 저장소에 있습니다. 키는 공유하지 말고 각자 발급하며, 서버 키는 서버 환경변수나 클라우드 비밀값 저장 기능에 둡니다. 노출되면 즉시 폐기하고 새로 발급합니다.</li>
+<li>LG 파일이 없으면 <code>check_env.py</code>와 <code>verify_integrity.py</code>가 "LG 집계 파일 없음, 담당자에게 받아 넣으세요"라고 안내합니다.</li>
+<li>시작점: <code>README.md</code> (설치, 호출 방법, 폴더 구조, 환경변수)</li>
+<li>소스코드: <code>src/whatif/</code> — <code>api.py</code>(백엔드용 고정 인터페이스), <code>server.py</code>(HTTP), <code>config.py</code>(경로·설정), 기능별 모듈 폴더 pipeline · simulator · decision · reference · interview</li>
+<li>실행: <code>scripts/serve.py</code>(HTTP 서버), <code>scripts/cli.py</code>(명령줄), 예시는 <code>examples/</code></li>
+<li>점검: <code>scripts/check_env.py</code>, 무결성 <code>scripts/verify_integrity.py</code>, 시연 <code>scripts/demo.py</code></li>
+<li>검증: <code>tests/test_api.py</code>(연동), <code>tests/test_security.py</code>(보안), <code>tests/validate_grid.py</code>(7개 시설 조건 조합), <code>tests/accuracy_by_branch.py</code>(시설별 정확도), <code>tests/demo_test_v3.py</code>, <code>tests/validate_extensive.py</code>, <code>tests/validate_service.py</code>, <code>tests/test_conditions.py</code> → 보고서는 <code>runtime/reports/</code></li>
+<li>세부 문서: <code>docs/출력_구조.md</code>, <code>docs/검증_근거.md</code>, <code>docs/시연_가이드.md</code></li>
+</ul>
+</section>
+
+<footer>AI 모듈 v3.2 · API 1.0 · AI 모듈 담당이 작성</footer>
+</main>
+</div>

@@ -1,0 +1,11 @@
+# What-if U+ AI module runtime (Python 3.11).  Keep this file ASCII-only (pip on Korean Windows reads it as cp949).
+# The saved model (assets/models/models.pkl) was built with these exact versions: do not change numpy/pandas/scikit-learn.
+numpy==1.26.4
+pandas==2.1.4
+scikit-learn==1.2.2
+scipy==1.11.4
+pyarrow==14.0.2
+# Windows: lightgbm 4.5.0 and holidays 0.108 are bundled in assets/vendor (no install needed).
+# Linux/macOS servers: the bundled lightgbm is a Windows build, so also install:
+# lightgbm==4.5.0
+# holidays==0.108

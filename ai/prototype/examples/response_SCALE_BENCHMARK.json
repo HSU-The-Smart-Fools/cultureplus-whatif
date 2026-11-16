@@ -1,0 +1,634 @@
+{
+ "ok": true,
+ "api_version": "1.0",
+ "model_version": "3.2",
+ "status": "SCALE_BENCHMARK",
+ "elapsed_sec": 0.37,
+ "warnings": [],
+ "result": {
+  "status": "SCALE_BENCHMARK",
+  "parsed_input": {
+   "facility": {
+    "status": "NOT_SUPPORTED",
+    "facility": "마포아트센터"
+   },
+   "period": {
+    "status": "OK",
+    "start_date": "2027-12-01",
+    "end_date": "2027-12-31"
+   },
+   "closed": {
+    "closed_weekdays": [
+     "MON"
+    ],
+    "closed_dates": [],
+    "closed_holidays": [],
+    "days_of_week": [
+     "TUE",
+     "WED",
+     "THU",
+     "FRI",
+     "SAT",
+     "SUN"
+    ],
+    "notes": []
+   },
+   "goal": {
+    "target": null,
+    "objective": "with_program",
+    "objective_label": "총 관람객 최대",
+    "goal_visitors": null,
+    "notes": []
+   },
+   "closed_text": "월요일"
+  },
+  "plan": {
+   "facility": "마포아트센터",
+   "program_name": "신규 프로그램",
+   "event_type": "EXHIBITION",
+   "start_date": "2027-12-01",
+   "end_date": "2027-12-31",
+   "days_of_week": [
+    "TUE",
+    "WED",
+    "THU",
+    "FRI",
+    "SAT",
+    "SUN"
+   ],
+   "closed_dates": [],
+   "target": {
+    "ages": [
+     "20대"
+    ]
+   }
+  },
+  "simulation": {
+   "status": "UNSUPPORTED",
+   "reason": "공식 일별 관람 데이터로 검증된 시설이 아닙니다.",
+   "supported_facilities": {
+    "SeMA_서소문본관": "서울시립미술관 서소문본관",
+    "SeMA_북서울미술관": "서울시립 북서울미술관",
+    "SeMA_남서울미술관": "서울시립 남서울미술관",
+    "SeMA_미술아카이브": "서울시립 미술아카이브",
+    "SeMA_백남준기념관": "백남준기념관(백남준을 기억하는 집)",
+    "SeMA_사진미술관": "서울시립 사진미술관",
+    "NMK_국립중앙박물관": "국립중앙박물관"
+   },
+   "diagnosis": {
+    "status": "DIAGNOSIS_ONLY",
+    "lg_id": "17760159",
+    "name": "마포아트센터플레이맥",
+    "signal_quality": {
+     "level": "LOW",
+     "outside_seoul_share_pct": 15.5,
+     "rule": "서울 외 거주 방문자 비중 42% 이상이면 LG 월·요일 패턴이 실제 관람객과 잘 맞음(잠정 기준: 공식 관람 데이터가 있는 9개 시설로만 검증, 지표-추적 순위상관 0.68)",
+     "meaning": "HIGH: 월·요일 상대 패턴 참고 가능 / LOW: 시설 주변 거주·직장인 비중이 커서 패턴도 참고 수준"
+    },
+    "catchment": {
+     "top_districts": [
+      {
+       "district": "마포구",
+       "code": 1144,
+       "share_pct": 57.4
+      },
+      {
+       "district": "서대문구",
+       "code": 1141,
+       "share_pct": 4.8
+      },
+      {
+       "district": "용산구",
+       "code": 1117,
+       "share_pct": 2.9
+      },
+      {
+       "district": "은평구",
+       "code": 1138,
+       "share_pct": 2.6
+      },
+      {
+       "district": "강서구(동명 구·시도 불명)",
+       "code": -1,
+       "share_pct": 2.3
+      },
+      {
+       "district": "고양시",
+       "code": 4128,
+       "share_pct": 1.9
+      },
+      {
+       "district": "영등포구",
+       "code": 1156,
+       "share_pct": 1.4
+      },
+      {
+       "district": "양천구",
+       "code": 1147,
+       "share_pct": 1.3
+      }
+     ],
+     "seoul_share_pct": 81.1,
+     "outside_seoul_share_pct": 14.9,
+     "same_name_district_unknown_city_pct": 4.0,
+     "top3_concentration_pct": 65.2,
+     "weekend_leisure_origins": [
+      {
+       "district": "성남시",
+       "weekend_pct": 1.4,
+       "weekday_pct": 0.5,
+       "weekend_lift": 2.65
+      },
+      {
+       "district": "하남시",
+       "weekend_pct": 1.0,
+       "weekday_pct": 0.4,
+       "weekend_lift": 2.55
+      },
+      {
+       "district": "성동구",
+       "weekend_pct": 0.9,
+       "weekday_pct": 0.4,
+       "weekend_lift": 2.4
+      },
+      {
+       "district": "광진구",
+       "weekend_pct": 0.8,
+       "weekday_pct": 0.3,
+       "weekend_lift": 2.33
+      },
+      {
+       "district": "종로구",
+       "weekend_pct": 1.2,
+       "weekday_pct": 0.5,
+       "weekend_lift": 2.3
+      }
+     ],
+     "stability": "월 홀짝 분할 상관 0.994(시설 고유 특성으로 안정적)"
+    },
+    "promotion_gaps": {
+     "facility_type": "공연/연극/문화센터",
+     "n_same_type": 549,
+     "under_reached": [
+      {
+       "district": "성북구",
+       "this_pct": 1.0,
+       "same_type_avg_pct": 6.4,
+       "index": 0.15
+      },
+      {
+       "district": "강북구",
+       "this_pct": 0.4,
+       "same_type_avg_pct": 2.3,
+       "index": 0.16
+      },
+      {
+       "district": "종로구",
+       "this_pct": 0.7,
+       "same_type_avg_pct": 4.5,
+       "index": 0.16
+      },
+      {
+       "district": "송파구",
+       "this_pct": 0.6,
+       "same_type_avg_pct": 3.6,
+       "index": 0.18
+      },
+      {
+       "district": "노원구",
+       "this_pct": 0.5,
+       "same_type_avg_pct": 2.5,
+       "index": 0.18
+      }
+     ],
+     "strong_areas": [
+      {
+       "district": "마포구",
+       "this_pct": 57.4,
+       "same_type_avg_pct": 3.9,
+       "index": 14.71
+      },
+      {
+       "district": "서대문구",
+       "this_pct": 4.8,
+       "same_type_avg_pct": 2.9,
+       "index": 1.65
+      },
+      {
+       "district": "용산구",
+       "this_pct": 2.9,
+       "same_type_avg_pct": 1.9,
+       "index": 1.58
+      }
+     ],
+     "note": "같은 유형 시설 평균 대비 유입 비율(index<1: 덜 오는 지역, >1: 강세 지역). 거리 차이는 보정하지 않았으므로 먼 지역이 낮게 나오는 것은 자연스러움 — 가까운데 낮은 지역을 우선 검토. 홍보 효과 자체는 검증되지 않음"
+    },
+    "audience": {
+     "target": "20대",
+     "share_pct_by_weekpart": {
+      "주말": 14.2,
+      "주중": 17.6
+     },
+     "age_mix_pct_by_weekpart": {
+      "주말": {
+       "20대 미만": 6.2,
+       "20대": 14.2,
+       "30대": 12.5,
+       "40대": 14.3,
+       "50대": 20.1,
+       "60대 이상": 27.3
+      },
+      "주중": {
+       "20대 미만": 4.2,
+       "20대": 17.6,
+       "30대": 11.0,
+       "40대": 11.4,
+       "50대": 19.7,
+       "60대 이상": 30.5
+      }
+     },
+     "note": "LG 성·연령 구성(성·연령 미상 포함 분모). 수준은 관람객 조사와 다르므로 비교·방향 참고용",
+     "weekend_vs_weekday_ratio": 0.81,
+     "suggestion": "목표층 비중이 주중에 더 높습니다"
+    },
+    "peers": [
+     {
+      "lg_id": "1484940",
+      "name": "미아리고개예술극장",
+      "type": "공연/연극/문화센터",
+      "distance": 1.1
+     },
+     {
+      "lg_id": "2115113",
+      "name": "심산아트홀",
+      "type": "공연/연극/문화센터",
+      "distance": 1.18
+     },
+     {
+      "lg_id": "13810706",
+      "name": "금천구청금나래아트홀",
+      "type": "공연/연극/문화센터",
+      "distance": 1.7
+     },
+     {
+      "lg_id": "18146144",
+      "name": "천연옹달샘",
+      "type": "공연/연극/문화센터",
+      "distance": 1.72
+     },
+     {
+      "lg_id": "4828141",
+      "name": "스튜디오투유",
+      "type": "공연/연극/문화센터",
+      "distance": 1.74
+     }
+    ],
+    "source": "LG U+ Culture+ 2025 (FST·THRD·FRTH), 집계값만 사용",
+    "pattern": {
+     "month_index": {
+      "1": 0.98,
+      "2": 1.14,
+      "3": 1.25,
+      "4": 1.17,
+      "5": 1.14,
+      "6": 1.23,
+      "7": 1.17,
+      "8": 1.33,
+      "9": 0.76,
+      "10": 0.48,
+      "11": 0.7,
+      "12": 0.65
+     },
+     "weekday_index": {
+      "월": 0.9,
+      "화": 1.06,
+      "수": 0.98,
+      "목": 1.1,
+      "금": 1.08,
+      "토": 1.09,
+      "일": 0.79
+     },
+     "best_months": [
+      8,
+      3,
+      6
+     ],
+     "reliability": "LOW",
+     "validation": "HIGH 시설(국립중앙박물관·서대문형무소역사관)은 공식 관람객과 월 상관 0.80~0.92, 주말/평일 비 1.70 vs 실제 1.69"
+    },
+    "not_provided": {
+     "visitor_counts": "LG 신호와 실제 관람객의 비율이 시설마다 0.016~6.3배로 달라 절대 인원 추정 불가",
+     "program_effect": "공식 관람 데이터가 없는 시설로의 효과 이전 검증 실패(LOFO 방향 일치 45%)"
+    }
+   }
+  },
+  "diagnosis": {
+   "status": "DIAGNOSIS_ONLY",
+   "lg_id": "17760159",
+   "name": "마포아트센터플레이맥",
+   "signal_quality": {
+    "level": "LOW",
+    "outside_seoul_share_pct": 15.5,
+    "rule": "서울 외 거주 방문자 비중 42% 이상이면 LG 월·요일 패턴이 실제 관람객과 잘 맞음(잠정 기준: 공식 관람 데이터가 있는 9개 시설로만 검증, 지표-추적 순위상관 0.68)",
+    "meaning": "HIGH: 월·요일 상대 패턴 참고 가능 / LOW: 시설 주변 거주·직장인 비중이 커서 패턴도 참고 수준"
+   },
+   "catchment": {
+    "top_districts": [
+     {
+      "district": "마포구",
+      "code": 1144,
+      "share_pct": 57.4
+     },
+     {
+      "district": "서대문구",
+      "code": 1141,
+      "share_pct": 4.8
+     },
+     {
+      "district": "용산구",
+      "code": 1117,
+      "share_pct": 2.9
+     },
+     {
+      "district": "은평구",
+      "code": 1138,
+      "share_pct": 2.6
+     },
+     {
+      "district": "강서구(동명 구·시도 불명)",
+      "code": -1,
+      "share_pct": 2.3
+     },
+     {
+      "district": "고양시",
+      "code": 4128,
+      "share_pct": 1.9
+     },
+     {
+      "district": "영등포구",
+      "code": 1156,
+      "share_pct": 1.4
+     },
+     {
+      "district": "양천구",
+      "code": 1147,
+      "share_pct": 1.3
+     }
+    ],
+    "seoul_share_pct": 81.1,
+    "outside_seoul_share_pct": 14.9,
+    "same_name_district_unknown_city_pct": 4.0,
+    "top3_concentration_pct": 65.2,
+    "weekend_leisure_origins": [
+     {
+      "district": "성남시",
+      "weekend_pct": 1.4,
+      "weekday_pct": 0.5,
+      "weekend_lift": 2.65
+     },
+     {
+      "district": "하남시",
+      "weekend_pct": 1.0,
+      "weekday_pct": 0.4,
+      "weekend_lift": 2.55
+     },
+     {
+      "district": "성동구",
+      "weekend_pct": 0.9,
+      "weekday_pct": 0.4,
+      "weekend_lift": 2.4
+     },
+     {
+      "district": "광진구",
+      "weekend_pct": 0.8,
+      "weekday_pct": 0.3,
+      "weekend_lift": 2.33
+     },
+     {
+      "district": "종로구",
+      "weekend_pct": 1.2,
+      "weekday_pct": 0.5,
+      "weekend_lift": 2.3
+     }
+    ],
+    "stability": "월 홀짝 분할 상관 0.994(시설 고유 특성으로 안정적)"
+   },
+   "promotion_gaps": {
+    "facility_type": "공연/연극/문화센터",
+    "n_same_type": 549,
+    "under_reached": [
+     {
+      "district": "성북구",
+      "this_pct": 1.0,
+      "same_type_avg_pct": 6.4,
+      "index": 0.15
+     },
+     {
+      "district": "강북구",
+      "this_pct": 0.4,
+      "same_type_avg_pct": 2.3,
+      "index": 0.16
+     },
+     {
+      "district": "종로구",
+      "this_pct": 0.7,
+      "same_type_avg_pct": 4.5,
+      "index": 0.16
+     },
+     {
+      "district": "송파구",
+      "this_pct": 0.6,
+      "same_type_avg_pct": 3.6,
+      "index": 0.18
+     },
+     {
+      "district": "노원구",
+      "this_pct": 0.5,
+      "same_type_avg_pct": 2.5,
+      "index": 0.18
+     }
+    ],
+    "strong_areas": [
+     {
+      "district": "마포구",
+      "this_pct": 57.4,
+      "same_type_avg_pct": 3.9,
+      "index": 14.71
+     },
+     {
+      "district": "서대문구",
+      "this_pct": 4.8,
+      "same_type_avg_pct": 2.9,
+      "index": 1.65
+     },
+     {
+      "district": "용산구",
+      "this_pct": 2.9,
+      "same_type_avg_pct": 1.9,
+      "index": 1.58
+     }
+    ],
+    "note": "같은 유형 시설 평균 대비 유입 비율(index<1: 덜 오는 지역, >1: 강세 지역). 거리 차이는 보정하지 않았으므로 먼 지역이 낮게 나오는 것은 자연스러움 — 가까운데 낮은 지역을 우선 검토. 홍보 효과 자체는 검증되지 않음"
+   },
+   "audience": {
+    "target": "20대",
+    "share_pct_by_weekpart": {
+     "주말": 14.2,
+     "주중": 17.6
+    },
+    "age_mix_pct_by_weekpart": {
+     "주말": {
+      "20대 미만": 6.2,
+      "20대": 14.2,
+      "30대": 12.5,
+      "40대": 14.3,
+      "50대": 20.1,
+      "60대 이상": 27.3
+     },
+     "주중": {
+      "20대 미만": 4.2,
+      "20대": 17.6,
+      "30대": 11.0,
+      "40대": 11.4,
+      "50대": 19.7,
+      "60대 이상": 30.5
+     }
+    },
+    "note": "LG 성·연령 구성(성·연령 미상 포함 분모). 수준은 관람객 조사와 다르므로 비교·방향 참고용",
+    "weekend_vs_weekday_ratio": 0.81,
+    "suggestion": "목표층 비중이 주중에 더 높습니다"
+   },
+   "peers": [
+    {
+     "lg_id": "1484940",
+     "name": "미아리고개예술극장",
+     "type": "공연/연극/문화센터",
+     "distance": 1.1
+    },
+    {
+     "lg_id": "2115113",
+     "name": "심산아트홀",
+     "type": "공연/연극/문화센터",
+     "distance": 1.18
+    },
+    {
+     "lg_id": "13810706",
+     "name": "금천구청금나래아트홀",
+     "type": "공연/연극/문화센터",
+     "distance": 1.7
+    },
+    {
+     "lg_id": "18146144",
+     "name": "천연옹달샘",
+     "type": "공연/연극/문화센터",
+     "distance": 1.72
+    },
+    {
+     "lg_id": "4828141",
+     "name": "스튜디오투유",
+     "type": "공연/연극/문화센터",
+     "distance": 1.74
+    }
+   ],
+   "source": "LG U+ Culture+ 2025 (FST·THRD·FRTH), 집계값만 사용",
+   "pattern": {
+    "month_index": {
+     "1": 0.98,
+     "2": 1.14,
+     "3": 1.25,
+     "4": 1.17,
+     "5": 1.14,
+     "6": 1.23,
+     "7": 1.17,
+     "8": 1.33,
+     "9": 0.76,
+     "10": 0.48,
+     "11": 0.7,
+     "12": 0.65
+    },
+    "weekday_index": {
+     "월": 0.9,
+     "화": 1.06,
+     "수": 0.98,
+     "목": 1.1,
+     "금": 1.08,
+     "토": 1.09,
+     "일": 0.79
+    },
+    "best_months": [
+     8,
+     3,
+     6
+    ],
+    "reliability": "LOW",
+    "validation": "HIGH 시설(국립중앙박물관·서대문형무소역사관)은 공식 관람객과 월 상관 0.80~0.92, 주말/평일 비 1.70 vs 실제 1.69"
+   },
+   "not_provided": {
+    "visitor_counts": "LG 신호와 실제 관람객의 비율이 시설마다 0.016~6.3배로 달라 절대 인원 추정 불가",
+    "program_effect": "공식 관람 데이터가 없는 시설로의 효과 이전 검증 실패(LOFO 방향 일치 45%)"
+   }
+  },
+  "reference_estimate": {
+   "status": "SCALE_BENCHMARK",
+   "tier": "B-arts",
+   "facility": "마포아트센터",
+   "gu": "마포구",
+   "lg_id": "17760159",
+   "source": "문화기반시설총람 2025판(2024 실적) 문예회관",
+   "annual_users_2024": 123362,
+   "performance_users_2024": 103177,
+   "performance_days_2024": 191,
+   "users_per_performance_day": 540,
+   "seats_total": 1205,
+   "rank_among_seoul_arts_centers": 4,
+   "n_seoul_arts_centers": 29,
+   "not_provided": {
+    "period_visitors": "공연장은 관객이 공연 일정·작품에 좌우되어 달력 기반 기간 추정을 검증할 수 없음",
+    "lg_based_counts": "LG 신호와 문예회관 연간 이용자 순위상관 0.08(21곳) — LG로 규모 추정 불가"
+   },
+   "kopis": {
+    "source": "KOPIS 공연예술통합전산망 예매 실적(공개 API)",
+    "kopis_venue": "마포아트센터",
+    "recent_12m": {
+     "from": "2025-11",
+     "to": "2026-10",
+     "tickets": 61333,
+     "shows": 257,
+     "performances": 78
+    },
+    "per_show": {
+     "tickets_per_show": 239,
+     "range80_next_year": [
+      160,
+      358
+     ],
+     "example_10_shows": [
+      1600,
+      2390,
+      3580
+     ],
+     "percentile_among_seoul_public_venues": 62,
+     "validation": "공연 1회당 예매 관객의 전년 기반 예측 오차 중앙값 16.0% (공연장 평균값 사용 시 33.2%), 24곳 검증"
+    },
+    "same_months_last_year": {
+     "year": 2025,
+     "months": [
+      12
+     ],
+     "tickets": 6321,
+     "shows": 20,
+     "note": "실적(사실)이며 예측이 아님 — 공연장 관객은 편성 작품이 좌우해 달력 기반 기간 추정은 검증 실패"
+    },
+    "coverage_vs_chongram_2024": 0.75,
+    "kopis_2024_tickets": 77595,
+    "caveat": "KOPIS는 예매 시스템으로 판매된 공연만 집계합니다(서울 문예회관 중앙값으로 총람 공연 관객의 약 59%). 무료·대관 행사는 빠질 수 있습니다.",
+    "not_provided": "기간별 관객 추정·좋은 달 추천: 검증 실패(기간 배분 오차 184.2%, 월 순위 적중 50~65%) — 공연은 작품·편성이 좌우"
+   }
+  },
+  "report": {
+   "backend": "template",
+   "text": "# 마포아트센터 — 규모 벤치마크 (공연장)\n\n- 근거: 문화기반시설총람 2025판(2024 실적) 문예회관\n- 연간 이용자 123,362명 (공연 103,177명, 공연 가동 191일)\n- 공연 가동일당 관객 약 540명\n- 서울 문예회관 29곳 중 이용자 4위\n\n## 배후지·홍보 지역(LG U+)\n- 마포구 57.4%, 서대문구 4.8%, 용산구 2.9%, 은평구 2.6%, 강서구(동명 구·시도 불명) 2.3%\n- 목표층: 목표층 비중이 주중에 더 높습니다 (LG 성·연령, 참고)\n\n## 최근 공연 실적 (KOPIS 예매)\n- 최근 12개월(2025-11~2026-10): 공연 78건, 상연 257회, 예매 관객 61,333명\n- **공연 1회당 예매 관객 약 239명** (내년 80% 범위 160~358명, 서울 공공 공연장 중 상위 38%)\n- 계획 예시: 10회 공연 시 예매 관객 약 2,390명 (범위 1,600~3,580명)\n- 검증: 공연 1회당 예매 관객의 전년 기반 예측 오차 중앙값 16.0% (공연장 평균값 사용 시 33.2%), 24곳 검증\n- 같은 달 실적(2025년 12월): 상연 20회, 예매 관객 6,321명 — 실적(사실)이며 예측이 아님 — 공연장 관객은 편성 작품이 좌우해 달력 기반 기간 추정은 검증 실패\n- 주의: KOPIS는 예매 시스템으로 판매된 공연만 집계합니다(서울 문예회관 중앙값으로 총람 공연 관객의 약 59%). 무료·대관 행사는 빠질 수 있습니다. 이 공연장은 2024년 총람 공연 관객 대비 75% 집계.\n\n## 제공하지 않는 것\n- 기간별 관객 추정·좋은 달 추천: 검증 실패(기간 배분 오차 184.2%, 월 순위 적중 50~65%) — 공연은 작품·편성이 좌우\n- LG 신호와 문예회관 연간 이용자 순위상관 0.08(21곳) — LG로 규모 추정 불가"
+  },
+  "notices": []
+ }
+}

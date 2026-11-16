@@ -1,0 +1,25 @@
+{
+ "ok": true,
+ "api_version": "1.0",
+ "model_version": "3.2",
+ "status": "INVALID_INPUT",
+ "elapsed_sec": 0.0,
+ "warnings": [],
+ "result": {
+  "status": "INVALID_INPUT",
+  "reason": "'미술관'은(는) 시설 종류 이름입니다. 정확한 시설명을 입력하세요(예: 북서울미술관, 서울역사박물관).",
+  "parsed_input": {
+   "facility": {
+    "status": "AMBIGUOUS",
+    "facility": "미술관",
+    "reason": "'미술관'은(는) 시설 종류 이름입니다. 정확한 시설명을 입력하세요(예: 북서울미술관, 서울역사박물관)."
+   },
+   "period": {
+    "status": "OK",
+    "start_date": "2027-07-01",
+    "end_date": "2027-08-31"
+   }
+  },
+  "notices": []
+ }
+}

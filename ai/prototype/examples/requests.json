@@ -1,0 +1,49 @@
+{
+ "COMPLETED": {
+  "facility": "북서울미술관",
+  "period": "2027년 11월 13일~2027년 12월 26일",
+  "closed": "월요일, 화요일, 12월 25일",
+  "goal": "30대 40대 3만명",
+  "program_name": "미디어아트 체험전",
+  "description": "미디어아트와 사운드 설치 중심의 체험형 전시",
+  "fee": "무료",
+  "interview": false
+ },
+ "COMPLETED_with_interview": {
+  "facility": "북서울미술관",
+  "period": "2026년 11월 14일~2026년 12월 27일",
+  "closed": "월요일, 화요일, 12월 25일",
+  "goal": "30대 40대 3만명",
+  "program_name": "미디어아트 체험전",
+  "description": "미디어아트와 사운드 설치 중심의 체험형 전시",
+  "fee": "무료",
+  "interview": true,
+  "n_personas": 8
+ },
+ "REFERENCE_ESTIMATE": {
+  "facility": "서울역사박물관",
+  "period": "2027년 1월 12일~2027년 2월 21일",
+  "closed": "월요일",
+  "goal": "20대",
+  "interview": false
+ },
+ "SCALE_BENCHMARK": {
+  "facility": "마포아트센터",
+  "period": "2027년 12월 1일~2027년 12월 31일",
+  "closed": "월요일",
+  "interview": false
+ },
+ "UNSUPPORTED": {
+  "facility": "예술의전당",
+  "period": "2027년 7월 1일~2027년 8월 31일",
+  "goal": "20대",
+  "interview": false
+ },
+ "INVALID_INPUT": {
+  "facility": "미술관",
+  "period": "2027년 7월 1일~2027년 8월 31일"
+ },
+ "BAD_REQUEST": {
+  "period": "2027년 7월 1일~2027년 8월 31일"
+ }
+}

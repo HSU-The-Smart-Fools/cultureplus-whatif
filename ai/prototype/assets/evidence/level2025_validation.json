@@ -1,0 +1,328 @@
+{
+  "L0_data_quality": {
+    "n_facilities_3yr": 143,
+    "n_repeated_values": 25,
+    "examples": [
+      "금호미술관",
+      "롯데뮤지엄",
+      "사비나미술관",
+      "세화미술관",
+      "아모레퍼시픽미술관",
+      "자하미술관",
+      "포스코미술관",
+      "한원미술관",
+      "가회민화박물관",
+      "관문사성보박물관"
+    ],
+    "note": "총람은 시설 자체 보고 통계 — 연도 간 같은 값 반복(갱신 누락 의심)은 변동 분포 계산에서 제외"
+  },
+  "L1_panel_drift": {
+    "k1": {
+      "n": 236,
+      "median_abs_change_pct": 29.8,
+      "q10_q90_ratio": [
+        0.74,
+        1.93
+      ],
+      "q05_q95_ratio": [
+        0.47,
+        2.27
+      ]
+    },
+    "k2": {
+      "n": 118,
+      "median_abs_change_pct": 58.1,
+      "q10_q90_ratio": [
+        0.72,
+        2.54
+      ],
+      "q05_q95_ratio": [
+        0.57,
+        2.9
+      ]
+    },
+    "k1_large_ge50k": {
+      "n": 49,
+      "median_abs_change_pct": 22.1
+    },
+    "note": "2022는 코로나 회복기라 2022->2023 증가가 큼(관람 회복). 2023->2024가 평시 변동에 가까움",
+    "k1_2023to2024_only": {
+      "median_abs_change_pct": 22.1,
+      "q10_q90_ratio": [
+        0.66,
+        1.67
+      ]
+    }
+  },
+  "L2_sites": [
+    {
+      "site": "경복궁",
+      "lg_name": null,
+      "v2024": 6443600.0,
+      "v2025": 6886650.0,
+      "growth_2025_pct": 6.9,
+      "outside": NaN
+    },
+    {
+      "site": "국립중앙박물관",
+      "lg_name": "국립중앙박물관",
+      "v2024": 3788785.0,
+      "v2025": 6507483.0,
+      "growth_2025_pct": 71.8,
+      "outside": 0.5774521256059741
+    },
+    {
+      "site": "남산골한옥마을",
+      "lg_name": null,
+      "v2024": 1216444.0,
+      "v2025": 1194046.0,
+      "growth_2025_pct": -1.8,
+      "outside": NaN
+    },
+    {
+      "site": "덕수궁",
+      "lg_name": null,
+      "v2024": 3402284.0,
+      "v2025": 3588880.0,
+      "growth_2025_pct": 5.5,
+      "outside": NaN
+    },
+    {
+      "site": "롯데월드",
+      "lg_name": null,
+      "v2024": 5256920.0,
+      "v2025": 5055348.0,
+      "growth_2025_pct": -3.8,
+      "outside": NaN
+    },
+    {
+      "site": "서대문자연사박물관",
+      "lg_name": null,
+      "v2024": 232324.0,
+      "v2025": 252209.0,
+      "growth_2025_pct": 8.6,
+      "outside": NaN
+    },
+    {
+      "site": "서대문형무소역사관",
+      "lg_name": "서대문형무소역사관",
+      "v2024": 412301.0,
+      "v2025": 412566.0,
+      "growth_2025_pct": 0.1,
+      "outside": 0.45089004732348975
+    },
+    {
+      "site": "서울스카이",
+      "lg_name": null,
+      "v2024": 1295288.0,
+      "v2025": 1213520.0,
+      "growth_2025_pct": -6.3,
+      "outside": NaN
+    },
+    {
+      "site": "서울시립미술관 본관",
+      "lg_name": null,
+      "v2024": 1678589.0,
+      "v2025": 1852986.0,
+      "growth_2025_pct": 10.4,
+      "outside": NaN
+    },
+    {
+      "site": "서울약령시 한의약박물관",
+      "lg_name": "서울약령시한의약박물관",
+      "v2024": 146714.0,
+      "v2025": 176694.0,
+      "growth_2025_pct": 20.4,
+      "outside": 0.26035855179361955
+    },
+    {
+      "site": "선릉·정릉",
+      "lg_name": null,
+      "v2024": 480308.0,
+      "v2025": 517971.0,
+      "growth_2025_pct": 7.8,
+      "outside": NaN
+    },
+    {
+      "site": "아쿠아리움",
+      "lg_name": null,
+      "v2024": 1095055.0,
+      "v2025": 1151633.0,
+      "growth_2025_pct": 5.2,
+      "outside": NaN
+    },
+    {
+      "site": "종묘",
+      "lg_name": null,
+      "v2024": 399672.0,
+      "v2025": 761625.0,
+      "growth_2025_pct": 90.6,
+      "outside": NaN
+    },
+    {
+      "site": "창경궁",
+      "lg_name": null,
+      "v2024": 1113821.0,
+      "v2025": 1599409.0,
+      "growth_2025_pct": 43.6,
+      "outside": NaN
+    },
+    {
+      "site": "창덕궁",
+      "lg_name": null,
+      "v2024": 1759643.0,
+      "v2025": 2218701.0,
+      "growth_2025_pct": 26.1,
+      "outside": NaN
+    },
+    {
+      "site": "태릉 ·  강릉 · 조선왕릉전시관",
+      "lg_name": null,
+      "v2024": 79855.0,
+      "v2025": 109199.0,
+      "growth_2025_pct": 36.7,
+      "outside": NaN
+    }
+  ],
+  "L2_growth_2025": {
+    "n_sites": 16,
+    "n_with_lg": 3,
+    "outside_share_vs_growth2025": [
+      0.5,
+      0.667,
+      3
+    ],
+    "lg2025_over_2024_vs_growth2025": [
+      1.0,
+      0.0,
+      3
+    ],
+    "momentum_growth2024_vs_growth2025": [
+      0.332,
+      0.208,
+      16
+    ]
+  },
+  "L3_panel_growth_2024": {
+    "n": 104,
+    "outside_share_vs_growth2024": [
+      -0.164,
+      0.097,
+      104
+    ],
+    "lg2025_over_2024_vs_growth2024": [
+      -0.198,
+      0.044,
+      104
+    ],
+    "momentum_g23_vs_g24": [
+      -0.043,
+      0.674,
+      99
+    ]
+  },
+  "L4_level_policy_LOO": {
+    "keep_2024": {
+      "median_abs_err_pct": 8.2,
+      "mean_err_pct": -14.9,
+      "n": 16
+    },
+    "momentum_half": {
+      "median_abs_err_pct": 4.9,
+      "mean_err_pct": -11.3,
+      "n": 16
+    },
+    "median_growth_LOO": {
+      "median_abs_err_pct": 11.1,
+      "mean_err_pct": -7.9,
+      "n": 16
+    },
+    "lg_outside_regression_LOO": {
+      "median_abs_err_pct": NaN,
+      "mean_err_pct": NaN,
+      "n": 0
+    }
+  },
+  "L5_arts_center": {
+    "n_seoul": 29,
+    "n_linked": 21,
+    "spearman_lg_vs_total_users": [
+      0.084,
+      0.716,
+      21
+    ],
+    "spearman_lg_vs_perf_users": [
+      0.147,
+      0.547,
+      19
+    ],
+    "spearman_seats_vs_users": [
+      0.442,
+      0.045,
+      21
+    ],
+    "ratio_users_over_lg_p10_p50_p90": [
+      0.009,
+      0.116,
+      0.719
+    ],
+    "users_yoy_median_abs_change_pct": 39.4
+  },
+  "L6_interval": {
+    "h1_panel": {
+      "band80_ratio": [
+        0.56,
+        1.92
+      ],
+      "median_abs_err_pct": 27.1,
+      "within_30pct": 0.54
+    },
+    "h2_panel": {
+      "band80_ratio": [
+        0.42,
+        2.44
+      ],
+      "median_abs_err_pct": 37.6,
+      "within_30pct": 0.41
+    },
+    "h1_panel_large": {
+      "band80_ratio": [
+        0.54,
+        1.57
+      ],
+      "median_abs_err_pct": 26.0,
+      "within_30pct": 0.56
+    },
+    "h2_panel_large": {
+      "band80_ratio": [
+        0.4,
+        1.72
+      ],
+      "median_abs_err_pct": 35.1,
+      "within_30pct": 0.43
+    },
+    "note": "시설 관람인원 변동은 총람 패널(서울 박물관·미술관, 2023->2024)에서 추정 — 자체 보고 오차 포함이라 보수적. h1 = 2025 실적이 있는 시설(2025 -> 2026 계획), h2 = 2024 실적만 있는 시설",
+    "ground_truth_sites_observed": {
+      "1": {
+        "median_abs_err_pct": 15.8,
+        "band80_ratio": [
+          0.68,
+          1.33
+        ],
+        "within_30pct": 0.76,
+        "n": 868,
+        "n_site_years": 21
+      },
+      "2": {
+        "median_abs_err_pct": 17.0,
+        "band80_ratio": [
+          0.63,
+          1.28
+        ],
+        "within_30pct": 0.73,
+        "n": 468,
+        "n_site_years": 11
+      }
+    }
+  }
+}

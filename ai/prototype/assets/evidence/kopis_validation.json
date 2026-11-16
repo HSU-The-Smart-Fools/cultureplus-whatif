@@ -1,0 +1,141 @@
+{
+  "n_venues": {
+    "공공(문예회관)": 20,
+    "공공(기타)": 24,
+    "국립": 9
+  },
+  "T1_coverage_vs_chongram": {
+    "matched": 16,
+    "of_chongram": 29,
+    "median_ratio_kopis_over_chongram_perf_users": 0.75,
+    "spearman": 0.512,
+    "unmatched_chongram": [
+      "강남구민회관",
+      "강북문화예술회관",
+      "꿈빛극장",
+      "노원문화예술회관",
+      "도봉구민회관",
+      "서초문화예술회관",
+      "성동문화회관",
+      "성수문화복지회관",
+      "심산기념문화센터",
+      "양천문화회관",
+      "종로구민회관(창신아트홀)",
+      "종로문화체육센터(광화문아트홀)",
+      "중랑구민회관"
+    ]
+  },
+  "T2_period_share_error_pct": {
+    "all": {
+      "N0_uniform": 133.5,
+      "N1_pooled": 133.0,
+      "N2_own": 126.3,
+      "N3_own_shrunk": 124.7
+    },
+    "arts_centers": {
+      "N0_uniform": 194.0,
+      "N1_pooled": 166.8,
+      "N2_own": 195.4,
+      "N3_own_shrunk": 184.2
+    },
+    "by_length_months": {
+      "1": {
+        "N0_uniform": 146.0,
+        "N1_pooled": 158.2,
+        "N2_own": 136.7,
+        "N3_own_shrunk": 137.8
+      },
+      "2": {
+        "N0_uniform": 166.6,
+        "N1_pooled": 171.3,
+        "N2_own": 174.5,
+        "N3_own_shrunk": 170.3
+      },
+      "3": {
+        "N0_uniform": 88.1,
+        "N1_pooled": 69.6,
+        "N2_own": 67.4,
+        "N3_own_shrunk": 65.8
+      }
+    }
+  },
+  "T3_annual_level_ape_pct": {
+    "median_naive_prev12": 20.1,
+    "arts_centers_median": 24.3
+  },
+  "T4_month_ranking_pairwise_acc_pct": {
+    "<10%": {
+      "n": 708,
+      "acc": 49.9
+    },
+    "10~20%": {
+      "n": 661,
+      "acc": 52.5
+    },
+    ">=20%": {
+      "n": 5627,
+      "acc": 65.0
+    }
+  },
+  "T5_band80_log_ratio": {
+    "1": {
+      "q10": -0.875,
+      "q90": 1.123,
+      "x_lo": 0.42,
+      "x_hi": 3.07,
+      "n": 1056
+    },
+    "2": {
+      "q10": -0.783,
+      "q90": 0.886,
+      "x_lo": 0.46,
+      "x_hi": 2.43,
+      "n": 1054
+    },
+    "3": {
+      "q10": -0.704,
+      "q90": 0.81,
+      "x_lo": 0.49,
+      "x_hi": 2.25,
+      "n": 995
+    }
+  },
+  "T5_band80_arts_centers": {
+    "1": {
+      "x_lo": 0.42,
+      "x_hi": 3.79,
+      "n": 396
+    },
+    "2": {
+      "x_lo": 0.42,
+      "x_hi": 2.93,
+      "n": 400
+    },
+    "3": {
+      "x_lo": 0.45,
+      "x_hi": 2.6,
+      "n": 378
+    }
+  },
+  "T6_per_show_tickets": {
+    "n": 45,
+    "venues": 24,
+    "median_ape_own_prev_year_pct": 16.0,
+    "median_ape_pooled_pct": 33.2,
+    "within_25pct_own": 64.4,
+    "per_show_q10_q90_ratio_own": [
+      0.67,
+      1.5
+    ],
+    "median_per_show": 197
+  },
+  "T7_link_and_coverage": {
+    "linked": 28,
+    "of_chongram": 29,
+    "coverage_median": 0.59,
+    "coverage_q25_q75": [
+      0.12,
+      0.9
+    ]
+  }
+}

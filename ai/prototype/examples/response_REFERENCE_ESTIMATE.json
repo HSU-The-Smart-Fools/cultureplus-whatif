@@ -1,0 +1,984 @@
+{
+  "ok": true,
+  "api_version": "1.0",
+  "model_version": "3.2",
+  "status": "REFERENCE_ESTIMATE",
+  "elapsed_sec": 1.25,
+  "warnings": [],
+  "result": {
+    "status": "REFERENCE_ESTIMATE",
+    "parsed_input": {
+      "facility": {
+        "status": "NOT_SUPPORTED",
+        "facility": "서울역사박물관"
+      },
+      "period": {
+        "status": "OK",
+        "start_date": "2027-01-12",
+        "end_date": "2027-02-21"
+      },
+      "closed": {
+        "closed_weekdays": [
+          "MON"
+        ],
+        "closed_dates": [],
+        "closed_holidays": [],
+        "days_of_week": [
+          "TUE",
+          "WED",
+          "THU",
+          "FRI",
+          "SAT",
+          "SUN"
+        ],
+        "notes": []
+      },
+      "goal": {
+        "target": {
+          "ages": [
+            "20대"
+          ],
+          "sex": null
+        },
+        "objective": "target",
+        "objective_label": "목표층 최대",
+        "goal_visitors": null,
+        "notes": []
+      },
+      "closed_text": "월요일"
+    },
+    "plan": {
+      "facility": "서울역사박물관",
+      "program_name": "신규 프로그램",
+      "event_type": "EXHIBITION",
+      "start_date": "2027-01-12",
+      "end_date": "2027-02-21",
+      "days_of_week": [
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SAT",
+        "SUN"
+      ],
+      "closed_dates": [],
+      "target": {
+        "ages": [
+          "20대"
+        ],
+        "sex": null
+      }
+    },
+    "simulation": {
+      "status": "UNSUPPORTED",
+      "reason": "공식 일별 관람 데이터로 검증된 시설이 아닙니다.",
+      "supported_facilities": {
+        "SeMA_서소문본관": "서울시립미술관 서소문본관",
+        "SeMA_북서울미술관": "서울시립 북서울미술관",
+        "SeMA_남서울미술관": "서울시립 남서울미술관",
+        "SeMA_미술아카이브": "서울시립 미술아카이브",
+        "SeMA_백남준기념관": "백남준기념관(백남준을 기억하는 집)",
+        "SeMA_사진미술관": "서울시립 사진미술관",
+        "NMK_국립중앙박물관": "국립중앙박물관"
+      },
+      "diagnosis": {
+        "status": "DIAGNOSIS_ONLY",
+        "lg_id": "7232955",
+        "name": "서울역사박물관",
+        "signal_quality": {
+          "level": "LOW",
+          "outside_seoul_share_pct": 29.9,
+          "rule": "서울 외 거주 방문자 비중 42% 이상이면 LG 월·요일 패턴이 실제 관람객과 잘 맞음(잠정 기준: 공식 관람 데이터가 있는 9개 시설로만 검증, 지표-추적 순위상관 0.68)",
+          "meaning": "HIGH: 월·요일 상대 패턴 참고 가능 / LOW: 시설 주변 거주·직장인 비중이 커서 패턴도 참고 수준"
+        },
+        "catchment": {
+          "top_districts": [
+            {
+              "district": "서대문구",
+              "code": 1141,
+              "share_pct": 14.2
+            },
+            {
+              "district": "종로구",
+              "code": 1111,
+              "share_pct": 9.1
+            },
+            {
+              "district": "은평구",
+              "code": 1138,
+              "share_pct": 4.9
+            },
+            {
+              "district": "마포구",
+              "code": 1144,
+              "share_pct": 4.0
+            },
+            {
+              "district": "중구(동명 구·시도 불명)",
+              "code": -1,
+              "share_pct": 4.0
+            },
+            {
+              "district": "고양시",
+              "code": 4128,
+              "share_pct": 3.1
+            },
+            {
+              "district": "성북구",
+              "code": 1129,
+              "share_pct": 2.8
+            },
+            {
+              "district": "송파구",
+              "code": 1171,
+              "share_pct": 2.7
+            }
+          ],
+          "seoul_share_pct": 64.4,
+          "outside_seoul_share_pct": 27.5,
+          "same_name_district_unknown_city_pct": 8.0,
+          "top3_concentration_pct": 28.3,
+          "weekend_leisure_origins": [
+            {
+              "district": "화성시",
+              "weekend_pct": 1.3,
+              "weekday_pct": 0.7,
+              "weekend_lift": 1.94
+            },
+            {
+              "district": "구리시",
+              "weekend_pct": 0.6,
+              "weekday_pct": 0.3,
+              "weekend_lift": 1.72
+            },
+            {
+              "district": "안양시",
+              "weekend_pct": 1.2,
+              "weekday_pct": 0.7,
+              "weekend_lift": 1.7
+            },
+            {
+              "district": "김포시",
+              "weekend_pct": 1.1,
+              "weekday_pct": 0.7,
+              "weekend_lift": 1.65
+            },
+            {
+              "district": "안산시",
+              "weekend_pct": 0.7,
+              "weekday_pct": 0.4,
+              "weekend_lift": 1.6
+            }
+          ],
+          "stability": "월 홀짝 분할 상관 0.994(시설 고유 특성으로 안정적)"
+        },
+        "promotion_gaps": {
+          "facility_type": "대형전시/박물관",
+          "n_same_type": 25,
+          "under_reached": [
+            {
+              "district": "성동구",
+              "this_pct": 1.2,
+              "same_type_avg_pct": 3.1,
+              "index": 0.38
+            },
+            {
+              "district": "광진구",
+              "this_pct": 1.0,
+              "same_type_avg_pct": 2.6,
+              "index": 0.39
+            },
+            {
+              "district": "동작구",
+              "this_pct": 1.4,
+              "same_type_avg_pct": 3.6,
+              "index": 0.39
+            },
+            {
+              "district": "노원구",
+              "this_pct": 1.5,
+              "same_type_avg_pct": 3.7,
+              "index": 0.41
+            },
+            {
+              "district": "용산구",
+              "this_pct": 2.0,
+              "same_type_avg_pct": 4.5,
+              "index": 0.45
+            }
+          ],
+          "strong_areas": [
+            {
+              "district": "서대문구",
+              "this_pct": 14.2,
+              "same_type_avg_pct": 3.4,
+              "index": 4.22
+            },
+            {
+              "district": "종로구",
+              "this_pct": 9.1,
+              "same_type_avg_pct": 4.9,
+              "index": 1.87
+            },
+            {
+              "district": "은평구",
+              "this_pct": 4.9,
+              "same_type_avg_pct": 2.8,
+              "index": 1.76
+            }
+          ],
+          "note": "같은 유형 시설 평균 대비 유입 비율(index<1: 덜 오는 지역, >1: 강세 지역). 거리 차이는 보정하지 않았으므로 먼 지역이 낮게 나오는 것은 자연스러움 — 가까운데 낮은 지역을 우선 검토. 홍보 효과 자체는 검증되지 않음"
+        },
+        "audience": {
+          "target": "20대",
+          "share_pct_by_weekpart": {
+            "주말": 4.8,
+            "주중": 5.7
+          },
+          "age_mix_pct_by_weekpart": {
+            "주말": {
+              "20대 미만": 6.7,
+              "20대": 4.8,
+              "30대": 7.5,
+              "40대": 24.7,
+              "50대": 26.8,
+              "60대 이상": 28.8
+            },
+            "주중": {
+              "20대 미만": 3.0,
+              "20대": 5.7,
+              "30대": 18.6,
+              "40대": 17.2,
+              "50대": 22.9,
+              "60대 이상": 32.0
+            }
+          },
+          "note": "LG 성·연령 구성(성·연령 미상 포함 분모). 수준은 관람객 조사와 다르므로 비교·방향 참고용",
+          "weekend_vs_weekday_ratio": 0.83,
+          "suggestion": "목표층 비중이 주중에 더 높습니다"
+        },
+        "peers": [
+          {
+            "lg_id": "18122657",
+            "name": "원불교소태산기념관",
+            "type": "대형전시/박물관",
+            "distance": 2.13
+          },
+          {
+            "lg_id": "16509950",
+            "name": "국립중앙박물관국립한글박물관",
+            "type": "대형전시/박물관",
+            "distance": 2.35
+          },
+          {
+            "lg_id": "3096320",
+            "name": "밤섬생태체험관",
+            "type": "대형전시/박물관",
+            "distance": 2.39
+          },
+          {
+            "lg_id": "18112942",
+            "name": "서울공예박물관",
+            "type": "대형전시/박물관",
+            "distance": 2.84
+          },
+          {
+            "lg_id": "14135035",
+            "name": "대한민국역사박물관",
+            "type": "대형전시/박물관",
+            "distance": 3.41
+          }
+        ],
+        "source": "LG U+ Culture+ 2025 (FST·THRD·FRTH), 집계값만 사용",
+        "pattern": {
+          "month_index": {
+            "1": 0.62,
+            "2": 0.79,
+            "3": 0.76,
+            "4": 0.74,
+            "5": 0.93,
+            "6": 1.08,
+            "7": 1.07,
+            "8": 1.29,
+            "9": 1.29,
+            "10": 0.94,
+            "11": 1.17,
+            "12": 1.31
+          },
+          "weekday_index": {
+            "월": 0.86,
+            "화": 1.07,
+            "수": 1.06,
+            "목": 1.06,
+            "금": 1.12,
+            "토": 0.98,
+            "일": 0.86
+          },
+          "best_months": [
+            12,
+            8,
+            9
+          ],
+          "reliability": "LOW",
+          "validation": "HIGH 시설(국립중앙박물관·서대문형무소역사관)은 공식 관람객과 월 상관 0.80~0.92, 주말/평일 비 1.70 vs 실제 1.69"
+        },
+        "not_provided": {
+          "visitor_counts": "LG 신호와 실제 관람객의 비율이 시설마다 0.016~6.3배로 달라 절대 인원 추정 불가",
+          "program_effect": "공식 관람 데이터가 없는 시설로의 효과 이전 검증 실패(LOFO 방향 일치 45%)"
+        }
+      }
+    },
+    "diagnosis": {
+      "status": "DIAGNOSIS_ONLY",
+      "lg_id": "7232955",
+      "name": "서울역사박물관",
+      "signal_quality": {
+        "level": "LOW",
+        "outside_seoul_share_pct": 29.9,
+        "rule": "서울 외 거주 방문자 비중 42% 이상이면 LG 월·요일 패턴이 실제 관람객과 잘 맞음(잠정 기준: 공식 관람 데이터가 있는 9개 시설로만 검증, 지표-추적 순위상관 0.68)",
+        "meaning": "HIGH: 월·요일 상대 패턴 참고 가능 / LOW: 시설 주변 거주·직장인 비중이 커서 패턴도 참고 수준"
+      },
+      "catchment": {
+        "top_districts": [
+          {
+            "district": "서대문구",
+            "code": 1141,
+            "share_pct": 14.2
+          },
+          {
+            "district": "종로구",
+            "code": 1111,
+            "share_pct": 9.1
+          },
+          {
+            "district": "은평구",
+            "code": 1138,
+            "share_pct": 4.9
+          },
+          {
+            "district": "마포구",
+            "code": 1144,
+            "share_pct": 4.0
+          },
+          {
+            "district": "중구(동명 구·시도 불명)",
+            "code": -1,
+            "share_pct": 4.0
+          },
+          {
+            "district": "고양시",
+            "code": 4128,
+            "share_pct": 3.1
+          },
+          {
+            "district": "성북구",
+            "code": 1129,
+            "share_pct": 2.8
+          },
+          {
+            "district": "송파구",
+            "code": 1171,
+            "share_pct": 2.7
+          }
+        ],
+        "seoul_share_pct": 64.4,
+        "outside_seoul_share_pct": 27.5,
+        "same_name_district_unknown_city_pct": 8.0,
+        "top3_concentration_pct": 28.3,
+        "weekend_leisure_origins": [
+          {
+            "district": "화성시",
+            "weekend_pct": 1.3,
+            "weekday_pct": 0.7,
+            "weekend_lift": 1.94
+          },
+          {
+            "district": "구리시",
+            "weekend_pct": 0.6,
+            "weekday_pct": 0.3,
+            "weekend_lift": 1.72
+          },
+          {
+            "district": "안양시",
+            "weekend_pct": 1.2,
+            "weekday_pct": 0.7,
+            "weekend_lift": 1.7
+          },
+          {
+            "district": "김포시",
+            "weekend_pct": 1.1,
+            "weekday_pct": 0.7,
+            "weekend_lift": 1.65
+          },
+          {
+            "district": "안산시",
+            "weekend_pct": 0.7,
+            "weekday_pct": 0.4,
+            "weekend_lift": 1.6
+          }
+        ],
+        "stability": "월 홀짝 분할 상관 0.994(시설 고유 특성으로 안정적)"
+      },
+      "promotion_gaps": {
+        "facility_type": "대형전시/박물관",
+        "n_same_type": 25,
+        "under_reached": [
+          {
+            "district": "성동구",
+            "this_pct": 1.2,
+            "same_type_avg_pct": 3.1,
+            "index": 0.38
+          },
+          {
+            "district": "광진구",
+            "this_pct": 1.0,
+            "same_type_avg_pct": 2.6,
+            "index": 0.39
+          },
+          {
+            "district": "동작구",
+            "this_pct": 1.4,
+            "same_type_avg_pct": 3.6,
+            "index": 0.39
+          },
+          {
+            "district": "노원구",
+            "this_pct": 1.5,
+            "same_type_avg_pct": 3.7,
+            "index": 0.41
+          },
+          {
+            "district": "용산구",
+            "this_pct": 2.0,
+            "same_type_avg_pct": 4.5,
+            "index": 0.45
+          }
+        ],
+        "strong_areas": [
+          {
+            "district": "서대문구",
+            "this_pct": 14.2,
+            "same_type_avg_pct": 3.4,
+            "index": 4.22
+          },
+          {
+            "district": "종로구",
+            "this_pct": 9.1,
+            "same_type_avg_pct": 4.9,
+            "index": 1.87
+          },
+          {
+            "district": "은평구",
+            "this_pct": 4.9,
+            "same_type_avg_pct": 2.8,
+            "index": 1.76
+          }
+        ],
+        "note": "같은 유형 시설 평균 대비 유입 비율(index<1: 덜 오는 지역, >1: 강세 지역). 거리 차이는 보정하지 않았으므로 먼 지역이 낮게 나오는 것은 자연스러움 — 가까운데 낮은 지역을 우선 검토. 홍보 효과 자체는 검증되지 않음"
+      },
+      "audience": {
+        "target": "20대",
+        "share_pct_by_weekpart": {
+          "주말": 4.8,
+          "주중": 5.7
+        },
+        "age_mix_pct_by_weekpart": {
+          "주말": {
+            "20대 미만": 6.7,
+            "20대": 4.8,
+            "30대": 7.5,
+            "40대": 24.7,
+            "50대": 26.8,
+            "60대 이상": 28.8
+          },
+          "주중": {
+            "20대 미만": 3.0,
+            "20대": 5.7,
+            "30대": 18.6,
+            "40대": 17.2,
+            "50대": 22.9,
+            "60대 이상": 32.0
+          }
+        },
+        "note": "LG 성·연령 구성(성·연령 미상 포함 분모). 수준은 관람객 조사와 다르므로 비교·방향 참고용",
+        "weekend_vs_weekday_ratio": 0.83,
+        "suggestion": "목표층 비중이 주중에 더 높습니다"
+      },
+      "peers": [
+        {
+          "lg_id": "18122657",
+          "name": "원불교소태산기념관",
+          "type": "대형전시/박물관",
+          "distance": 2.13
+        },
+        {
+          "lg_id": "16509950",
+          "name": "국립중앙박물관국립한글박물관",
+          "type": "대형전시/박물관",
+          "distance": 2.35
+        },
+        {
+          "lg_id": "3096320",
+          "name": "밤섬생태체험관",
+          "type": "대형전시/박물관",
+          "distance": 2.39
+        },
+        {
+          "lg_id": "18112942",
+          "name": "서울공예박물관",
+          "type": "대형전시/박물관",
+          "distance": 2.84
+        },
+        {
+          "lg_id": "14135035",
+          "name": "대한민국역사박물관",
+          "type": "대형전시/박물관",
+          "distance": 3.41
+        }
+      ],
+      "source": "LG U+ Culture+ 2025 (FST·THRD·FRTH), 집계값만 사용",
+      "pattern": {
+        "month_index": {
+          "1": 0.62,
+          "2": 0.79,
+          "3": 0.76,
+          "4": 0.74,
+          "5": 0.93,
+          "6": 1.08,
+          "7": 1.07,
+          "8": 1.29,
+          "9": 1.29,
+          "10": 0.94,
+          "11": 1.17,
+          "12": 1.31
+        },
+        "weekday_index": {
+          "월": 0.86,
+          "화": 1.07,
+          "수": 1.06,
+          "목": 1.06,
+          "금": 1.12,
+          "토": 0.98,
+          "일": 0.86
+        },
+        "best_months": [
+          12,
+          8,
+          9
+        ],
+        "reliability": "LOW",
+        "validation": "HIGH 시설(국립중앙박물관·서대문형무소역사관)은 공식 관람객과 월 상관 0.80~0.92, 주말/평일 비 1.70 vs 실제 1.69"
+      },
+      "not_provided": {
+        "visitor_counts": "LG 신호와 실제 관람객의 비율이 시설마다 0.016~6.3배로 달라 절대 인원 추정 불가",
+        "program_effect": "공식 관람 데이터가 없는 시설로의 효과 이전 검증 실패(LOFO 방향 일치 45%)"
+      }
+    },
+    "reference_estimate": {
+      "status": "REFERENCE_ESTIMATE",
+      "tier": "B",
+      "facility": "서울역사박물관",
+      "kind": "박물관",
+      "gu": "종로구",
+      "lg_id": "7232955",
+      "source": "문화기반시설총람 2025(2024년 관람 실적) — 문화빅데이터플랫폼 무료 공개 통계",
+      "annual_visitors_2024": 754677,
+      "open_days_2024": 318,
+      "annual_level_used": {
+        "visitors": 754700,
+        "year": 2024,
+        "basis": "총람 2025판(2024 실적)",
+        "confidence": "-",
+        "source": "문화기반시설총람"
+      },
+      "history": {
+        "2022": 1086238,
+        "2023": 581669,
+        "2024": 754677,
+        "max_yoy_change_pct": 46.5
+      },
+      "assumed_regular_closure": [
+        "월"
+      ],
+      "operating_days": 36,
+      "period_visitors_reference": 75000,
+      "band80": [
+        30000,
+        128900
+      ],
+      "daily_avg_reference": 2080,
+      "monthly": [
+        {
+          "month": "2027-01",
+          "days": 18,
+          "visitors": 34300
+        },
+        {
+          "month": "2027-02",
+          "days": 18,
+          "visitors": 40600
+        }
+      ],
+      "share_of_year_pct": 9.9,
+      "profile_method": "S1(검증시설 평균 패턴)",
+      "validation": {
+        "period_split_median_err_pct": {
+          "28": 13.0,
+          "30": 24.4,
+          "56": 10.1,
+          "60": 19.0,
+          "90": 13.9,
+          "91": 8.4
+        },
+        "end_to_end_median_err_pct": 17.0,
+        "within_30pct_share": 0.73,
+        "band80_ratio": [
+          0.63,
+          1.28
+        ],
+        "horizon_years_from_2024": 3,
+        "basis": "공식 데이터가 있는 박물관·미술관(국립중앙박물관 다년도, 관광지점 월별 4곳)에 같은 방법을 적용해 실제와 비교",
+        "band": {
+          "band80_ratio": [
+            0.4,
+            1.72
+          ],
+          "median_abs_err_pct": 35.1,
+          "within_30pct": 0.43,
+          "band_key": "h2_panel_large"
+        }
+      },
+      "not_provided": {
+        "program_effect": "공식 일별 데이터가 없는 시설은 전시 효과 검증 불가 — '프로그램 포함' 수치는 제공하지 않음",
+        "daily_numbers": "연간 총량을 나눈 값이라 일별 수치는 의미가 약함(월 단위까지만 표시)"
+      },
+      "benchmark": {
+        "daily_avg_2024": 2373,
+        "percentile_among_seoul_박물관": 96,
+        "n_peers": 130,
+        "same_district_top": [
+          {
+            "name": "국립민속박물관",
+            "visitors_2024": 1045627
+          },
+          {
+            "name": "대한민국역사박물관",
+            "visitors_2024": 947274
+          },
+          {
+            "name": "국립고궁박물관",
+            "visitors_2024": 821906
+          },
+          {
+            "name": "서울역사박물관",
+            "visitors_2024": 754677
+          },
+          {
+            "name": "서울공예박물관",
+            "visitors_2024": 652872
+          }
+        ]
+      },
+      "target_reference": {
+        "ages": [
+          "20대"
+        ],
+        "share_pct": 6.7,
+        "method": "LG U+ 시설 주변 유동인구 연령 구성(미상 제외) x 서울서베이 연령별 관람 성향",
+        "visitor_weighted_share_pct": 6.7,
+        "note": "실제 관람객 연령 구성과 다를 수 있는 참고값",
+        "visitors_reference": 5020
+      }
+    },
+    "best_windows": {
+      "status": "COMPLETED",
+      "objective": "target",
+      "objective_label": "목표층 참고값",
+      "current": {
+        "start_date": "2027-01-12",
+        "value": 5020
+      },
+      "top": [
+        {
+          "start_date": "2027-07-30",
+          "end_date": "2027-09-08",
+          "objective_value": 13700,
+          "period_visitors_reference": 93100,
+          "vs_current_pct": 172.9,
+          "reliability": "순위 신뢰 가능"
+        },
+        {
+          "start_date": "2027-08-13",
+          "end_date": "2027-09-22",
+          "objective_value": 13400,
+          "period_visitors_reference": 96500,
+          "vs_current_pct": 166.9,
+          "reliability": "순위 신뢰 가능"
+        },
+        {
+          "start_date": "2027-11-19",
+          "end_date": "2027-12-29",
+          "objective_value": 12500,
+          "period_visitors_reference": 78900,
+          "vs_current_pct": 149.0,
+          "reliability": "순위 신뢰 가능"
+        }
+      ],
+      "n_candidates": 24,
+      "validation": {
+        "n_site_years": 27,
+        "mean_spearman": 0.511,
+        "median_actual_percentile_of_pred_best": 0.55,
+        "pairwise_accuracy_by_pred_gap": {
+          "<10%": 0.55,
+          "10-20%": 0.74,
+          ">=20%": 0.85
+        },
+        "pairwise_n": {
+          "<10%": 609,
+          "10-20%": 575,
+          ">=20%": 301
+        }
+      },
+      "validation_basis": "LG 품질 HIGH 아님(관광지점 4곳 기준) — 차이 20% 이상일 때만 의미"
+    },
+    "weekday_contribution": {
+      "per_day": {
+        "화": 1867,
+        "수": 1678,
+        "목": 1667,
+        "금": 1907,
+        "토": 2828,
+        "일": 2553
+      },
+      "weekend_vs_weekday_per_day": 1.51,
+      "least_loss_weekday": "목",
+      "least_loss_per_closure_day": 1667
+    },
+    "segments": {
+      "top": [
+        {
+          "segment": "40대 여성",
+          "expected_visitor_share_pct": 16.5,
+          "lg_presence_share_pct": 11.0
+        },
+        {
+          "segment": "30대 남성",
+          "expected_visitor_share_pct": 13.4,
+          "lg_presence_share_pct": 10.6
+        },
+        {
+          "segment": "40대 남성",
+          "expected_visitor_share_pct": 12.5,
+          "lg_presence_share_pct": 8.7
+        },
+        {
+          "segment": "60대 이상 남성",
+          "expected_visitor_share_pct": 10.0,
+          "lg_presence_share_pct": 17.4
+        }
+      ],
+      "all": [
+        {
+          "segment": "40대 여성",
+          "expected_visitor_share_pct": 16.5,
+          "lg_presence_share_pct": 11.0
+        },
+        {
+          "segment": "30대 남성",
+          "expected_visitor_share_pct": 13.4,
+          "lg_presence_share_pct": 10.6
+        },
+        {
+          "segment": "40대 남성",
+          "expected_visitor_share_pct": 12.5,
+          "lg_presence_share_pct": 8.7
+        },
+        {
+          "segment": "60대 이상 남성",
+          "expected_visitor_share_pct": 10.0,
+          "lg_presence_share_pct": 17.4
+        },
+        {
+          "segment": "30대 여성",
+          "expected_visitor_share_pct": 9.0,
+          "lg_presence_share_pct": 4.7
+        },
+        {
+          "segment": "50대 여성",
+          "expected_visitor_share_pct": 8.0,
+          "lg_presence_share_pct": 11.9
+        },
+        {
+          "segment": "60대 이상 여성",
+          "expected_visitor_share_pct": 7.3,
+          "lg_presence_share_pct": 13.8
+        },
+        {
+          "segment": "50대 남성",
+          "expected_visitor_share_pct": 7.2,
+          "lg_presence_share_pct": 12.4
+        },
+        {
+          "segment": "20대 미만 여성",
+          "expected_visitor_share_pct": 4.7,
+          "lg_presence_share_pct": 2.2
+        },
+        {
+          "segment": "20대 미만 남성",
+          "expected_visitor_share_pct": 4.6,
+          "lg_presence_share_pct": 2.0
+        },
+        {
+          "segment": "20대 여성",
+          "expected_visitor_share_pct": 4.1,
+          "lg_presence_share_pct": 2.6
+        },
+        {
+          "segment": "20대 남성",
+          "expected_visitor_share_pct": 2.8,
+          "lg_presence_share_pct": 2.9
+        }
+      ],
+      "method": "LG U+ 같은 시설·기간 성·연령 인원 x 서울서베이 2025 성·연령별 연간 전시·박물관 관람 횟수",
+      "validation": "성·연령 집단별 관람 성향 순위상관 0.72(실제 응답자 144명) — 인터뷰 LLM(0.06~0.71)보다 안정적",
+      "sample_quality": "OK",
+      "sample_note": null
+    },
+    "decision_card": {
+      "rows": [
+        {
+          "question": "언제 여는 것이 좋은가(기간)",
+          "answer": "2027-07-30~2027-09-08가 목표층 참고값 기준 +173%",
+          "simulator": "현재안 5,020 vs 최선 대안 13,700 (순위 신뢰 가능)",
+          "lg": "목표층 기준이면 LG 월·주중/주말 성·연령 구성으로 기간별 목표층 인원 계산",
+          "interview": "사용 안 함(시기 응답 검증 실패)",
+          "reliability": "순위 신뢰 가능",
+          "source_label": "참고 추정(총람 연간 규모 x 배분)"
+        },
+        {
+          "question": "어느 요일에 힘을 줄까(주중/주말)",
+          "answer": "목표층 비중이 주중에 더 높습니다 / 평일을 하루 더 쉰다면 목요일 손실이 가장 작음(하루 약 1,667명)",
+          "simulator": "주말 1일 관람객 = 평일의 1.51배",
+          "lg": "목표층 비중 주말/주중 0.83배",
+          "interview": "-",
+          "reliability": "참고(요일 구성은 검증시설 평균·LG 패턴 기반) / LG 신호 품질 LOW — 목표층 주중·주말 비중은 주변 직장인·거주자 영향이 섞일 수 있음",
+          "source_label": "참고 추정(총람 연간 규모 x 배분)"
+        },
+        {
+          "question": "누가 올까 / 목표층 규모",
+          "answer": "목표층 약 5,020명(비중 6.7%) · 가장 많이 올 층: 40대 여성(16.5%), 30대 남성(13.4%), 40대 남성(12.5%)",
+          "simulator": "전체 75,000명 x 목표층 비중",
+          "lg": "같은 시설·기간 성·연령 구성 (x 서울서베이 관람 성향 보정)",
+          "interview": "-",
+          "reliability": "중간(규모는 참고값, 층 간 순위는 검증 0.72)",
+          "source_label": "참고 추정(총람 연간 규모 x 배분)"
+        },
+        {
+          "question": "어디에·무엇으로 알릴까",
+          "answer": "핵심 배후지 서대문구 14.2%, 종로구 9.1%, 은평구 4.9% / 주말에 더 오는 지역 화성시, 구리시, 안양시 / 상대적으로 덜 오는 지역 성동구, 광진구, 동작구",
+          "simulator": "-",
+          "lg": "거주지 분포(상·하반기 안정성 0.99), 동일 유형 시설 대비 유입 지수",
+          "interview": "-",
+          "reliability": "높음(지역) / 참고(채널: 가상 응답)",
+          "source_label": "참고 추정(총람 연간 규모 x 배분)"
+        }
+      ],
+      "tier": "B",
+      "principles": [
+        "숫자는 시뮬레이터·LG U+(·서울서베이)에서만 나옵니다.",
+        "언제(주중/주말)는 LG U+ 실제 구성으로 판단합니다(인터뷰 시기 응답은 검증 실패).",
+        "가상인터뷰는 이유·조건·채널을 설명하는 근거로만 씁니다.",
+        "가상인터뷰 결론은 재표본으로 안정적일 때만 단정하고, 규칙 점검(실제 근거·기획안 조건·답변 일관성)을 통과한 답변만 씁니다.",
+        "배후지가 겹치는 시설의 행사 경고는 검증에서 효과가 없어 넣지 않았습니다."
+      ]
+    },
+    "report": {
+      "backend": "template",
+      "text": "# 서울역사박물관 — 참고 추정 (Tier B)\n\n- 연간 규모: 754,700명 (2024년 기준, 총람 2025판(2024 실적))\n- 최근 실적(총람): 2022년 1,086,238명, 2023년 581,669명, 2024년 754,677명\n- 운영일 36일 (정기휴관 추정: 월)\n- **기간 관람객(참고): 약 75,000명** (80% 참고구간 30,000~128,900명, 연간의 9.9%)\n- 일평균 약 2,080명 · 서울 박물관 중 상위 4%\n- 목표층(20대) 참고: 약 5,020명 (비중 6.7%, LG U+ 시설 주변 유동인구 연령 구성(미상 제외) x 서울서베이 연령별 관람 성향)\n\n## 월별(참고)\n- 2027-01: 34,300명 (18일)\n- 2027-02: 40,600명 (18일)\n\n## 이 추정의 정확도(검증)\n- 기간 배분(S1(검증시설 평균 패턴)): 공식 데이터가 있는 시설에 다른 해 기준으로 적용 시 오차 중앙값 28일 창 13.0%, 30일 창 24.4%, 56일 창 10.1%\n- 연간 규모 변동까지 포함한 예상 오차 중앙값 35.1%, 30% 이내 43% (서울 박물관·미술관의 실제 연간 변동을 반영한 보수적 수치)\n- 정확한 숫자보다 '규모·시기 구성'을 보는 참고자료로 쓰세요\n\n## 배후지·홍보 지역(LG U+)\n- 서대문구 14.2%, 종로구 9.1%, 은평구 4.9%, 마포구 4.0%, 중구(동명 구·시도 불명) 4.0%\n- LG 신호 품질 LOW (서울 외 거주 방문 비중 29.9%)\n\n## 제공하지 않는 것\n- 프로그램(전시) 포함/미포함 효과: 공식 일별 데이터가 없어 검증 불가\n- 일별 수치: 연간 총량을 나눈 값이라 월 단위까지만 참고\n- 공식 일별 관람 데이터를 확보하면(정보공개청구) 지원 시설과 같은 완전 시뮬레이션으로 전환 가능\n\n## 통합 판단표 (참고 추정 · LG U+ · 가상인터뷰)\n\n### 언제 여는 것이 좋은가(기간)\n- **판단:** 2027-07-30~2027-09-08가 목표층 참고값 기준 +173%\n- 참고 추정(총람 연간 규모 x 배분): 현재안 5,020 vs 최선 대안 13,700 (순위 신뢰 가능)\n- LG U+: 목표층 기준이면 LG 월·주중/주말 성·연령 구성으로 기간별 목표층 인원 계산\n- 가상인터뷰: 사용 안 함(시기 응답 검증 실패)\n- 신뢰도: 순위 신뢰 가능\n\n### 어느 요일에 힘을 줄까(주중/주말)\n- **판단:** 목표층 비중이 주중에 더 높습니다 / 평일을 하루 더 쉰다면 목요일 손실이 가장 작음(하루 약 1,667명)\n- 참고 추정(총람 연간 규모 x 배분): 주말 1일 관람객 = 평일의 1.51배\n- LG U+: 목표층 비중 주말/주중 0.83배\n- 신뢰도: 참고(요일 구성은 검증시설 평균·LG 패턴 기반) / LG 신호 품질 LOW — 목표층 주중·주말 비중은 주변 직장인·거주자 영향이 섞일 수 있음\n\n### 누가 올까 / 목표층 규모\n- **판단:** 목표층 약 5,020명(비중 6.7%) · 가장 많이 올 층: 40대 여성(16.5%), 30대 남성(13.4%), 40대 남성(12.5%)\n- 참고 추정(총람 연간 규모 x 배분): 전체 75,000명 x 목표층 비중\n- LG U+: 같은 시설·기간 성·연령 구성 (x 서울서베이 관람 성향 보정)\n- 신뢰도: 중간(규모는 참고값, 층 간 순위는 검증 0.72)\n\n### 어디에·무엇으로 알릴까\n- **판단:** 핵심 배후지 서대문구 14.2%, 종로구 9.1%, 은평구 4.9% / 주말에 더 오는 지역 화성시, 구리시, 안양시 / 상대적으로 덜 오는 지역 성동구, 광진구, 동작구\n- LG U+: 거주지 분포(상·하반기 안정성 0.99), 동일 유형 시설 대비 유입 지수\n- 신뢰도: 높음(지역) / 참고(채널: 가상 응답)\n\n원칙: 숫자는 시뮬레이터·LG U+(·서울서베이)에서만 나옵니다. 언제(주중/주말)는 LG U+ 실제 구성으로 판단합니다(인터뷰 시기 응답은 검증 실패). 가상인터뷰는 이유·조건·채널을 설명하는 근거로만 씁니다. 가상인터뷰 결론은 재표본으로 안정적일 때만 단정하고, 규칙 점검(실제 근거·기획안 조건·답변 일관성)을 통과한 답변만 씁니다. 배후지가 겹치는 시설의 행사 경고는 검증에서 효과가 없어 넣지 않았습니다.\n\n## 추천 기획안 (현재안 → 추천안, 다시 계산)\n\n**판단: 1개 항목 조정 권장**\n\n| 항목 | 현재안 | 추천안 | 근거 |\n|---|---|---|---|\n| 운영 기간 | 2027-01-12~2027-02-21 | 2027-07-30~2027-09-08 | 목표층 참고값 기준 +173% (순위 신뢰 가능, LG 품질 HIGH 아님(관광지점 4곳 기준) — 차이 20% 이상일 때만 의미) |\n\n- 현재안: 2027-01-12~2027-02-21, 운영 36일, 예상 75,000명 (80% 참고구간 30,000~128,900명)\n- 추천안: 2027-07-30~2027-09-08, 운영 35일, 예상 93,100명 (80% 참고구간 37,200~160,100명) → **+24.1%**\n- 목표층: 5,020명 → 13,700명 (+172.9%)\n\n**함께 할 일 (누구·어디·무엇)**\n- 주요 대상: 가장 많이 올 층 중심으로 기획·홍보: 40대 여성(16.5%), 30대 남성(13.4%), 40대 남성(12.5%) — LG U+ × 서울서베이 관람 성향, 층 간 순위 검증 0.72\n- 홍보 지역: 핵심 배후지 서대문구, 종로구, 은평구 집중, 확장 후보(상대적으로 덜 오는 곳) 성동구, 광진구, 동작구 — LG U+ 거주지 분포, 높음(상·하반기 안정성 0.99)\n- 목표층 요일: 목표층 비중이 주중에 더 높습니다 — LG U+ 성·연령 × 주중/주말, 참고\n\n주의: 참고 추정(총람 연간 규모 × 달력 배분)이라 범위가 넓습니다. 기간 길이 조정은 이 수준에서 검증되지 않아 제안하지 않습니다. 휴관 규칙은 입력 그대로 새 기간에 적용했습니다."
+    },
+    "recommended_plan": {
+      "status": "COMPLETED",
+      "tier": "B",
+      "adopted_changes": 1,
+      "verdict": "1개 항목 조정 권장",
+      "recommended_plan": {
+        "facility": "서울역사박물관",
+        "start_date": "2027-07-30",
+        "end_date": "2027-09-08",
+        "days_of_week": [
+          "TUE",
+          "WED",
+          "THU",
+          "FRI",
+          "SAT",
+          "SUN"
+        ],
+        "closed_dates": [],
+        "operating_days": 35
+      },
+      "changes": [
+        {
+          "item": "운영 기간",
+          "current": "2027-01-12~2027-02-21",
+          "recommended": "2027-07-30~2027-09-08",
+          "why": "목표층 참고값 기준 +173% (순위 신뢰 가능, LG 품질 HIGH 아님(관광지점 4곳 기준) — 차이 20% 이상일 때만 의미)",
+          "source": "참고 추정 기간 비교"
+        }
+      ],
+      "optional": [],
+      "actions": [
+        {
+          "area": "주요 대상",
+          "action": "가장 많이 올 층 중심으로 기획·홍보: 40대 여성(16.5%), 30대 남성(13.4%), 40대 남성(12.5%)",
+          "source": "LG U+ × 서울서베이 관람 성향",
+          "reliability": "층 간 순위 검증 0.72"
+        },
+        {
+          "area": "홍보 지역",
+          "action": "핵심 배후지 서대문구, 종로구, 은평구 집중, 확장 후보(상대적으로 덜 오는 곳) 성동구, 광진구, 동작구",
+          "source": "LG U+ 거주지 분포",
+          "reliability": "높음(상·하반기 안정성 0.99)"
+        },
+        {
+          "area": "목표층 요일",
+          "action": "목표층 비중이 주중에 더 높습니다",
+          "source": "LG U+ 성·연령 × 주중/주말",
+          "reliability": "참고"
+        }
+      ],
+      "result": {
+        "current": {
+          "start_date": "2027-01-12",
+          "visitors": 75000,
+          "band80": [
+            30000,
+            128900
+          ],
+          "operating_days": 36,
+          "target_visitors": 5020,
+          "end_date": "2027-02-21"
+        },
+        "recommended": {
+          "start_date": "2027-07-30",
+          "visitors": 93100,
+          "band80": [
+            37200,
+            160100
+          ],
+          "operating_days": 35,
+          "target_visitors": 13700,
+          "end_date": "2027-09-08"
+        },
+        "visitors_change_pct": 24.1,
+        "target_change_pct": 172.9
+      },
+      "notes": [
+        "참고 추정(총람 연간 규모 × 달력 배분)이라 범위가 넓습니다.",
+        "기간 길이 조정은 이 수준에서 검증되지 않아 제안하지 않습니다.",
+        "휴관 규칙은 입력 그대로 새 기간에 적용했습니다."
+      ]
+    },
+    "notices": []
+  }
+}

@@ -1,0 +1,23 @@
+[project]
+name = "whatif-uplus-ai"
+version = "3.2.0"
+description = "What-if U+ AI module: culture-program simulator, decision support and virtual interview"
+requires-python = ">=3.11,<3.12"
+dependencies = ["numpy==1.26.4", "pandas==2.1.4", "scikit-learn==1.2.2", "scipy==1.11.4", "pyarrow==14.0.2"]
+
+[project.optional-dependencies]
+# Linux/macOS: the bundled lightgbm in assets/vendor is a Windows build
+linux = ["lightgbm==4.5.0", "holidays==0.108"]
+
+[project.scripts]
+whatif = "whatif.__main__:_entry"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# 주의: 데이터(assets/)와 실행 폴더(runtime/)는 패키지 밖에 있으므로 '편집 가능 설치'만 지원합니다.
+#   pip install -e .        (또는 설치 없이 scripts/serve.py, scripts/cli.py 사용)

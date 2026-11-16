@@ -1,0 +1,644 @@
+"""Virtual interview with LG U+ Culture+ grounded personas (decision-support add-on, NOT a visitor-count model).
+
+Design (benchmarks: Park et al. 2024 generative agents; Argyle et al. silicon sampling; PersonaCite evidence-grounded
+personas; NN/g synthetic-user guidance; SiMUSation museum personas):
+  1. WHO  : personas are quota-sampled from the facility's LG U+ Culture+ audience
+            (FST sex x age joint for the plan's months/weekpart, THRD residence district, weekday/weekend share)
+  2. FACTS: optional national survey facts (2024 국민문화예술활동조사 press release) as shared context
+  3. ASK  : the LLM answers in character, JSON only (interest, intent, when, barrier, channel, comment)
+  4. AGG  : answers are aggregated with the LG population weights; results are labelled as synthetic opinions and
+            never change the simulator numbers.
+Privacy: only categorical persona attributes (age band, sex, district name, weekpart) and the plan text leave the PC —
+no LG U+ counts or shares are sent to the LLM provider.
+
+LLM providers (env WHATIF_LLM_PROVIDER, auto by default):
+  gemini  GEMINI_API_KEY (Google AI Studio free tier), model WHATIF_GEMINI_MODEL (default gemini-3.5-flash-lite; 3.8-flash returned 503/timeouts on the free tier)
+  openai  OPENAI_API_KEY (paid — only when explicitly selected), model WHATIF_OPENAI_MODEL
+  local   WHATIF_LLM_URL (OpenAI-compatible: Ollama / LM Studio)
+  mock    deterministic fake answers for pipeline tests (auto when no key) — results are meaningless
+All responses are cached in results/interview_cache/ (reproducible, saves free quota).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import random
+import re
+import time
+import zlib
+import urllib.error
+import urllib.request
+from pathlib import Path
+from whatif import config as C  # noqa: E402  (all paths live in whatif/config.py)
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+D, RES = C.DATA, C.EVIDENCE
+CACHE = C.CACHE
+CACHE.mkdir(parents=True, exist_ok=True)
+AGES = ["20대 미만", "20대", "30대", "40대", "50대", "60대 이상"]
+SEX = {"M": "남성", "F": "여성", "1": "남성", "2": "여성", "MALE": "남성", "FEMALE": "여성"}
+BARRIERS = ["시간이 없다", "관심 있는 프로그램이 없다", "비용이 많이 든다", "가까운 곳에 시설이 없다(거리)",
+            "정보가 부족하다", "함께 갈 사람이 없다", "건강·체력 문제", "문화예술 자체에 관심이 없다", "특별한 걸림돌 없음"]
+CHANNELS = ["인스타그램 등 SNS", "포털 검색·블로그", "유튜브", "지인 추천", "현수막·지하철 광고", "문자·카카오 알림", "기관 홈페이지", "뉴스·기사"]
+WHEN = ["주중 낮", "주중 저녁", "주말 낮", "주말 저녁", "가지 않음"]
+NATIONAL_FACTS = ("[참고: 2024 국민문화예술활동조사(만 15세 이상 10,103명)] 지난 1년 문화예술행사 직접 관람률 63.0%, "
+                  "분야별로 영화 57.0%, 대중음악 14.6%, 뮤지컬 6.4%, 연극 5.9%, 미술(전시) 5.6%. "
+                  "관람을 어렵게 하는 요인: 시간이 나지 않음 23%, 관심 있는 프로그램 없음 17.3%, 비용 17.1%, 가까운 곳에 시설 없음 17%.")
+REAL_BARRIERS_2024 = {"시간이 없다": 23.0, "관심 있는 프로그램이 없다": 17.3, "비용이 많이 든다": 17.1,
+                      "가까운 곳에 시설이 없다(거리)": 17.0}   # remaining 25.6% = other categories combined
+
+
+# ====================================================================== LLM client
+def _load_env_file():
+    """Read KEY=VALUE lines from whatif_v2/.env (keys stay local; never printed)."""
+    f = C.ENV_FILE
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_env_file()
+
+
+class LLM:
+    def __init__(self, provider: str | None = None, model: str | None = None, min_interval: float | None = None):
+        p = provider or os.getenv("WHATIF_LLM_PROVIDER")
+        if not p:
+            p = "gemini" if os.getenv("GEMINI_API_KEY") else "local" if os.getenv("WHATIF_LLM_URL") else "mock"
+        self.provider = p
+        self.model = model or {"gemini": os.getenv("WHATIF_GEMINI_MODEL", "gemini-3.5-flash-lite"),
+                               "openai": os.getenv("WHATIF_OPENAI_MODEL", "gpt-4o-mini"),
+                               "local": os.getenv("WHATIF_LLM_MODEL", "exaone3.5:7.8b"), "mock": "mock"}[p]
+        self.min_interval = float(min_interval if min_interval is not None else os.getenv("WHATIF_LLM_MIN_INTERVAL", 4.5 if p == "gemini" else 0))
+        self._last = 0.0
+        self.calls = self.cache_hits = 0
+        self.fallback_from = None
+
+    @property
+    def meaningful(self) -> bool:
+        return self.provider != "mock"
+
+    def _key(self, system, user, temperature, tag):
+        h = hashlib.sha256(json.dumps([self.provider, self.model, system, user, temperature, tag], ensure_ascii=False).encode()).hexdigest()
+        return CACHE / f"{h[:32]}.json"
+
+    def json(self, system: str, user: str, temperature: float = 0.7, tag: str = "", mock_fn=None) -> dict:
+        path = self._key(system, user, temperature, tag)
+        if path.exists():
+            self.cache_hits += 1
+            return json.loads(path.read_text(encoding="utf-8"))
+        if self.provider == "mock":
+            out = mock_fn() if mock_fn else {}
+        else:
+            try:
+                text = self._call(system, user, temperature)
+            except (QuotaExceeded, RuntimeError) as ex:
+                # free-tier quota or outage -> optionally switch once to a fallback backend. v3.2: OFF by default so a
+                # stray OPENAI_API_KEY (e.g. a system environment variable) never triggers paid calls; opt in with
+                # WHATIF_LLM_FALLBACK=openai:gpt-5.4-mini (still budget-guarded by the spend ledger)
+                fb = os.getenv("WHATIF_LLM_FALLBACK", "none")
+                if fb == "none" or self.fallback_from or ":" not in fb or isinstance(ex, BudgetExceeded):
+                    raise
+                prov, model = fb.split(":", 1)
+                if prov == self.provider or (prov == "openai" and not os.getenv("OPENAI_API_KEY")):
+                    raise
+                self.fallback_from = f"{self.provider}:{self.model} ({str(ex)[:60]})"
+                self.provider, self.model, self.min_interval = prov, model, 0.0
+                return self.json(system, user, temperature, tag, mock_fn)
+            out = _parse_json(text)
+        path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        return out
+
+    def _call(self, system, user, temperature, retries=6) -> str:
+        for k in range(retries):
+            wait = self.min_interval - (time.time() - self._last)
+            if wait > 0:
+                time.sleep(wait)
+            self._last = time.time()
+            try:
+                self.calls += 1
+                if self.provider == "gemini":
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+                    body = {"systemInstruction": {"parts": [{"text": system}]},
+                            "contents": [{"role": "user", "parts": [{"text": user}]}],
+                            "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}}
+                    hdr = {"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]}
+                    r = _post(url, body, hdr)
+                    return r["candidates"][0]["content"]["parts"][0]["text"]
+                url = ("https://api.openai.com/v1/chat/completions" if self.provider == "openai" else os.environ["WHATIF_LLM_URL"])
+                hdr = {"Content-Type": "application/json"}
+                body = {"model": self.model, "response_format": {"type": "json_object"},
+                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+                reasoning = self.model.startswith(("gpt-5", "o3", "o4"))
+                if reasoning:   # reasoning models: fixed temperature, low effort keeps cost down
+                    body["reasoning_effort"] = os.getenv("WHATIF_REASONING_EFFORT", "low")
+                else:
+                    body["temperature"] = temperature
+                if self.provider == "openai":
+                    hdr["Authorization"] = "Bearer " + os.environ["OPENAI_API_KEY"]
+                    LEDGER.check(self.model)
+                r = _post(url, body, hdr)
+                if self.provider == "openai":
+                    LEDGER.add(self.model, r.get("usage", {}))
+                return r["choices"][0]["message"]["content"]
+            except urllib.error.HTTPError as e:
+                body_txt = e.read()[:400]
+                if e.code == 429 and re.search(rb"quota|billing|exceeded", body_txt, re.I):
+                    raise QuotaExceeded(f"{self.provider} daily/plan quota exceeded") from None   # never wait on a quota
+                if e.code in (429, 500, 502, 503) and k < retries - 1:
+                    time.sleep(min(60, 5 * 2 ** k))
+                    continue
+                raise RuntimeError(f"{self.provider} HTTP {e.code}: {body_txt[:300]!r}") from None
+            except (TimeoutError, urllib.error.URLError, ConnectionError) as e:
+                if k < retries - 1:
+                    time.sleep(min(60, 5 * 2 ** k))
+                    continue
+                raise RuntimeError(f"{self.provider} network error: {e}") from None
+        raise RuntimeError("LLM retries exhausted")
+
+
+class QuotaExceeded(RuntimeError):
+    """Provider quota exhausted (e.g. Gemini free daily limit) — fail fast, never sleep-retry."""
+
+
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+class Ledger:
+    """Paid-API spend ledger (results/openai_spend.json). Cost from the usage the API returns x list prices
+    (USD per 1M tokens, 2026: gpt-4.1-mini 0.40/1.60, gpt-5.4-mini 0.75/4.50, gpt-5.4 2.50/15). Reasoning tokens are
+    billed as output and are included in completion_tokens. A call is refused if the spend would pass the budget."""
+    PRICE = {"gpt-4.1-mini": (0.40, 1.60), "gpt-4o-mini": (0.15, 0.60), "gpt-4.1": (2.0, 8.0), "gpt-5.4-mini": (0.75, 4.50),
+             "gpt-5.4": (2.50, 15.0), "gpt-5-mini": (0.25, 2.0), "gpt-5.4-nano": (0.20, 1.25)}
+    SAFETY_PER_CALL = 0.05   # worst-case reserve for the next call
+
+    def __init__(self, path: Path, budget: float):
+        self.path, self.budget = path, budget
+        self.d = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"spent_usd": 0.0, "by_model": {}}
+
+    def _price(self, model):
+        for k in sorted(self.PRICE, key=len, reverse=True):
+            if model.startswith(k):
+                return self.PRICE[k]
+        return (5.0, 20.0)   # unknown model -> assume expensive
+
+    def check(self, model):
+        if self.d["spent_usd"] + self.SAFETY_PER_CALL > self.budget:
+            raise BudgetExceeded(f"budget ${self.budget:.2f} reached (spent ${self.d['spent_usd']:.4f})")
+
+    def add(self, model, usage):
+        pi, po = self._price(model)
+        cost = (usage.get("prompt_tokens", 0) * pi + usage.get("completion_tokens", 0) * po) / 1e6
+        m = self.d["by_model"].setdefault(model, {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "usd": 0.0})
+        m["calls"] += 1
+        m["prompt_tokens"] += usage.get("prompt_tokens", 0)
+        m["completion_tokens"] += usage.get("completion_tokens", 0)
+        m["usd"] = round(m["usd"] + cost, 6)
+        self.d["spent_usd"] = round(self.d["spent_usd"] + cost, 6)
+        self.path.write_text(json.dumps(self.d, indent=2), encoding="utf-8")
+
+
+LEDGER = Ledger(C.LEDGER_FILE, float(os.getenv("WHATIF_LLM_BUDGET_USD", "6.80")))
+
+
+def _post(url, body, hdr, timeout=120):
+    req = urllib.request.Request(url, json.dumps(body).encode(), hdr)
+    return json.loads(urllib.request.urlopen(req, timeout=timeout).read())
+
+
+def _parse_json(text: str) -> dict:
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", text, re.S)
+        return json.loads(m.group(0)) if m else {"_raw": text[:500]}
+
+
+# ====================================================================== personas from LG U+
+def _fst_joint() -> pd.DataFrame:
+    # v3.2: bundled aggregate only (built once from the raw LG U+ FST table; the raw CSV is not shipped)
+    return pd.read_parquet(C.LGU_FST_JOINT)
+
+
+def _quota(weights: pd.Series, n: int) -> pd.Series:
+    """Largest-remainder allocation of n personas to cells (stable, low-variance sampling)."""
+    w = weights / weights.sum() * n
+    base = np.floor(w).astype(int)
+    rem = (w - base).sort_values(ascending=False)
+    base[rem.index[: n - base.sum()]] += 1
+    return base[base > 0]
+
+
+def _region(code: int, name: str, home_code) -> str:
+    if code == -1:
+        return "알 수 없음"
+    if home_code is not None and code == home_code:
+        return "시설과 같은 자치구(가까움)"
+    s = str(code)
+    if s.startswith("11"):
+        return "서울 다른 자치구"
+    if s.startswith(("41", "28")):
+        return "수도권(경기·인천)"
+    return "비수도권"
+
+
+class PanelBuilder:
+    def __init__(self):
+        self.joint = _fst_joint()
+        self.cat = pd.read_parquet(D / "lgu_catchment.parquet")
+        self.L = pd.read_parquet(D / "lgu_monthly.parquet")
+
+    def facility_panel(self, fid: str, months=None, n: int = 8, seed: int = 0, ages=None, propensity: dict | None = None) -> list[dict]:
+        """Quota sample of personas from the facility's LG audience. `ages` restricts to a target group (optional).
+        propensity {(age, 'MALE'|'FEMALE'): visits/person} turns the 'people around the facility' mix into a
+        'likely visitors' mix (서울서베이 exhibition+museum visits; validated direction in exp_interview_v2.py E2)."""
+        rng = random.Random(seed)
+        j = self.joint[self.joint.FACL_ID == fid]
+        if months:
+            j = j[j.month.isin(list(months))]
+        if ages:
+            j = j[j.age.isin(ages)]
+        if j.empty:
+            return []
+        cells = j.groupby(["wp", "sex", "age"]).cnt.sum()
+        if propensity:
+            cells = (cells * np.array([propensity.get((a, str(x)), np.nan) for _, x, a in cells.index])).dropna()
+        alloc = _quota(cells, n)
+        c = self.cat[self.cat.FACL_ID == fid]
+        home = c.groupby("RESD_CCW_CD").VIST_POPL_CNT.sum().drop(index=-1, errors="ignore").idxmax() if len(c) else None
+        out = []
+        for (wp, sex, age), k in alloc.items():
+            res = c[c.wp == wp].groupby(["RESD_CCW_CD", "RESD_CCW_NM"]).VIST_POPL_CNT.sum()
+            for _ in range(int(k)):
+                (code, name) = rng.choices(list(res.index), weights=list(res.values))[0] if len(res) else (-1, "알 수 없음")
+                out.append({"age": age, "sex": SEX.get(str(sex), str(sex)), "district": re.sub(r"\(.*\)", "", name),
+                            "region": _region(int(code), name, home), "weekpart": wp,
+                            "weight": float(cells[(wp, sex, age)] / cells.sum() / k)})
+        tot = sum(p["weight"] for p in out)
+        for i, p in enumerate(out):
+            p["weight"] /= tot
+            p["id"] = f"P{i + 1:02d}"
+        return out
+
+    @staticmethod
+    def generic_panel(n: int = 8, seed: int = 0) -> list[dict]:
+        """Generic Korean adults (approx. 2024 resident population 15+, no facility information)."""
+        ages = {"20대 미만": 0.05, "20대": 0.14, "30대": 0.14, "40대": 0.16, "50대": 0.18, "60대 이상": 0.33}
+        regions = {"서울": 0.18, "수도권(경기·인천)": 0.32, "비수도권 대도시": 0.2, "비수도권 중소도시·읍면": 0.30}
+        cells = pd.Series({(a, s): w / 2 for a, w in ages.items() for s in ("남성", "여성")})
+        alloc = _quota(cells, n)
+        rng = random.Random(seed)
+        out = []
+        for (a, s), k in alloc.items():
+            for _ in range(int(k)):
+                r = rng.choices(list(regions), weights=list(regions.values()))[0]
+                out.append({"age": a, "sex": s, "district": r, "region": r, "weekpart": rng.choice(["주중", "주말"]),
+                            "weight": 1.0 / n})
+        for i, p in enumerate(out):
+            p["id"] = f"G{i + 1:02d}"
+        return out
+
+
+# ====================================================================== grounding (v2)
+class Grounding:
+    """Attach evidence to an LG persona (literature: real-answer grounded agents >> demographic-only personas).
+    twin      : a REAL 서울서베이 2025 respondent with the same age band, sex and district (fallback: same age, sex)
+    narrative : an NVIDIA Nemotron-Personas-Korea persona (CC BY 4.0) with the same age band, sex, district
+    Validated in exp_interview_v2.py E1: LLM + real answers AUC 0.725 vs demographics-only 0.572; after Platt
+    calibration Brier 0.0885 (best; logistic 0.0956, prevalence 0.0991)."""
+
+    def __init__(self):
+        self.S = pd.read_parquet(D / "seoul_survey_culture.parquet") if (D / "seoul_survey_culture.parquet").exists() else None
+        self.N = pd.read_parquet(D / "nemotron_personas.parquet") if (D / "nemotron_personas.parquet").exists() else None
+        v = RES / "interview_v2_validation.json"
+        self.calib = None
+        if v.exists():
+            e = json.loads(v.read_text(encoding="utf-8"))["E1_twin_test"]["C4_llm_demo_real_answers"]
+            self.calib = {"factor": round(e["actual_pct"] / e["mean_pred_pct"], 3), "llm_mean_pct": e["mean_pred_pct"],
+                          "real_pct": e["actual_pct"]}
+
+    def propensity(self):
+        if self.S is None:
+            return None
+        g = self.S.groupby(["age", "sex"]).apply(lambda x: np.average(x.exhibition_visits + x.museum_visits, weights=x.weight))
+        return {(a, {"남성": "MALE", "여성": "FEMALE"}[s]): float(v) + 1e-3 for (a, s), v in g.items()}
+
+    def enrich(self, p: dict, seed: int, mode: str = "visitors") -> dict:
+        """mode 'visitors': the real twin is drawn with probability proportional to (exhibition+museum visits) x survey
+        weight = how often such people actually appear among visitors (size-biased sampling).
+        mode 'non_visitors': twin drawn among residents with 0 exhibition/museum visits (barrier insights).
+        mode 'residents': plain survey-weighted draw (general population of the catchment)."""
+        p = dict(p)
+        if self.S is not None:
+            base = self.S[(self.S.age == p["age"]) & (self.S.sex == p["sex"])]
+            c = base[base.district == p["district"]]
+            vis = lambda d: d[(d.exhibition_visits + d.museum_visits) > 0]
+            if mode == "visitors":
+                c = vis(c) if len(vis(c)) >= 3 else vis(base)
+                w = (c.exhibition_visits + c.museum_visits) * c.weight
+            elif mode == "non_visitors":
+                c = c[c.visited_exh_or_museum == 0] if len(c[c.visited_exh_or_museum == 0]) else base[base.visited_exh_or_museum == 0]
+                w = c.weight
+            else:
+                c = c if len(c) else base
+                w = c.weight
+            if len(c):
+                t = c.iloc[int(np.random.default_rng(seed).choice(len(c), p=(w / w.sum()).values))]
+                sat = {1: "매우 불만족", 2: "다소 불만족", 3: "보통", 4: "다소 만족", 5: "매우 만족"}
+                p["twin"] = {"rid": t.rid, "exhibition": int(t.exhibition_visits), "museum": int(t.museum_visits),
+                             "film": int(t.film_visits), "popular_show": int(t.popular_show_visits),
+                             "theatre": int(t.theatre_visits), "leisure_weekday": t.leisure_weekday,
+                             "leisure_weekend": t.leisure_weekend, "edu": t.edu, "income": t.income, "job": t.job,
+                             "marital": t.marital, "culture_sat": sat.get(t.sat_facility, "무응답"),
+                             "visited_exh_or_museum": int(t.visited_exh_or_museum)}
+        if self.N is not None:
+            c = self.N[(self.N.age_band == p["age"]) & (self.N.sex == p["sex"]) & (self.N.gu == p["district"])]
+            if c.empty:
+                c = self.N[(self.N.age_band == p["age"]) & (self.N.sex == p["sex"])]
+            if len(c):
+                n = c.iloc[seed % len(c)]
+                p["narrative"] = {"occupation": n.occupation, "persona": n.persona, "arts": n.arts_persona}
+        return p
+
+
+# ====================================================================== interview
+def persona_text(p: dict, facility_name: str | None) -> str:
+    t = f"나이대 {p['age']}, {p['sex']}, 거주지 {p['district']}"
+    if facility_name and p["region"] not in ("서울", "비수도권 대도시", "비수도권 중소도시·읍면", "수도권(경기·인천)") or p["region"] != p["district"]:
+        t += f" ({p['region']})"
+    t += f", 주로 {p['weekpart']}에 외출·여가 시간을 냄"
+    if p.get("twin"):
+        w = p["twin"]
+        t += (f"\n[실제 근거: 같은 성·연령·거주구 서울시민 1명의 2025 서울서베이 응답] 학력 {w['edu']}, 가구소득 {w['income']}, "
+              f"직업 {w['job']}, 혼인 {w['marital']}. 지난 1년 오프라인 관람: 전시회 {w['exhibition']}회, 박물관 {w['museum']}회, "
+              f"영화 {w['film']}회, 대중공연 {w['popular_show']}회, 연극 {w['theatre']}회. 평일 여가 '{w['leisure_weekday']}', "
+              f"주말 여가 '{w['leisure_weekend']}'. 동네 문화시설 만족도 {w['culture_sat']}.")
+    if p.get("narrative"):
+        n = p["narrative"]
+        t += f"\n[생활 배경(통계 기반 합성 인물)] 직업 {n['occupation']}. {n['persona']} 문화·예술 성향: {n['arts']}"
+    return t
+
+
+SYSTEM = ("너는 한국에 사는 아래 인물이다. 그 사람의 생활 조건(나이, 성별, 거주지와 시설까지의 거리, 시간 여유)을 기준으로 "
+          "솔직하게 답한다. 전시를 자주 보지 않는 사람이 많다는 현실을 반영하고, 과장된 호의나 홍보 문구처럼 말하지 않는다. "
+          "반드시 요청한 JSON 형식으로만 답한다.")
+
+
+def _mock_interview(seed):
+    r = random.Random(seed)
+    return {"interest": r.randint(1, 5), "intent": r.choice(["가겠다", "잘 모르겠다", "안 가겠다"]), "when": r.choice(WHEN),
+            "barrier": r.choice(BARRIERS), "channel": r.choice(CHANNELS), "comment": "(mock 응답)", "would_change_mind": "(mock)"}
+
+
+class VirtualInterview:
+    def __init__(self, llm: LLM | None = None, builder: PanelBuilder | None = None):
+        self.llm = llm or LLM()
+        self.pb = builder or PanelBuilder()
+
+    def ask(self, persona: dict, plan: dict, facility_name: str, grounded: bool = True, rep: int = 0) -> dict:
+        prog = (f"시설: {facility_name}\n프로그램: {plan.get('program_name') or '신규 전시'} ({plan.get('event_type', 'EXHIBITION')})\n"
+                f"기간: {plan['start_date']} ~ {plan['end_date']}\n"
+                + (f"운영 요일: {', '.join(plan['days_of_week'])}\n" if plan.get("days_of_week") else "")
+                + (f"요금: {plan['fee_type']}\n" if plan.get("fee_type") else "")
+                + (f"소개: {plan['description']}\n" if plan.get("description") else ""))
+        user = (f"[인물]\n{persona_text(persona, facility_name)}\n\n" + (NATIONAL_FACTS + "\n\n" if grounded else "")
+                + f"[기획안]\n{prog}\n[질문] 이 인물로서 답하라. JSON 키:\n"
+                f'"visit_probability": 이 기간 안에 실제로 이 전시를 보러 갈 확률(0~100 정수, 이 인물의 지난 1년 관람 횟수·생활 조건을 '
+                f'근거로, 대부분의 사람은 낮다는 현실 반영), '
+                f'"interest": 1~5 정수(관심도), "intent": "가겠다"|"잘 모르겠다"|"안 가겠다", '
+                f'"when": {json.dumps(WHEN, ensure_ascii=False)} 중 하나, '
+                f'"barrier": 가장 큰 걸림돌 {json.dumps(BARRIERS, ensure_ascii=False)} 중 하나, '
+                f'"channel": 이 소식을 접할 가능성이 가장 높은 경로 {json.dumps(CHANNELS, ensure_ascii=False)} 중 하나, '
+                f'"comment": 이 기획안에 대한 솔직한 한두 문장, "would_change_mind": 무엇이 바뀌면 더 가고 싶어질지 한 문장, '
+                f'"evidence": 위 답에 가장 크게 작용한 인물 정보(예: 지난 1년 전시 0회, 주말 휴식 위주) 한 문장')
+        out = self.llm.json(SYSTEM, user, temperature=0.8, tag=f"rep{rep}",
+                            mock_fn=lambda: _mock_interview(zlib.crc32(f"{persona['id']}|{rep}|{plan.get('program_name')}".encode()) % 10 ** 6))
+        keep = ("id", "age", "sex", "district", "region", "weekpart", "weight")
+        extra = {"twin_visited_exh_or_museum": persona["twin"]["visited_exh_or_museum"]} if persona.get("twin") else {}
+        a = {**{k: persona[k] for k in keep}, **extra, **_clean(out)}
+        a["violations"] = answer_guard(a, persona.get("twin"), plan.get("fee_type") or "")
+        return a
+
+    def run(self, plan: dict, fid: str, facility_name: str, n: int = 10, grounded: bool = True, seed: int = 0,
+            n_non_visitors: int | None = None) -> dict:
+        """Two grounded panels from the facility's LG U+ audience:
+          visitors      likely visitors: LG mix x 서울서베이 visit propensity; each persona gets a real resident who
+                        visits exhibitions/museums (size-biased) -> reactions to the plan, improvement ideas
+          non_visitors  people around the facility who did not visit any exhibition/museum last year
+                        -> barriers, what would bring them (reach / promotion insights)
+        plus an optional target-group panel (plan['target']['ages'])."""
+        months = sorted({d.month for d in pd.date_range(plan["start_date"], plan["end_date"])})
+        tgt = (plan.get("target") or {}).get("ages")
+        G = Grounding() if grounded else None
+        prop = G.propensity() if G else None
+        n_nv = n_non_visitors if n_non_visitors is not None else max(4, n // 2)
+
+        def mk(ps, mode):
+            return [G.enrich(p, zlib.crc32(f"{fid}|{p['id']}|{seed}|{mode}".encode()), mode) for p in ps] if G else ps
+
+        def panel(ps, mode):
+            ps = mk(ps, mode)
+            ans = [self.ask(p, plan, facility_name, grounded) for p in ps]
+            return {"n": len(ans), "summary": aggregate(ans, G.calib if (G and mode == "residents") else None), "answers": ans}
+
+        vis = panel(self.pb.facility_panel(fid, months, n=n, seed=seed, propensity=prop), "visitors")
+        out = {"status": "COMPLETED", "version": "v2-grounded" if grounded else "v1",
+               "provider": f"{self.llm.provider}:{self.llm.model}" + (f" (대체: {self.llm.fallback_from})" if self.llm.fallback_from else ""),
+               "meaningful": self.llm.meaningful,
+               "panel_source": "LG U+ Culture+ 2025 같은 시설·기간의 성·연령·거주지·주중/주말 구성",
+               "grounding": ("각 인물에 같은 성·연령·거주구 실제 서울시민 응답(서울서베이 2025)과 통계 기반 생활 배경"
+                             "(NVIDIA Nemotron-Personas-Korea, CC BY 4.0)을 부여" if grounded else None),
+               "n_personas": vis["n"], "summary": vis["summary"], "answers": vis["answers"],
+               "panels": {"visitors": "예상 관람층(LG 구성 × 관람 성향, 실제 관람 경험자 응답 기반) — 기획안 반응·개선 아이디어",
+                          "non_visitors": "시설 주변 비관람층(지난 1년 전시·박물관 0회 실제 응답 기반) — 걸림돌·유입 조건"},
+               "caveats": ["가상 응답(합성 의견)이며 실제 설문이 아닙니다. 기획안의 우려·개선 아이디어 발굴용으로 사용하세요.",
+                           "가상 응답의 방문 의향은 실제 관람률과 다릅니다(검증: 일반 시민 대상 LLM 추정 26.6% vs 실제 11.1%). 비율을 수요 예측으로 해석하지 마세요.",
+                           "전시 간 인기 순위 판단에는 쓰지 마세요(검증 실패: 과거 전시 43건 순위상관 0.10).",
+                           "언제 가겠다(주중/주말) 응답은 실제보다 주말 쏠림이 크게 과장됩니다(검증: LG 실제 주말/평일 1일당 1.38배 vs 인터뷰 5~18배). 시기 판단은 LG U+ 구성을 쓰세요.",
+                           "관람객 수 예측(시뮬레이터)에는 반영되지 않습니다."]}
+        if grounded and n_nv:
+            out["non_visitor_panel"] = panel(self.pb.facility_panel(fid, months, n=n_nv, seed=seed + 2), "non_visitors")
+        if tgt:
+            tp = panel(self.pb.facility_panel(fid, months, n=max(4, n // 2), seed=seed + 1, ages=tgt, propensity=prop), "visitors")
+            out["target_panel"] = {"ages": tgt, **tp}
+        return out
+
+
+def _clean(o) -> dict:
+    o = dict(_as_dict(o))
+    try:
+        o["interest"] = int(o.get("interest"))
+    except (TypeError, ValueError):
+        o["interest"] = None
+    try:
+        o["visit_probability"] = float(min(100, max(0, float(o.get("visit_probability")))))
+    except (TypeError, ValueError):
+        o["visit_probability"] = None
+    for k, allowed in (("intent", ["가겠다", "잘 모르겠다", "안 가겠다"]), ("when", WHEN), ("barrier", BARRIERS), ("channel", CHANNELS)):
+        v = str(o.get(k, ""))
+        o[k] = v if v in allowed else next((a for a in allowed if a[:4] in v), "기타")
+    return o
+
+
+def _as_dict(o) -> dict:
+    if isinstance(o, list):
+        o = o[0] if o and isinstance(o[0], dict) else {}
+    return o if isinstance(o, dict) else {}
+
+
+def _unused():
+    o = {}
+    return o
+
+
+# ====================================================================== v3 reliability layer (exp_interview_ssr.py)
+_NUM = re.compile(r"(전시(?:회)?|박물관)[^0-9\n]{0,6}?(\d+)\s*(?:회|번)")
+
+
+def answer_guard(a: dict, twin: dict | None, fee: str = "") -> list[str]:
+    """Rule check of one LLM answer (hallucination / consistency guard):
+    근거_불일치     the answer cites a past-year visit count the real 서울서베이 twin does not have
+    의향_확률_모순   intent '가겠다' with probability < 30, or '안 가겠다' with probability > 50
+    관심_확률_모순   interest <= 2 with probability >= 60, or interest 5 with probability <= 5
+    기획안_조건_위반  'cost' barrier although the plan is free
+    Violating answers are excluded from the statistics and quotes (kept in answers with their codes)."""
+    v = []
+    txt = " ".join(str(a.get(k) or "") for k in ("evidence", "comment"))
+    if twin:
+        for kind, n in _NUM.findall(txt):
+            real = twin.get("museum" if kind == "박물관" else "exhibition")
+            if real is not None and int(n) != int(real):
+                v.append("근거_불일치")
+                break
+    pr, it, iv = a.get("visit_probability"), a.get("interest"), a.get("intent")
+    if pr is not None:
+        if iv == "가겠다" and pr < 30 or iv == "안 가겠다" and pr > 50:
+            v.append("의향_확률_모순")
+        if it is not None and (it <= 2 and pr >= 60 or it >= 5 and pr <= 5):
+            v.append("관심_확률_모순")
+    if "무료" in str(fee) and a.get("barrier") == "비용이 많이 든다":
+        v.append("기획안_조건_위반")
+    return v
+
+
+def stable_top(values: list, n_boot: int = 300, need: float = 0.8) -> dict:
+    """Top category with bootstrap support over personas.  Validated: across 4 independent panels per plan, raw
+    'top barrier / top channel' claims conflicted 29% of the time; claims kept at support >= 80% conflicted 0%."""
+    s = pd.Series([x for x in values if x is not None])
+    if s.empty:
+        return {}
+    top = s.value_counts().idxmax()
+    rng = np.random.default_rng(12345)
+    sup = float(np.mean([pd.Series(rng.choice(s.values, len(s))).value_counts().idxmax() == top for _ in range(n_boot)]))
+    alt = [k for k in s.value_counts().index[:2]]
+    return {"value": top, "support_pct": round(100 * sup), "stable": sup >= need, "candidates": alt, "n": int(len(s))}
+
+
+def diff_ci(a: list, b: list, n_boot: int = 500, level: float = 0.8) -> dict | None:
+    """Bootstrap CI of mean(a) - mean(b) (e.g. visit probability, target panel vs visitor panel)."""
+    a, b = np.array([x for x in a if x is not None], float), np.array([x for x in b if x is not None], float)
+    if len(a) < 3 or len(b) < 3:
+        return None
+    rng = np.random.default_rng(12345)
+    d = [rng.choice(a, len(a)).mean() - rng.choice(b, len(b)).mean() for _ in range(n_boot)]
+    lo, hi = np.quantile(d, [(1 - level) / 2, 1 - (1 - level) / 2])
+    return {"diff": round(float(a.mean() - b.mean()), 1), "ci80": [round(float(lo), 1), round(float(hi), 1)],
+            "verdict": "높음" if lo > 0 else "낮음" if hi < 0 else "판단 보류(차이가 패널 표본 오차 안)"}
+
+
+def aggregate(ans: list[dict], calib: dict | None = None) -> dict:
+    if not ans:
+        return {}
+    all_n = len(ans)
+    viol = [a for a in ans if a.get("violations")]
+    if len(viol) < len(ans):        # statistics from answers that pass the rule check
+        ans = [a for a in ans if not a.get("violations")]
+    check = {"n": all_n, "passed": all_n - len(viol),
+             "by_type": pd.Series([v for a in viol for v in a["violations"]]).value_counts().to_dict() if viol else {},
+             "rule": "실제 응답자 근거 수치·기획안 조건·답변 내부 일관성 규칙 점검, 위반 응답은 통계·인용에서 제외"}
+    out = _aggregate_core(ans, calib)
+    out["answer_check"] = check
+    out["barrier_top"] = stable_top([a.get("barrier") for a in ans])
+    out["channel_top"] = stable_top([a.get("channel") for a in ans])
+    vv = [(a["visit_probability"], a.get("weight") or 1.0) for a in ans if a.get("visit_probability") is not None]
+    if len(vv) >= 3:   # weighted like visit_probability_mean
+        x, w = np.array([v for v, _ in vv], float), np.array([q for _, q in vv], float)
+        rng = np.random.default_rng(12345)
+        bs = [np.average(x[i], weights=w[i]) for i in (rng.integers(0, len(x), len(x)) for _ in range(300))]
+        out["visit_probability_ci80"] = [round(float(np.quantile(bs, 0.1)), 1), round(float(np.quantile(bs, 0.9)), 1)]
+    return out
+
+
+def _aggregate_core(ans: list[dict], calib: dict | None = None) -> dict:
+    if not ans:
+        return {}
+    df = pd.DataFrame(ans)
+    w = df.weight / df.weight.sum()
+    dist = lambda col: {k: round(100 * float(v), 1) for k, v in w.groupby(df[col]).sum().sort_values(ascending=False).items()}
+    by_age = {a: {"n": int(len(g)), "intent_yes_pct": round(100 * float((g.intent == "가겠다").mean()), 0),
+                  "interest_mean": round(float(g.interest.mean()), 2)} for a, g in df.groupby("age")}
+    pick = df.sort_values("interest", ascending=False)
+    quotes = [f"[{r.age} {r.sex}, {r.district}] {r.comment}" for r in
+              pd.concat([pick.head(2), pick.tail(2)]).drop_duplicates("id").itertuples() if isinstance(r.comment, str)]
+    extra = {}
+    yes = float(w[df.intent == "가겠다"].sum())
+    if calib:
+        extra["intent_yes_calibrated_pct"] = {"value": round(100 * yes * calib["factor"], 1), "raw": round(100 * yes, 1),
+                                              "factor": calib["factor"],
+                                              "note": f"실측 검증에서 LLM 추정({calib['llm_mean_pct']}%)이 실제({calib['real_pct']}%)보다 높아 비율 보정"}
+    if "twin_visited_exh_or_museum" in df:
+        extra["panel_real_exh_or_museum_rate_pct"] = round(100 * float((df.twin_visited_exh_or_museum * w).sum()), 1)
+    if "evidence" in df:
+        extra["evidence_examples"] = [f"[{r.age} {r.sex}] {r.evidence}" for r in df.dropna(subset=["evidence"]).head(4).itertuples()]
+    if "visit_probability" in df and df.visit_probability.notna().any():
+        vp = df.dropna(subset=["visit_probability"])
+        extra["visit_probability_mean"] = round(float(np.average(vp.visit_probability, weights=vp.weight)), 1)
+        extra["visit_probability_note"] = ("인물별 '이 기간에 실제로 갈 확률'(0~100) 가중 평균 — 패널 간 비교용. 검증: 실제 관람 경험과 "
+                                           "순위상관 0.62(3지선다 대신 채택), 절대 수준은 수요 예측이 아님")
+    return {**extra, "intent_pct": dist("intent"), "interest_mean": round(float((df.interest * w).sum()), 2),
+            "when_pct": dist("when"), "barrier_pct": dist("barrier"), "channel_pct": dist("channel"),
+            "by_age": by_age, "quotes": quotes,
+            "change_mind": [str(x) for x in df.would_change_mind.dropna().head(5)]}
+
+
+# ====================================================================== program rating (validation task)
+def rate_programs(llm: LLM, persona: dict | None, programs: list[dict], facility_name: str, rep: int = 0,
+                  grounded: bool = False, seed: int = 0) -> dict:
+    """Ask one persona (or a neutral rater if persona is None) to rate several exhibitions at once."""
+    order = list(range(len(programs)))
+    random.Random(seed * 1000 + rep).shuffle(order)       # position-bias control
+    lines = "\n".join(f"- id={programs[i]['id']}: 《{programs[i]['title']}》" + (f" — {programs[i]['intro'][:160]}" if programs[i].get("intro") else "")
+                      for i in order)
+    who = (f"[인물]\n{persona_text(persona, facility_name)}\n\n" if persona else
+           "[역할] 너는 이 시설의 관람객 수요를 판단하는 중립적인 평가자다.\n\n")
+    user = (who + (NATIONAL_FACTS + "\n\n" if grounded else "")
+            + f"[시설] {facility_name}\n[전시 목록]\n{lines}\n\n"
+            + ("[질문] 이 인물로서 각 전시를 보러 갈 가능성(0~100)과 관심도(1~5)를 매겨라." if persona else
+               "[질문] 각 전시가 이 시설에서 일반 관람객을 얼마나 끌어모을지 0~100 점수로 매겨라.")
+            + ' JSON: {"ratings": [{"id": "...", "visit_prob": 0~100, "interest": 1~5}]} 모든 id 포함.')
+    rnd = random.Random(seed * 7 + rep + (zlib.crc32(persona["id"].encode()) if persona else 0))
+    out = llm.json(SYSTEM if persona else "반드시 요청한 JSON 형식으로만 답한다.", user, temperature=0.7, tag=f"rate{rep}",
+                   mock_fn=lambda: {"ratings": [{"id": p["id"], "visit_prob": rnd.randint(0, 100), "interest": rnd.randint(1, 5)} for p in programs]})
+    items = out if isinstance(out, list) else out.get("ratings", next((v for v in out.values() if isinstance(v, list)), []))
+    got = {str(r.get("id")): r for r in items if isinstance(r, dict)}
+    return {p["id"]: float(got[p["id"]].get("visit_prob", np.nan)) if p["id"] in got else np.nan for p in programs}
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.path.insert(0, str(HERE))
+    vi = VirtualInterview()
+    print("provider:", vi.llm.provider, vi.llm.model, "(meaningful)" if vi.llm.meaningful else "(MOCK — set GEMINI_API_KEY)")
+    plan = {"facility": "SeMA_북서울미술관", "program_name": "20대 대상 미디어아트 기획전", "start_date": "2026-11-14",
+            "end_date": "2026-12-27", "description": "미디어아트와 사운드 설치 중심의 체험형 전시", "target": {"ages": ["20대"]}}
+    r = vi.run(plan, "16644156", "서울시립 북서울미술관", n=8)
+    print(json.dumps({k: r[k] for k in ("provider", "n_personas", "summary")}, ensure_ascii=False, indent=1)[:2500])
+    print("personas:", [(a["id"], a["age"], a["sex"], a["district"], a["region"], a["weekpart"]) for a in r["answers"]])

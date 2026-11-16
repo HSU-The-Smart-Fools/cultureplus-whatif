@@ -1,0 +1,60 @@
+{
+  "X1_interview_segment_ranking": {
+    "gemini": {
+      "n_groups": 12,
+      "spearman_llm_real_answers": 0.713,
+      "spearman_llm_demographics_only": 0.26,
+      "spearman_logistic_demographics": 0.724,
+      "top_group_actual": "40대|여성",
+      "top_group_llm_real": "40대|여성"
+    },
+    "gpt41mini": {
+      "n_groups": 12,
+      "spearman_llm_real_answers": 0.528,
+      "spearman_llm_demographics_only": -0.024,
+      "spearman_logistic_demographics": 0.724,
+      "top_group_actual": "40대|여성",
+      "top_group_llm_real": "30대|여성"
+    },
+    "gpt54mini": {
+      "n_groups": 12,
+      "spearman_llm_real_answers": 0.063,
+      "spearman_llm_demographics_only": 0.338,
+      "spearman_logistic_demographics": 0.724,
+      "top_group_actual": "40대|여성",
+      "top_group_llm_real": "40대|여성"
+    },
+    "gpt54": {
+      "n_groups": 12,
+      "spearman_llm_real_answers": 0.692,
+      "spearman_llm_demographics_only": 0.418,
+      "spearman_logistic_demographics": 0.724,
+      "top_group_actual": "40대|여성",
+      "top_group_llm_real": "40대|여성"
+    }
+  },
+  "B_competitor_warning": {
+    "competitor": {
+      "n_weeks": 666,
+      "spearman": -0.021,
+      "p": 0.59,
+      "slope_logres_per_log_events": 0.0134
+    },
+    "placebo": {
+      "n_weeks": 620,
+      "spearman": 0.079,
+      "p": 0.048,
+      "slope_logres_per_log_events": 0.0579
+    },
+    "per_facility_spearman": {
+      "NMK_국립중앙박물관": 0.001,
+      "SeMA_남서울미술관": 0.258,
+      "SeMA_미술아카이브": 0.113,
+      "SeMA_백남준기념관": -0.187,
+      "SeMA_북서울미술관": -0.039,
+      "SeMA_사진미술관": 0.118,
+      "SeMA_서소문본관": -0.302
+    },
+    "decision": "REJECT"
+  }
+}

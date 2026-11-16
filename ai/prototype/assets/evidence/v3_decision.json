@@ -1,0 +1,213 @@
+{
+  "oof_column": "V6_ens_poisson_hgb",
+  "intervals": {
+    "quantiles": {
+      "SeMA_7d": [
+        0.7269,
+        1.3533
+      ],
+      "NMK_7d": [
+        0.7842,
+        1.3844
+      ],
+      "SeMA_28d": [
+        0.7833,
+        1.2446
+      ],
+      "NMK_28d": [
+        0.8135,
+        1.3183
+      ],
+      "SeMA_56d": [
+        0.8662,
+        1.1598
+      ],
+      "NMK_56d": [
+        0.8708,
+        1.2954
+      ]
+    },
+    "coverage_test": {
+      "SeMA_7d": {
+        "nominal": 0.8,
+        "empirical": 0.777,
+        "n_test": 273,
+        "rel_width": 0.605
+      },
+      "NMK_7d": {
+        "nominal": 0.8,
+        "empirical": 0.796,
+        "n_test": 260,
+        "rel_width": 0.6
+      },
+      "SeMA_28d": {
+        "nominal": 0.8,
+        "empirical": 0.775,
+        "n_test": 71,
+        "rel_width": 0.449
+      },
+      "NMK_28d": {
+        "nominal": 0.8,
+        "empirical": 0.769,
+        "n_test": 65,
+        "rel_width": 0.492
+      },
+      "SeMA_56d": {
+        "nominal": 0.8,
+        "empirical": 0.727,
+        "n_test": 33,
+        "rel_width": 0.268
+      },
+      "NMK_56d": {
+        "nominal": 0.8,
+        "empirical": 0.733,
+        "n_test": 30,
+        "rel_width": 0.406
+      },
+      "NMK_28d_2025_stress": {
+        "empirical": 0.154,
+        "n_test": 13,
+        "note": "2025 전년 대비 +72% 급증 해(최근 8주 앵커 적용 후에도)"
+      }
+    }
+  },
+  "ranking": {
+    "pair_accuracy_by_pred_gap": {
+      "<5%": {
+        "accuracy": 0.529,
+        "n": 1212
+      },
+      "5-10%": {
+        "accuracy": 0.619,
+        "n": 1150
+      },
+      "10-20%": {
+        "accuracy": 0.73,
+        "n": 2201
+      },
+      "20-40%": {
+        "accuracy": 0.87,
+        "n": 2827
+      },
+      ">40%": {
+        "accuracy": 0.975,
+        "n": 2930
+      }
+    },
+    "overall": 0.802,
+    "gap_threshold_for_80pct": 0.2
+  },
+  "best_window": {
+    "by_facility_year": [
+      {
+        "facility": "NMK_국립중앙박물관",
+        "year": 2017,
+        "n_windows": 49,
+        "best_pred_start": "2017-07-23",
+        "actual_percentile": 0.98,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.55
+      },
+      {
+        "facility": "NMK_국립중앙박물관",
+        "year": 2018,
+        "n_windows": 49,
+        "best_pred_start": "2018-07-24",
+        "actual_percentile": 0.98,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.77
+      },
+      {
+        "facility": "NMK_국립중앙박물관",
+        "year": 2019,
+        "n_windows": 49,
+        "best_pred_start": "2019-07-24",
+        "actual_percentile": 0.98,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.92
+      },
+      {
+        "facility": "NMK_국립중앙박물관",
+        "year": 2023,
+        "n_windows": 49,
+        "best_pred_start": "2023-07-24",
+        "actual_percentile": 0.98,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.83
+      },
+      {
+        "facility": "NMK_국립중앙박물관",
+        "year": 2024,
+        "n_windows": 49,
+        "best_pred_start": "2024-07-23",
+        "actual_percentile": 0.98,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.72
+      },
+      {
+        "facility": "SeMA_남서울미술관",
+        "year": 2025,
+        "n_windows": 44,
+        "best_pred_start": "2025-10-02",
+        "actual_percentile": 0.95,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.83
+      },
+      {
+        "facility": "SeMA_미술아카이브",
+        "year": 2025,
+        "n_windows": 47,
+        "best_pred_start": "2025-05-15",
+        "actual_percentile": 0.81,
+        "top3_in_actual_top20pct": 2,
+        "spearman": 0.74
+      },
+      {
+        "facility": "SeMA_백남준기념관",
+        "year": 2025,
+        "n_windows": 49,
+        "best_pred_start": "2025-04-03",
+        "actual_percentile": 0.67,
+        "top3_in_actual_top20pct": 0,
+        "spearman": 0.41
+      },
+      {
+        "facility": "SeMA_북서울미술관",
+        "year": 2025,
+        "n_windows": 49,
+        "best_pred_start": "2025-06-05",
+        "actual_percentile": 0.9,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.86
+      },
+      {
+        "facility": "SeMA_사진미술관",
+        "year": 2025,
+        "n_windows": 28,
+        "best_pred_start": "2025-05-29",
+        "actual_percentile": 0.96,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.94
+      },
+      {
+        "facility": "SeMA_서소문본관",
+        "year": 2025,
+        "n_windows": 49,
+        "best_pred_start": "2025-10-02",
+        "actual_percentile": 0.92,
+        "top3_in_actual_top20pct": 3,
+        "spearman": 0.85
+      }
+    ],
+    "median_actual_percentile_of_pred_best": 0.96,
+    "mean_spearman": 0.77
+  },
+  "uplift_range": {
+    "residual_pp_q10_q90": [
+      -51.6,
+      35.0
+    ],
+    "loo_coverage_80": 0.727,
+    "n": 22
+  }
+}
