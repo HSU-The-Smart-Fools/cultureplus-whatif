@@ -1,0 +1,43 @@
+{
+  "manifest_version": "cultureplus-real-ai-1",
+  "contract_version": "BAI-1.1.0",
+  "data_mode": "REAL",
+  "approved": false,
+  "model_version": "",
+  "feature_set_version": "",
+  "data_snapshot_id": "",
+  "target_definition": {
+    "target": "OFFICIAL_ATTENDANCE",
+    "unit": "PERSONS",
+    "aggregation_unit": "REQUEST_RELATIVE_7_DAY_OPERATING_DAYS"
+  },
+  "artifacts": [],
+  "source_cutoffs": [],
+  "facilities": [
+    {
+      "facility_id": "FAC_SEMA_BUKSEOUL",
+      "model_facility_key": "SeMA_북서울미술관",
+      "display_name": "서울시립 북서울미술관",
+      "facility_type": "OTHER",
+      "supported": false,
+      "reason_code": "MANIFEST_NOT_VERIFIED",
+      "location": {
+        "region": null,
+        "address": null,
+        "lat": null,
+        "lon": null,
+        "indoor_outdoor": null
+      },
+      "evidence": null,
+      "capabilities": null,
+      "limitations": [
+        "DAILY_GRAIN_ONLY",
+        "TEXT_NOT_USED_IN_MODEL",
+        "NO_FEE_DATA_IN_TRAINING",
+        "NOT_CAUSAL",
+        "TARGET_NOT_USED_IN_TOTAL",
+        "INDOOR_OUTDOOR_NOT_VALIDATED"
+      ]
+    }
+  ]
+}
