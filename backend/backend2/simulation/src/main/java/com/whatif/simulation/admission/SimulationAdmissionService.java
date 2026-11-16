@@ -247,7 +247,7 @@ public final class SimulationAdmissionService {
 
         SimulationRow row = new SimulationRow(simulationId, planId, idempotencyKey, hash, requestId,
                 hasher.canonicalJson(publicBody), json.writeValueAsString(facility(prepared.facility())),
-                json.writeValueAsString(accepted), aiJson.writeJobRequest(aiRequest),
+                json.writeValueAsString(accepted), precheck.synchronous()?com.whatif.simulation.worker.SyncExecutionSnapshot.initial(aiJson.writeJobRequest(aiRequest),precheck.synchronousContract()):aiJson.writeJobRequest(aiRequest),
                 json.writeValueAsString(ai.fallbackModelVersions()),
                 null, dataMode, forecastOrigin, ai.dataSnapshotId(), ai.modelVersion(),
                 SimulationStatus.QUEUED, 0, null, null, null,

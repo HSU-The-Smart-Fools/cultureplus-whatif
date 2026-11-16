@@ -59,12 +59,17 @@ final class SimulationJobProcessor {
     private final InternalAiClient ai;
     private final AiResultValidator validator;
     private final ResultSaver saver;
-    private final PublicResultComposer composer = new PublicResultComposer();
+    private final PublicResultComposer composer;
     private final AiJson json;
     private final WorkerSettings settings;
     private final Clock clock;
 
     SimulationJobProcessor(WorkerDependencies deps, AiJson json, WorkerSettings settings, Clock clock) {
+        this(deps,json,settings,clock,false);
+    }
+
+    SimulationJobProcessor(WorkerDependencies deps, AiJson json, WorkerSettings settings, Clock clock, boolean publicV14Enabled) {
+        this.composer = new PublicResultComposer(publicV14Enabled);
         this.simulations = deps.simulations();
         this.plans = deps.plans();
         this.results = deps.results();
@@ -94,6 +99,7 @@ final class SimulationJobProcessor {
     }
 
     // ---------------- I03 ----------------
+    JobOutcome rejectSync(SimulationRow row){return fail(row,ApiErrorCode.AI_UNAVAILABLE,SimulationStep.DISPATCH);}
 
     private JobOutcome dispatch(SimulationRow claimed) {
         // 첫 claim(version 0 → 1)이고 재시도 예약이 없었으면 I03를 아직 보낸 적이 없다.
@@ -160,7 +166,8 @@ final class SimulationJobProcessor {
 
     private JobOutcome dispatchFailed(SimulationRow row, ApiErrorCode code, AiClientException cause) {
         log.warn("simulation {}: I03 failed with {}", row.simulationId(), code, cause);
-        if (code == ApiErrorCode.IDEMPOTENCY_CONFLICT || !settings.i03ResendAllowed()) {
+        if (code == ApiErrorCode.IDEMPOTENCY_CONFLICT || !settings.i03ResendAllowed()
+                || cause == null || !cause.retryable()) {
             // 같은 요청을 다시 보낼 수 없다(멱등 미확인 또는 payload 충돌). 원인 코드를 보존하고 종료한다.
             return fail(row, code, SimulationStep.DISPATCH);
         }

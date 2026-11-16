@@ -1,6 +1,7 @@
 package com.whatif.simulation.worker;
 
 import com.whatif.aiclient.dto.AiDtos.JobResult;
+import com.whatif.aiclient.model.PredictionSemantics;
 import com.whatif.simulation.persistence.PlanRow;
 import com.whatif.simulation.persistence.SimulationRow;
 import tools.jackson.databind.JsonNode;
@@ -18,7 +19,7 @@ import java.util.Set;
  *
  * <p>SimulationResult = 봉투 + plan + PredictionPayload 21개 키. 수치·문구는 하나도 만들지 않는다.
  * <ul>
- *   <li>contract_version: openapi enum "1.3.0"</li>
+ *   <li>contract_version: validated metric selects 1.3.0 or explicitly enabled 1.4.0</li>
  *   <li>simulation_id·data_mode·forecast_origin: 접수 때 저장한 simulation 행</li>
  *   <li>status: 검증을 통과한 I05 status(COMPLETED|FALLBACK)</li>
  *   <li>plan.plan_id·plan_version·scenario: SEALED plan 행(scenario_jsonb = 확정 NormalizedScenario)</li>
@@ -29,6 +30,10 @@ import java.util.Set;
 final class PublicResultComposer {
 
     static final String CONTRACT_VERSION = "1.3.0";
+    private final boolean officialEnabled;
+
+    PublicResultComposer() { this(false); }
+    PublicResultComposer(boolean officialEnabled) { this.officialEnabled = officialEnabled; }
 
     /** openapi PredictionPayload.required (additionalProperties:false), 계약 순서. */
     static final List<String> PREDICTION_KEYS = List.of(
@@ -55,9 +60,21 @@ final class PublicResultComposer {
      * @throws IllegalStateException    B2가 저장한 접수 정보(plan·facility snapshot)가 결과를 만들 수 없음(B2 데이터 문제)
      */
     String compose(SimulationRow simulation, PlanRow plan, JobResult result) {
-        Map<String, Object> prediction = result.prediction();
+        return composePrediction(simulation,plan,result.prediction(),result.status(),result.dataMode());
+    }
+
+    String composePrediction(SimulationRow simulation,PlanRow plan,Map<String,Object> prediction,String status,com.whatif.common.DataMode mode) {
+        if(prediction!=null&&com.whatif.aiclient.model.PythonSyncCompatibility.VERSION.equals(prediction.get("transport_contract")))
+            return composeCompatibility(simulation,plan,prediction,status,mode);
         if (prediction == null) {
             throw new InvalidAiResultException("prediction missing");
+        }
+        if (PredictionSemantics.official(prediction) && !officialEnabled) {
+            throw new InvalidAiResultException("Public 1.4.0 is disabled until schema and Frontend are deployed");
+        }
+        if (PredictionSemantics.official(prediction)
+                && (simulation.dataMode() != com.whatif.common.DataMode.REAL || mode != com.whatif.common.DataMode.REAL)) {
+            throw new InvalidAiResultException("Official attendance requires an explicit REAL bundle");
         }
         Set<String> missing = new LinkedHashSet<>(PREDICTION_KEYS);
         missing.removeAll(prediction.keySet());
@@ -71,9 +88,10 @@ final class PublicResultComposer {
         }
 
         ObjectNode out = mapper.createObjectNode();
-        out.put("contract_version", CONTRACT_VERSION);
+        try { out.put("contract_version", PredictionSemantics.publicVersion(prediction)); }
+        catch (IllegalArgumentException e) { throw new InvalidAiResultException("Unsupported prediction semantics"); }
         out.put("simulation_id", simulation.simulationId());
-        out.put("status", result.status());
+        out.put("status", status);
         out.put("data_mode", simulation.dataMode().name());
         out.put("forecast_origin", simulation.forecastOrigin().toString());
 
@@ -86,6 +104,8 @@ final class PublicResultComposer {
         for (String key : PREDICTION_KEYS) {
             out.set(key, mapper.valueToTree(prediction.get(key)));
         }
+        try { com.whatif.simulation.result.PublicResultContract.requireValid(out); }
+        catch(IllegalArgumentException e) { throw new InvalidAiResultException(e.getMessage()); }
         return mapper.writeValueAsString(out);
     }
 
@@ -99,5 +119,17 @@ final class PublicResultComposer {
             facility.set(key, snapshot.get(key));
         }
         return facility;
+    }
+    private String composeCompatibility(SimulationRow simulation,PlanRow plan,Map<String,Object> prediction,String status,com.whatif.common.DataMode mode){
+        if(!officialEnabled||mode!=com.whatif.common.DataMode.REAL||simulation.dataMode()!=mode||!"COMPLETED".equals(status)||!simulation.planId().equals(plan.planId()))
+            throw new InvalidAiResultException("Explicit Python compatibility creation is disabled or mixed");
+        var out=mapper.createObjectNode();out.put("contract_version",com.whatif.aiclient.model.PythonSyncCompatibility.VERSION);
+        out.put("simulation_id",simulation.simulationId());out.put("status",status);out.put("data_mode","REAL");out.put("forecast_origin",simulation.forecastOrigin().toString());
+        var p=out.putObject("plan");p.put("plan_id",plan.planId());p.put("plan_version",plan.version());p.set("facility",facility(simulation));p.set("scenario",mapper.readTree(plan.scenarioJson()));
+        var target=out.putObject("target_definition");target.put("target","OFFICIAL_ATTENDANCE");target.put("unit","PERSONS");target.put("aggregation_unit","REQUEST_RELATIVE_7_DAY_OPERATING_DAYS");
+        target.put("point_estimate_type","REPORTED_ROUNDED_TO_NEAREST_10");target.putNull("is_unique_persons");
+        out.set("prediction",mapper.valueToTree(prediction));var declaration=out.putObject("deployment_declaration");
+        declaration.put("model_version",simulation.modelVersion());declaration.put("data_snapshot_id",simulation.dataSnapshotId());declaration.put("execution_verified",false);
+        com.whatif.simulation.result.PublicResultContract.requireValid(out);return out.toString();
     }
 }

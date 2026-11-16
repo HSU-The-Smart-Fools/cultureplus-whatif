@@ -321,7 +321,7 @@ class SimulationWorkerIT extends JdbcQueueTestSupport {
         insertDispatchable("W1");
         SimulationWorker w = worker(true, 4);
         ai.onCreate = r -> {
-            throw new AiClientException(ApiErrorCode.AI_TIMEOUT, null, false, "read timed out", null);
+            throw new AiClientException(ApiErrorCode.AI_TIMEOUT, null, true, "read timed out", null);
         };
         assertEquals(JobOutcome.RETRY_SCHEDULED, w.runOnce().outcomeOf("W1"));
         assertEquals(1, row("W1").attempts());

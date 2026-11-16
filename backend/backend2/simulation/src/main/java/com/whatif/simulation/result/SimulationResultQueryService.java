@@ -67,7 +67,20 @@ public final class SimulationResultQueryService {
                     simulation.simulationId(), simulation.status());
             throw new ApiException(ApiErrorCode.INTERNAL_ERROR);
         }
-        return json.readTree(row.get().publicResultJson());
+        try {
+            JsonNode saved=json.readTree(row.get().publicResultJson());
+            PublicResultContract.requireValid(saved);
+            JsonNode identity=LocalPythonTestResult.VERSION.equals(saved.path("contract_version").asString())
+                    ? saved.get("compatibility_result") : saved;
+            if(!simulation.simulationId().equals(identity.get("simulation_id").asString())
+                    || !simulation.status().name().equals(identity.get("status").asString())
+                    || !simulation.dataMode().name().equals(identity.get("data_mode").asString()))
+                throw new IllegalArgumentException("Stored result envelope mismatch");
+            return saved;
+        } catch(RuntimeException e) {
+            log.error("simulation {}: stored public result rejected (unsupported version, schema or envelope)",simulation.simulationId());
+            throw new ApiException(ApiErrorCode.INTERNAL_ERROR);
+        }
     }
 
     /**
