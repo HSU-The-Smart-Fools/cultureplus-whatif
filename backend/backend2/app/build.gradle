@@ -73,3 +73,35 @@ def verifyB2MigrationCopies = tasks.register('verifyB2MigrationCopies') {
     }
 }
 tasks.named('check') { dependsOn verifyB2MigrationCopies }
+
+// Unapproved demo runtime: deliberately excluded from the normal bootJar.
+sourceSets {
+    localDemo {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    localDemoImplementation.extendsFrom implementation
+    localDemoRuntimeOnly.extendsFrom runtimeOnly
+}
+dependencies { testImplementation files(sourceSets.localDemo.output) }
+tasks.named('compileTestJava') { dependsOn tasks.named('localDemoClasses') }
+tasks.register('localDemoDistribution', Sync) {
+    dependsOn tasks.named('localDemoClasses'), sourceSets.localDemo.runtimeClasspath
+    into layout.buildDirectory.dir('local-demo')
+    from(sourceSets.main.output) { into 'classes' }
+    from(sourceSets.localDemo.output) { into 'classes' }
+    from(sourceSets.localDemo.runtimeClasspath.filter { it.name.endsWith('.jar') }) { into 'lib' }
+    from(rootProject.file('../deploy/local-ai-demo/Dockerfile.backend'))
+}
+
+tasks.register('verifyDemoIsolation') {
+    dependsOn tasks.named('bootJar'), tasks.named('localDemoClasses')
+    doLast {
+        def archive=tasks.named('bootJar').get().archiveFile.get().asFile
+        def leaked=zipTree(archive).matching { include '**/localdemo/**', '**/localintegration/**', '**/ManifestSample.class' }.files
+        if(!leaked.isEmpty()) throw new GradleException('Demo/test code leaked into production bootJar')
+    }
+}
+tasks.named('check') { dependsOn tasks.named('verifyDemoIsolation') }
