@@ -53,6 +53,7 @@ class PythonSyncPostgresIT {
     Path manifest;
     ObjectNode metadata;
     int port;
+    boolean insightsEnabled;
     final HttpClient http = HttpClient.newHttpClient();
     final List<Map<String,Object>> evidence = new ArrayList<>();
 
@@ -94,6 +95,7 @@ class PythonSyncPostgresIT {
         properties.put("whatif.data-mode", "REAL"); properties.put("whatif.demo-forecast-origin", "");
         properties.put("whatif.ai.client", "python-sync"); properties.put("whatif.ai.contract", "PYTHON-SIMULATE-1.0-COMPAT");
         properties.put("whatif.ai.sync-compatibility-reviewed",true);
+        properties.put("whatif.ai.python-insights-enabled",insightsEnabled);
         properties.put("whatif.ai.manifest", manifest.toString());
         properties.put("whatif.ai.base-url", ai.url());
         properties.put("whatif.ai.internal-api-key", "synthetic-local-test-only");
@@ -159,6 +161,31 @@ class PythonSyncPostgresIT {
         assertEquals(200,status(id).status());assertEquals(200,result(id).status());assertEquals(com.whatif.aiclient.model.PythonSyncCompatibility.VERSION,result(id).body().get("contract_version").asString());
         assertEquals(JSON.readTree(db.queryForObject("select public_result_jsonb::text from simulation_result where simulation_id=?",String.class,id)),result(id).body());
         keep("normal_sync_public14",id);
+    }
+    @Test void allowlistedInsightsSurvivePostgresRestartAndRuntimeSettingChange()throws Exception{
+        app.close();insightsEnabled=true;boot(true);
+        try {
+            String id=submit();tick(id);assertEquals("COMPLETED",state(id));var saved=result(id).body();
+            assertEquals("1.4.0-python-sync-compat.2",saved.path("contract_version").asString());
+            assertEquals("COMPLETED",saved.at("/ai_insights/blocks/explain/status").asString());
+            assertFalse(saved.toString().contains("PRIVATE_SENTINEL"));assertTrue(saved.at("/prediction/prediction_interval").isNull());
+            assertEquals(JSON.readTree(db.queryForObject("select public_result_jsonb::text from simulation_result where simulation_id=?",String.class,id)),saved);
+            app.close();insightsEnabled=false;boot(true);assertEquals(saved,result(id).body());assertEquals(1,ai.calls.get());
+            keep("insights_roundtrip_and_flag_change",id);
+        } finally {if(insightsEnabled){app.close();insightsEnabled=false;boot(true);}}
+    }
+    @TestFactory java.util.stream.Stream<DynamicTest> unsupportedNewPublicInputsAreNotSilentlyDiscarded(){
+        return java.util.stream.Stream.of("interview","n_personas","goal_visitors","family","senior","2030","fee_extension").map(k->DynamicTest.dynamicTest(k,()->{
+            reset();var b=input();switch(k){
+                case "interview"->b.put("interview",true);case "n_personas"->b.put("n_personas",8);case "goal_visitors"->b.put("goal_visitors",3000);
+                case "fee_extension"->b.putObject("fee").put("fee_type","PAID").put("youth_fee_krw",1000);
+                default->b.putObject("target_audience").putArray("age_groups").add(k);
+            }
+            var p05=http("/api/v1/simulations/validate",b,"NEW_"+UUID.randomUUID());
+            var p06=http("/api/v1/simulations",b,"NEW_"+UUID.randomUUID());
+            assertEquals(400,p05.status());assertEquals(400,p06.status());
+            assertEquals(0,ai.calls.get());assertEquals(0,db.queryForObject("select count(*) from simulation",Integer.class));
+        }));
     }
     @Test void duplicateP06AndConflict()throws Exception{
         String key="SYNC_"+UUID.randomUUID();var a=http("/api/v1/simulations",input(),key);var b=http("/api/v1/simulations",input(),key);
@@ -332,6 +359,8 @@ class PythonSyncPostgresIT {
             plan.set("program_name",request.get("program_name"));plan.set("description",request.get("description"));
             var sim=r.putObject("simulation");sim.put("status","COMPLETED");sim.putObject("facility").put("id","SeMA_북서울미술관");var sum=sim.putObject("summary");sum.set("baseline_visitors",prediction.at("/period_summary/baseline_total"));sum.set("with_program_visitors",prediction.at("/period_summary/with_program_total"));sum.set("delta",prediction.at("/comparison/absolute_change"));sum.set("delta_pct",prediction.at("/comparison/percent_change"));
             var weeks=sim.putArray("weekly");for(var v:prediction.get("weekly_predictions")){var w=weeks.addObject();w.set("baseline",v.get("baseline"));w.set("with_program",v.at("/with_program/estimate"));w.set("delta_pct",v.at("/comparison/percent_change"));var days=v.at("/week/program_operating_days");w.put("days",days.size());w.set("start",days.get(0));w.set("end",days.get(days.size()-1));w.set("week",v.at("/week/window_index"));}
+            var ex=r.putObject("explain");ex.put("status","COMPLETED");ex.put("baseline",300);ex.put("with_program",330);ex.putArray("drivers");ex.put("model_path","PRIVATE_SENTINEL");
+            r.putObject("segments").put("lg_share","PRIVATE_SENTINEL");
             return root;
         }
         public void close(){server.stop(0);pool.shutdownNow();}

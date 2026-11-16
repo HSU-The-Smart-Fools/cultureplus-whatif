@@ -48,6 +48,11 @@ public final class PythonSyncCompatibility {
     }
     public static void validate(ExpectedRun expected,Map<String,Object> prediction,List<OfficialFacilityMapping.Support> supports){
         validateStored(JSON.valueToTree(prediction));
+        if(PythonAiInsights.PUBLIC_VERSION.equals(prediction.get("transport_contract"))) {
+            var insight=JSON.valueToTree(prediction.get(PythonAiInsights.INTERNAL_KEY));
+            if(!expected.scenario().startDate().toString().equals(insight.path("requested_start_date").asString())
+                ||!expected.scenario().endDate().toString().equals(insight.path("requested_end_date").asString()))bad();
+        }
         var support=supports.stream().filter(s->s.facilityId().equals(expected.scenario().facilityId())&&s.modelVersion().equals(expected.modelVersion())&&s.snapshotId().equals(expected.dataSnapshotId())).findFirst().orElseThrow(()->new SyncFailure(ApiErrorCode.AI_RESPONSE_INVALID,false));
         var sc=expected.scenario();var weeks=JSON.valueToTree(prediction).get("weekly_reported");int i=0,index=1;
         for(LocalDate start=sc.startDate();!start.isAfter(sc.endDate());start=start.plusDays(7),index++){
@@ -60,6 +65,12 @@ public final class PythonSyncCompatibility {
     }
     /** Validates persisted arithmetic flags without "repairing" mismatched reported numbers. */
     public static void validateStored(JsonNode p){
+        if(PythonAiInsights.PUBLIC_VERSION.equals(p.path("transport_contract").asString())) {
+            PythonAiInsights.validateStored(p.get(PythonAiInsights.INTERNAL_KEY));
+            var core=((tools.jackson.databind.node.ObjectNode)p).deepCopy();
+            core.remove(PythonAiInsights.INTERNAL_KEY);core.put("transport_contract",VERSION);
+            validateStored(core);return;
+        }
         keys(p,"transport_contract","period_reported","weekly_reported","consistency","rounding","raw_daily_available","prediction_interval","interval_reason_code","provenance","limitations");
         if(!VERSION.equals(p.get("transport_contract").asString())||!"VISITORS_NEAREST_10_PERCENT_ONE_DECIMAL".equals(p.get("rounding").asString())
                 ||!p.get("raw_daily_available").isBoolean()||p.get("raw_daily_available").asBoolean()||!p.get("prediction_interval").isNull()

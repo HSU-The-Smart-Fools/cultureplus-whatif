@@ -20,8 +20,8 @@ public final class PublicResultContract {
     public static List<String> check(JsonNode result) {
         if(result==null || !result.isObject() || !result.path("contract_version").isString()) return List.of("public result: missing contract version");
         String version=result.get("contract_version").asString();
-        if(version.equals(LocalPythonTestResult.VERSION))return LocalPythonTestResult.check(result);
-        if(version.equals(com.whatif.aiclient.model.PythonSyncCompatibility.VERSION))return PythonSyncPublicContract.check(result);
+        if(LocalPythonTestResult.isLocal(version))return LocalPythonTestResult.check(result);
+        if(version.equals(com.whatif.aiclient.model.PythonSyncCompatibility.VERSION)||version.equals(com.whatif.aiclient.model.PythonAiInsights.PUBLIC_VERSION))return PythonSyncPublicContract.check(result);
         OpenApiResponseValidator schema=switch(version) {
             case "1.3.0" -> LEGACY;
             case "1.4.0" -> OFFICIAL;

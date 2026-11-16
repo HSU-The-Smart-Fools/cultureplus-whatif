@@ -64,7 +64,7 @@ final class PublicResultComposer {
     }
 
     String composePrediction(SimulationRow simulation,PlanRow plan,Map<String,Object> prediction,String status,com.whatif.common.DataMode mode) {
-        if(prediction!=null&&com.whatif.aiclient.model.PythonSyncCompatibility.VERSION.equals(prediction.get("transport_contract")))
+        if(prediction!=null&&(com.whatif.aiclient.model.PythonSyncCompatibility.VERSION.equals(prediction.get("transport_contract"))||com.whatif.aiclient.model.PythonAiInsights.PUBLIC_VERSION.equals(prediction.get("transport_contract"))))
             return composeCompatibility(simulation,plan,prediction,status,mode);
         if (prediction == null) {
             throw new InvalidAiResultException("prediction missing");
@@ -123,12 +123,15 @@ final class PublicResultComposer {
     private String composeCompatibility(SimulationRow simulation,PlanRow plan,Map<String,Object> prediction,String status,com.whatif.common.DataMode mode){
         if(!officialEnabled||mode!=com.whatif.common.DataMode.REAL||simulation.dataMode()!=mode||!"COMPLETED".equals(status)||!simulation.planId().equals(plan.planId()))
             throw new InvalidAiResultException("Explicit Python compatibility creation is disabled or mixed");
-        var out=mapper.createObjectNode();out.put("contract_version",com.whatif.aiclient.model.PythonSyncCompatibility.VERSION);
+        var out=mapper.createObjectNode();out.put("contract_version",(String)prediction.get("transport_contract"));
         out.put("simulation_id",simulation.simulationId());out.put("status",status);out.put("data_mode","REAL");out.put("forecast_origin",simulation.forecastOrigin().toString());
         var p=out.putObject("plan");p.put("plan_id",plan.planId());p.put("plan_version",plan.version());p.set("facility",facility(simulation));p.set("scenario",mapper.readTree(plan.scenarioJson()));
         var target=out.putObject("target_definition");target.put("target","OFFICIAL_ATTENDANCE");target.put("unit","PERSONS");target.put("aggregation_unit","REQUEST_RELATIVE_7_DAY_OPERATING_DAYS");
         target.put("point_estimate_type","REPORTED_ROUNDED_TO_NEAREST_10");target.putNull("is_unique_persons");
-        out.set("prediction",mapper.valueToTree(prediction));var declaration=out.putObject("deployment_declaration");
+        boolean insights=com.whatif.aiclient.model.PythonAiInsights.PUBLIC_VERSION.equals(prediction.get("transport_contract"));
+        out.set("prediction",mapper.valueToTree(insights?com.whatif.aiclient.model.PythonAiInsights.core(prediction):prediction));
+        if(insights)out.set("ai_insights",mapper.valueToTree(prediction.get(com.whatif.aiclient.model.PythonAiInsights.INTERNAL_KEY)));
+        var declaration=out.putObject("deployment_declaration");
         declaration.put("model_version",simulation.modelVersion());declaration.put("data_snapshot_id",simulation.dataSnapshotId());declaration.put("execution_verified",false);
         com.whatif.simulation.result.PublicResultContract.requireValid(out);return out.toString();
     }

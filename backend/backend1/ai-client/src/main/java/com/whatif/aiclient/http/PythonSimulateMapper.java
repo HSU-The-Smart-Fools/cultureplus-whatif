@@ -110,6 +110,10 @@ public final class PythonSimulateMapper {
     public static Map<String,Object> compatibility(ExpectedRun ex,JsonNode root){
         return com.whatif.aiclient.model.PythonSyncCompatibility.reported(ex,validatedResult(ex,root));
     }
+    public static Map<String,Object> compatibilityWithInsights(ExpectedRun ex,JsonNode root){
+        var result=validatedResult(ex,root);
+        return com.whatif.aiclient.model.PythonAiInsights.attach(ex,result,com.whatif.aiclient.model.PythonSyncCompatibility.reported(ex,result));
+    }
     private static JsonNode validatedResult(ExpectedRun ex,JsonNode root){
         if(!root.path("ok").asBoolean() || !"COMPLETED".equals(root.path("status").asString())
                 || !"1.0".equals(root.path("api_version").asString()) || !"3.2".equals(root.path("model_version").asString()))invalid();

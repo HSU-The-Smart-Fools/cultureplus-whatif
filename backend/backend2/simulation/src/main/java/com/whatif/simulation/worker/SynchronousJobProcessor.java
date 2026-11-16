@@ -59,7 +59,7 @@ public final class SynchronousJobProcessor {
             var original=snapshot.request();
             client.validatePrediction(new ExpectedRun(original.simulationId(),null,original.forecastOrigin(),original.dataMode(),original.modelVersion(),original.dataSnapshotId(),List.of(),original.simulationRequest()),prediction);
             String publicJson=composer.composePrediction(owner.get(),deps.plans().findById(owner.get().planId()).orElseThrow(),prediction,"COMPLETED",owner.get().dataMode());
-            if(com.whatif.simulation.result.LocalPythonTestResult.VERSION.equals(snapshot.contract()))
+            if(com.whatif.simulation.result.LocalPythonTestResult.isLocal(snapshot.contract()))
                 publicJson=com.whatif.simulation.result.LocalPythonTestResult.wrap(publicJson);
             var saved=new ResultSaver(deps.simulations(),deps.results(),deps.tx()).save(owner.get(),SimulationStatus.COMPLETED,publicJson,
                     "{\"transport\":\"PYTHON_SYNC_V1\",\"prediction\":"+tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(prediction)+"}",Instant.now());

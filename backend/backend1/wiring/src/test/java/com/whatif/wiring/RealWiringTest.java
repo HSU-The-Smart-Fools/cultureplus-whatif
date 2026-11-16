@@ -88,6 +88,12 @@ class RealWiringTest {
         try(var ctx=context(p)){assertEquals(com.whatif.aiclient.model.PythonSyncCompatibility.VERSION,((com.whatif.aiclient.api.SynchronousAiClient)ctx.getBean(InternalAiClient.class)).outputContract());}
         p.put("whatif.ai.manifest",temp.resolve("missing").toString());assertThrows(RuntimeException.class,()->context(p));
     }
+    @Test void reviewedInsightOptInSelectsV2WithoutBypassingManifest()throws Exception{
+        var p=properties(ManifestSample.create(temp));p.put("whatif.ai.client","python-sync");p.put("whatif.ai.contract","PYTHON-SIMULATE-1.0-COMPAT");
+        p.put("whatif.ai.sync-compatibility-reviewed",true);p.put("whatif.ai.python-insights-enabled",true);
+        try(var ctx=context(p)){assertEquals(com.whatif.aiclient.model.PythonAiInsights.PUBLIC_VERSION,((com.whatif.aiclient.api.SynchronousAiClient)ctx.getBean(InternalAiClient.class)).outputContract());}
+        p.put("whatif.ai.manifest",temp.resolve("absent").toString());assertThrows(RuntimeException.class,()->context(p));
+    }
     @Test void resultValidatorReceivesApprovedSupportsFromSameManifest() throws Exception {
         Path path=ManifestSample.create(temp);var manifest=ManifestSample.JSON.readTree(java.nio.file.Files.readString(path));
         String model=manifest.get("model_version").asString(),snapshot=manifest.get("data_snapshot_id").asString();

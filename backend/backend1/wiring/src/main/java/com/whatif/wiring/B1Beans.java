@@ -124,7 +124,7 @@ public class B1Beans {
                 if(compat)com.whatif.aiclient.model.PythonSyncCompatibility.validate(expected,prediction,manifest.supports());
                 else if(!manifest.matchesFeatureRuns(prediction.get("scenario_runs"))||!manifest.matchesSourceCutoffs(prediction.get("source_cutoffs"))
                         || !validator.checkSynchronous(expected,prediction).ok())throw new SyncFailure(ApiErrorCode.AI_RESPONSE_INVALID,false);
-            },compat);
+            },compat,environment.getProperty("whatif.ai.python-insights-enabled",Boolean.class,false));
         }
         if (selection.real())
             return new ManifestAiClient(HttpInternalAiClient.bai11(selection.settings()), selection.manifest());

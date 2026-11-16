@@ -13,5 +13,6 @@ whatif:
     manifest: ${WHATIF_AI_MANIFEST:} # private local manifest; never auto-discovered
     client: ${WHATIF_AI_CLIENT:fixture}   # fixture | http | python-sync. Defaults stay unchanged.
     sync-compatibility-reviewed: ${WHATIF_PYTHON_SYNC_COMPAT_REVIEWED:false} # acknowledges a DIFFERENT P08 contract
+    python-insights-enabled: ${WHATIF_PYTHON_INSIGHTS_ENABLED:false} # compat.2 leaf allowlist, explicit opt-in
   cors:
     allowed-origins: ${WHATIF_CORS_ALLOWED_ORIGINS:}   # 쉼표 구분. 비어 있으면 교차 출처 전부 거절

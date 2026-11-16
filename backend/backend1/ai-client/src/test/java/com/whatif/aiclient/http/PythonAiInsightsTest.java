@@ -1,0 +1,69 @@
+package com.whatif.aiclient.http;
+import com.whatif.aiclient.model.*;
+import com.whatif.aiclient.OfficialContractSample;
+import com.whatif.aiclient.dto.AiDtos;
+import org.junit.jupiter.api.*;
+import tools.jackson.databind.node.ObjectNode;
+import java.time.Duration;
+import java.util.*;
+import java.util.stream.Stream;
+import static org.junit.jupiter.api.Assertions.*;
+import static com.whatif.aiclient.OfficialContractSample.*;
+class PythonAiInsightsTest {
+    static ObjectNode source(){
+        var r=(ObjectNode)PythonSimulateClientTest.response().get("result");
+        for(var w:r.at("/simulation/weekly"))((ObjectNode)w).put("delta_pct",10);
+        var explain=r.putObject("explain");explain.put("status","COMPLETED");explain.put("baseline",300);explain.put("with_program",330);
+        explain.putArray("drivers").addObject().put("driver","방학").put("visitors",10).put("pct_of_baseline",3.3);
+        var u=((ObjectNode)r.get("simulation")).putObject("uncertainty");u.putArray("baseline_80").add(200).add(400);u.putArray("with_program_80").add(210).add(440);
+        u.putObject("calibration").put("nominal",0.8).put("level","SeMA_14d").put("method","split-conformal, 기간 길이별 log(실측/예측) 분위수 (v2)");
+        return r;
+    }
+    @Test void preservesCoreAndSeparatesReferenceInterval(){
+        var r=source();var core=PythonSyncCompatibility.reported(expected(),r);var p=PythonAiInsights.attach(expected(),r,core);
+        assertEquals(core,PythonAiInsights.core(p));PythonSyncCompatibility.validate(expected(),p,List.of(support()));
+        var i=OfficialContractSample.JSON.valueToTree(p.get(PythonAiInsights.INTERNAL_KEY));PythonAiInsights.validateStored(i);
+        assertEquals(210,i.at("/blocks/uncertainty/with_program_80/0").asInt());assertTrue(OfficialContractSample.JSON.valueToTree(p).get("prediction_interval").isNull());
+        assertFalse(i.get("independently_verified").asBoolean());assertFalse(i.get("schedule_interval_validated").asBoolean());
+    }
+    @Test void optionalBlocksMissingOrNullDoNotFailPrediction(){
+        var r=OfficialContractSample.JSON.createObjectNode();r.putNull("explain");var i=PythonAiInsights.extract(r,"2026-11-16","2026-11-29");
+        PythonAiInsights.validateStored(i);assertTrue(i.get("blocks").isEmpty());assertEquals("NOT_RETURNED",i.at("/availability/uncertainty").asString());
+    }
+    @Test void stripsConfidentialAndUnknownLeavesEvenInsideAllowedBlocks(){
+        var r=source();r.putObject("segments").put("secret","PRIVATE_SENTINEL");r.putObject("decision_card").put("lg","PRIVATE_SENTINEL");
+        ((ObjectNode)r.get("simulation")).putObject("lgu_insights").put("secret","PRIVATE_SENTINEL");
+        ((ObjectNode)r.get("explain")).put("model_path","PRIVATE_SENTINEL");((ObjectNode)r.get("explain")).put("note","PRIVATE_SENTINEL");
+        ((ObjectNode)r.at("/explain/drivers/0")).put("lg_share",12345);
+        var i=PythonAiInsights.extract(r,"2026-11-16","2026-11-29");assertFalse(i.toString().contains("PRIVATE_SENTINEL"));assertFalse(i.toString().contains("12345"));PythonAiInsights.validateStored(i);
+    }
+    @TestFactory Stream<DynamicTest> malformedOptionalBlocksAreWithheld(){return Stream.of("shape","date","range","scope","label","nominal").map(k->DynamicTest.dynamicTest(k,()->{
+        var r=source();switch(k){
+            case "shape"->r.put("explain",42);
+            case "date"->{var d=r.putObject("duration_options");d.put("what","총 관람객");d.putObject("current").put("end_date","bad");}
+            case "range"->((ObjectNode)r.at("/simulation/uncertainty")).putArray("baseline_80").add(400).add(200);
+            case "scope"->((ObjectNode)r.at("/simulation/uncertainty/calibration")).put("method","unreviewed daily interval");
+            case "label"->((ObjectNode)r.at("/explain/drivers/0")).put("driver","PRIVATE_SENTINEL");
+            case "nominal"->((ObjectNode)r.at("/simulation/uncertainty/calibration")).put("nominal",0.95);
+        }
+        var i=PythonAiInsights.extract(r,"2026-11-16","2026-11-29");PythonAiInsights.validateStored(i);
+        assertTrue(i.get("availability").toString().contains("WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE"));assertFalse(i.toString().contains("PRIVATE_SENTINEL"));
+    }));}
+    @TestFactory Stream<DynamicTest> persistedInsightTamperingIsRejected(){return Stream.of("extra","claim","private","period","scope").map(k->DynamicTest.dynamicTest(k,()->{
+        var i=PythonAiInsights.extract(source(),"2026-11-16","2026-11-29");switch(k){
+            case "extra"->i.put("raw_json","secret");case "claim"->i.put("independently_verified",true);
+            case "private"->((ObjectNode)i.get("blocks")).putObject("segments").put("value",1);
+            case "period"->i.put("requested_end_date","2020-01-01");
+            case "scope"->((ObjectNode)i.at("/blocks/uncertainty")).put("scope","DAILY");
+        }assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(i));
+    }));}
+    @Test void actualHttpTransportOptInReturnsOnlySanitizedProjection(){
+        try(var server=new FakeAiServer()){
+            var root=PythonSimulateClientTest.response();root.set("result",source());server.handler=q->FakeAiServer.Reply.json(200,root.toString());
+            var client=new PythonSimulateClient(new AiClientSettings(server.baseUrl(),"test",Duration.ofSeconds(1),Duration.ofSeconds(2),Duration.ofSeconds(1)),
+                q->new AiDtos.ValidateResponse(true,true,expected().dataSnapshotId(),expected().modelVersion(),List.of(),List.of(),List.of(),List.of(),q.dataMode()),
+                (e,p)->PythonSyncCompatibility.validate(e,p,List.of(support())),true,true);
+            var p=client.simulate(expected(),"INSIGHTS_TEST",Duration.ofSeconds(2));assertEquals(PythonAiInsights.PUBLIC_VERSION,client.outputContract());assertTrue(p.containsKey(PythonAiInsights.INTERNAL_KEY));assertEquals(1,server.calls());
+        }catch(java.io.IOException e){throw new RuntimeException(e);}
+    }
+}

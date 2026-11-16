@@ -13,6 +13,13 @@ public final class PythonSyncPublicContract {
     private PythonSyncPublicContract(){}
     public static List<String> check(JsonNode r){
         try{
+            if(com.whatif.aiclient.model.PythonAiInsights.PUBLIC_VERSION.equals(r.path("contract_version").asString())) {
+                var insight=r.get("ai_insights");com.whatif.aiclient.model.PythonAiInsights.validateStored(insight);
+                if(!r.at("/plan/scenario/start_date").equals(insight.get("requested_start_date"))
+                        ||!r.at("/plan/scenario/end_date").equals(insight.get("requested_end_date")))bad();
+                var old=((tools.jackson.databind.node.ObjectNode)r).deepCopy();old.remove("ai_insights");
+                old.put("contract_version",PythonSyncCompatibility.VERSION);return check(old);
+            }
             var shape=SCHEMA.validate("SimulationResult",r);if(!shape.isEmpty())return shape;
             PythonSyncCompatibility.keys(r,"contract_version","simulation_id","status","data_mode","forecast_origin","plan","target_definition","prediction","deployment_declaration");
             if(!PythonSyncCompatibility.VERSION.equals(r.get("contract_version").asString())||!"COMPLETED".equals(r.get("status").asString())||!"REAL".equals(r.get("data_mode").asString()))bad();

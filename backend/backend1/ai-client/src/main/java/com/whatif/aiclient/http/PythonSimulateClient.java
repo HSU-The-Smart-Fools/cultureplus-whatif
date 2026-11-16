@@ -21,12 +21,19 @@ public final class PythonSimulateClient implements SynchronousAiClient {
     private final Function<ValidateRequest,ValidateResponse> admission;
     private final BiConsumer<ExpectedRun,Map<String,Object>> validator;
     private final boolean compatibility;
+    private final boolean insights;
     public PythonSimulateClient(AiClientSettings settings,Function<ValidateRequest,ValidateResponse> admission,
                                 BiConsumer<ExpectedRun,Map<String,Object>> validator){
         this(settings,admission,validator,false);
     }
     public PythonSimulateClient(AiClientSettings settings,Function<ValidateRequest,ValidateResponse> admission,
                                 BiConsumer<ExpectedRun,Map<String,Object>> validator,boolean compatibility){
+        this(settings,admission,validator,compatibility,false);
+    }
+    public PythonSimulateClient(AiClientSettings settings,Function<ValidateRequest,ValidateResponse> admission,
+                                BiConsumer<ExpectedRun,Map<String,Object>> validator,boolean compatibility,boolean insights){
+        if(insights&&!compatibility)throw new IllegalArgumentException("AI insights require explicit Python compatibility");
+        this.insights=insights;
         this.settings=settings;this.admission=admission;this.validator=validator;
         this.compatibility=compatibility;
         http=HttpClient.newBuilder().connectTimeout(settings.connectTimeout()).followRedirects(HttpClient.Redirect.NEVER).build();
@@ -49,7 +56,7 @@ public final class PythonSimulateClient implements SynchronousAiClient {
     public JobStatus getJobStatus(String job,String id){throw new UnsupportedOperationException("Synchronous client has no AI Jobs");}
     public JobResult getJobResult(String job,String id){throw new UnsupportedOperationException("Synchronous client has no AI Jobs");}
     public Health health(){throw new UnsupportedOperationException("Legacy health has model-loading side effects");}
-    public String outputContract(){return compatibility?com.whatif.aiclient.model.PythonSyncCompatibility.VERSION:"1.4.0";}
+    public String outputContract(){return insights?com.whatif.aiclient.model.PythonAiInsights.PUBLIC_VERSION:compatibility?com.whatif.aiclient.model.PythonSyncCompatibility.VERSION:"1.4.0";}
     public void validatePrediction(ExpectedRun ex,Map<String,Object> prediction){
         var pre=admission.apply(new ValidateRequest(ex.scenario(),List.of(),ex.forecastOrigin(),ex.dataMode()));
         if(!pre.predictable()||!Objects.equals(pre.modelVersion(),ex.modelVersion())||!Objects.equals(pre.dataSnapshotId(),ex.dataSnapshotId()))
@@ -82,7 +89,7 @@ public final class PythonSimulateClient implements SynchronousAiClient {
         });
         try{
             var root=future.get(Math.max(1,timeout.toMillis()),TimeUnit.MILLISECONDS);
-            try {var p=compatibility?PythonSimulateMapper.compatibility(ex,root):PythonSimulateMapper.prediction(ex,root);validatePrediction(ex,p);return p;}
+            try {var p=insights?PythonSimulateMapper.compatibilityWithInsights(ex,root):compatibility?PythonSimulateMapper.compatibility(ex,root):PythonSimulateMapper.prediction(ex,root);validatePrediction(ex,p);return p;}
             catch(SyncFailure e){throw e;}catch(RuntimeException e){throw new SyncFailure(ApiErrorCode.AI_RESPONSE_INVALID,false);}
         }catch(TimeoutException e){throw new SyncFailure(ApiErrorCode.AI_TIMEOUT,true);}
         catch(InterruptedException e){Thread.currentThread().interrupt();throw new SyncFailure(ApiErrorCode.AI_UNAVAILABLE,true);}

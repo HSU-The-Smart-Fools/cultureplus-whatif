@@ -70,7 +70,7 @@ public final class SimulationResultQueryService {
         try {
             JsonNode saved=json.readTree(row.get().publicResultJson());
             PublicResultContract.requireValid(saved);
-            JsonNode identity=LocalPythonTestResult.VERSION.equals(saved.path("contract_version").asString())
+            JsonNode identity=LocalPythonTestResult.isLocal(saved.path("contract_version").asString())
                     ? saved.get("compatibility_result") : saved;
             if(!simulation.simulationId().equals(identity.get("simulation_id").asString())
                     || !simulation.status().name().equals(identity.get("status").asString())
