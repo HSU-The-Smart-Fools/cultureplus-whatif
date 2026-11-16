@@ -37,7 +37,8 @@ export const S = {
   t0: 600, t1: 1200,                 // 운영 시작·종료 시각 (자정부터 분, 30분 단위 · 00:00~23:30 · 자정 넘김 없음)
   kws: [],                           // (키워드 입력은 화면에서 뺐음 · 요청에도 보내지 않음)
   /* 선택 항목 — 비워 두면 요청에서 키 자체를 뺍니다 (null로 보내면 400) */
-  fee: { adult: '', youth: '', child: '' },   // 직접 입력한 1인 요금 (원)
+  feeType: 'NONE',                   // 요금 선택: NONE(미정·보내지 않음) · FREE · PAID
+  fee: { adult: '', youth: '', child: '' },   // 직접 입력한 1인 요금 (원) · 청소년은 화면에서 뺌 (B안 미지원)
   io: new Set(),                     // 실내 · 야외 (둘 다 고르면 MIXED)
   ages: new Set(),                   // 화면 연령 칸: ALL · U20 · 20S … 70_PLUS
   gender: new Set()                  // F · M (둘 다 고르면 ALL)
@@ -75,7 +76,8 @@ export function offText() {
 
 /* 설명 글 = 사용자가 쓴 설명 (+ 키워드 한 줄). 키워드는 계약에 자리가 없어 여기에 붙입니다. */
 export function descriptionText() {
-  const d = ($('pdesc')?.value || '').trim(), extra = [];
+  /* 설명은 선택 입력(시안). 비어 있으면 프로젝트명을 설명으로 보냄 (설명은 예측 총량에 쓰이지 않음) */
+  const d = ($('pdesc')?.value || '').trim() || ($('pname')?.value || '').trim(), extra = [];
   /* 청소년 요금은 계약 v1.3에 자리가 없어 설명 끝에 붙여 보냄 (예측 미반영) */
   if (S.fee.youth !== '' && S.fee.youth != null) extra.push(`청소년 요금: ${Math.max(0, Math.round(+S.fee.youth)).toLocaleString()}원`);
   return extra.length ? `${d}\n\n${extra.join('\n')}` : d;
@@ -93,6 +95,8 @@ export function ageCodes() {
 }
 /* 요금 입력 → 계약 fee (모두 비우면 키 자체를 뺌) */
 export function feeBody() {
+  if (S.feeType === 'NONE') return null;
+  if (S.feeType === 'FREE') return { fee_type: 'FREE', adult_fee_krw: 0, child_fee_krw: null, fee_basis: 'PER_PERSON' };
   const v = k => (S.fee[k] === '' || S.fee[k] == null) ? null : Math.max(0, Math.round(+S.fee[k]));
   const a = v('adult'), y = v('youth'), c = v('child'), all = [a, y, c].filter(x => x !== null);
   if (!all.length) return null;

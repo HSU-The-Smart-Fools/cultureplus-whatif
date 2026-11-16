@@ -1,0 +1,947 @@
+{
+ "plan": {
+  "plan_id": "PLAN_00000000000000000000000000000000",
+  "facility": {
+   "lat": null,
+   "lon": null,
+   "name": "서울특별시립미술관 북서울관 별관 복합문화공간 (합성)",
+   "region": null,
+   "address": null,
+   "facility_id": "FAC_SEMA_BUKSEOUL",
+   "facility_type": "OTHER",
+   "indoor_outdoor": null
+  },
+  "scenario": {
+   "end_date": "2027-06-06",
+   "event_type": "EXHIBITION",
+   "start_date": "2026-12-07",
+   "description": "화면 시험용 합성값입니다. 실제 AI 계산 결과가 아닙니다.",
+   "facility_id": "FAC_SEMA_BUKSEOUL",
+   "program_name": "국립현대미술관 협력 순회 프로젝트: 소리와 빛으로 다시 쓰는 도시의 기억 — 가족·청소년 참여형 몰입 미디어아트 장기 기획전 (합성 극단값)",
+   "indoor_outdoor": null,
+   "operating_schedule": {
+    "end_time": "20:00",
+    "start_time": "14:00",
+    "closed_dates": [
+     "2026-12-24",
+     "2026-12-25",
+     "2026-12-31",
+     "2027-01-01",
+     "2027-02-06",
+     "2027-02-07",
+     "2027-02-08"
+    ],
+    "days_of_week": [
+     "MON",
+     "TUE",
+     "WED",
+     "THU",
+     "FRI",
+     "SAT",
+     "SUN"
+    ]
+   },
+   "confirmed_attributes": []
+  },
+  "plan_version": 1
+ },
+ "status": "COMPLETED",
+ "data_mode": "REAL",
+ "prediction": {
+  "rounding": "VISITORS_NEAREST_10_PERCENT_ONE_DECIMAL",
+  "provenance": {
+   "feature_id_reported": null,
+   "api_version_reported": "1.0",
+   "execution_attestation": "NOT_PROVIDED_BY_PYTHON_API",
+   "forecast_origin_usage": "BACKEND_ADMISSION_ONLY_NOT_MODEL_CUTOFF",
+   "executed_model_version": null,
+   "model_version_reported": "3.2",
+   "data_snapshot_id_reported": null
+  },
+  "consistency": {
+   "before_weekly_sum": 1422450,
+   "after_weekly_sum": 1593170,
+   "before_period_matches_weekly_sum": true,
+   "after_period_matches_weekly_sum": true,
+   "delta_matches_reported_period": true
+  },
+  "limitations": [
+   "NOT_CAUSAL",
+   "MODEL_CONDITIONAL_DIFFERENCE",
+   "DAILY_GRAIN_ONLY",
+   "TEXT_NOT_USED_IN_TOTAL",
+   "FEE_NOT_USED_IN_TOTAL",
+   "TARGET_NOT_USED_IN_TOTAL",
+   "INDEPENDENTLY_ROUNDED_TOTALS",
+   "EXECUTION_METADATA_NOT_ATTESTED",
+   "MODEL_VALIDATION_NOT_INDEPENDENTLY_VERIFIED",
+   "SOME_NEW_UNKNOWN_LIMITATION_CODE_FROM_AI_V4"
+  ],
+  "period_reported": {
+   "before": 1422450,
+   "after": 1593170,
+   "absolute_change": 170720,
+   "percent_change": 12.0,
+   "percent_reason_code": null
+  },
+  "weekly_reported": [
+   {
+    "after": 51060,
+    "before": 45590,
+    "window_index": 1,
+    "percent_change": 12.0,
+    "operating_start_date": "2026-12-07",
+    "operating_end_date": "2026-12-13",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 77090,
+    "before": 68830,
+    "window_index": 2,
+    "percent_change": 12.0,
+    "operating_start_date": "2026-12-14",
+    "operating_end_date": "2026-12-20",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 73540,
+    "before": 65660,
+    "window_index": 3,
+    "percent_change": 12.0,
+    "operating_start_date": "2026-12-21",
+    "operating_end_date": "2026-12-27",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 43170,
+    "before": 38540,
+    "window_index": 4,
+    "percent_change": 12.0,
+    "operating_start_date": "2026-12-28",
+    "operating_end_date": "2027-01-03",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 60750,
+    "before": 54240,
+    "window_index": 5,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-01-04",
+    "operating_end_date": "2027-01-10",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 77920,
+    "before": 69570,
+    "window_index": 6,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-01-11",
+    "operating_end_date": "2027-01-17",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 68390,
+    "before": 61060,
+    "window_index": 7,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-01-18",
+    "operating_end_date": "2027-01-24",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 76230,
+    "before": 68060,
+    "window_index": 8,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-01-25",
+    "operating_end_date": "2027-01-31",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 38400,
+    "before": 34290,
+    "window_index": 9,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-02-01",
+    "operating_end_date": "2027-02-07",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 78050,
+    "before": 69680,
+    "window_index": 10,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-02-08",
+    "operating_end_date": "2027-02-14",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 34560,
+    "before": 30860,
+    "window_index": 11,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-02-15",
+    "operating_end_date": "2027-02-21",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 68040,
+    "before": 60750,
+    "window_index": 12,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-02-22",
+    "operating_end_date": "2027-02-28",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 52630,
+    "before": 46990,
+    "window_index": 13,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-03-01",
+    "operating_end_date": "2027-03-07",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 74020,
+    "before": 66090,
+    "window_index": 14,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-03-08",
+    "operating_end_date": "2027-03-14",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 50790,
+    "before": 45350,
+    "window_index": 15,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-03-15",
+    "operating_end_date": "2027-03-21",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 47670,
+    "before": 42560,
+    "window_index": 16,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-03-22",
+    "operating_end_date": "2027-03-28",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 68110,
+    "before": 60810,
+    "window_index": 17,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-03-29",
+    "operating_end_date": "2027-04-04",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 73300,
+    "before": 65450,
+    "window_index": 18,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-04-05",
+    "operating_end_date": "2027-04-11",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 73940,
+    "before": 66020,
+    "window_index": 19,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-04-12",
+    "operating_end_date": "2027-04-18",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 68560,
+    "before": 61210,
+    "window_index": 20,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-04-19",
+    "operating_end_date": "2027-04-25",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 62740,
+    "before": 56020,
+    "window_index": 21,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-04-26",
+    "operating_end_date": "2027-05-02",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 44650,
+    "before": 39870,
+    "window_index": 22,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-05-03",
+    "operating_end_date": "2027-05-09",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 50620,
+    "before": 45190,
+    "window_index": 23,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-05-10",
+    "operating_end_date": "2027-05-16",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 44720,
+    "before": 39930,
+    "window_index": 24,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-05-17",
+    "operating_end_date": "2027-05-23",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 72000,
+    "before": 64280,
+    "window_index": 25,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-05-24",
+    "operating_end_date": "2027-05-30",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   },
+   {
+    "after": 62220,
+    "before": 55550,
+    "window_index": 26,
+    "percent_change": 12.0,
+    "operating_start_date": "2027-05-31",
+    "operating_end_date": "2027-06-06",
+    "operating_day_count": 6,
+    "percent_reason_code": null
+   }
+  ],
+  "transport_contract": "1.4.0-python-sync-compat.1",
+  "prediction_interval": null,
+  "raw_daily_available": false,
+  "interval_reason_code": "INTERVAL_NOT_VALIDATED_FOR_SCHEDULE"
+ },
+ "ai_insights": {
+  "blocks": {
+   "explain": {
+    "status": "COMPLETED",
+    "baseline": 9800,
+    "with_program": 11300,
+    "drivers": [
+     {
+      "driver": "주말 효과 (토·일 요일 패턴과 공휴일 겹침 포함)",
+      "visitors": 98000
+     },
+     {
+      "driver": "신규 전시(유사 과거 프로그램 기준)",
+      "visitors": 52000
+     },
+     {
+      "driver": "방학",
+      "visitors": 31000
+     },
+     {
+      "driver": "날씨(한파·폭설 평년값)",
+      "visitors": -40000
+     },
+     {
+      "driver": "공휴일",
+      "visitors": -1200
+     },
+     {
+      "driver": "기타 요인",
+      "visitors": 0
+     }
+    ]
+   },
+   "sensitivity": {
+    "status": "COMPLETED",
+    "robustness": "보통",
+    "max_min_spread_pct": 28.0,
+    "scenarios": [
+     {
+      "scenario": "기준(평년 날씨)",
+      "baseline": 9800,
+      "with_program": 11300,
+      "delta_pct": 15.3,
+      "vs_base_pct": 0.0
+     },
+     {
+      "scenario": "기온 +3°C(폭염·따뜻한 겨울)",
+      "baseline": 10300,
+      "with_program": 11880,
+      "delta_pct": 15.3,
+      "vs_base_pct": 5.1
+     },
+     {
+      "scenario": "기온 -3°C(한파·선선한 여름)",
+      "baseline": 9200,
+      "with_program": 10610,
+      "delta_pct": 15.3,
+      "vs_base_pct": -6.1
+     },
+     {
+      "scenario": "강수 2배(장마·궂은 날 많음)",
+      "baseline": 9650,
+      "with_program": 11130,
+      "delta_pct": 15.3,
+      "vs_base_pct": -1.5
+     },
+     {
+      "scenario": "전시 효과 하한(재현오차 -20%p)",
+      "baseline": 9800,
+      "with_program": 9800,
+      "delta_pct": 0.0,
+      "vs_base_pct": -13.3
+     },
+     {
+      "scenario": "전시 효과 상한(재현오차 +20%p)",
+      "baseline": 9800,
+      "with_program": 12960,
+      "delta_pct": 32.2,
+      "vs_base_pct": 14.7
+     }
+    ]
+   },
+   "checks": {
+    "status": "COMPLETED",
+    "items": [
+     {
+      "level": "WARN",
+      "code": "SCHEDULE_OVERLAP"
+     },
+     {
+      "level": "WARN",
+      "code": "BRAND_NEW_CHECK_CODE_X"
+     },
+     {
+      "level": "INFO",
+      "code": "OPERATING_DAYS"
+     },
+     {
+      "level": "OK",
+      "code": "CROWDING"
+     }
+    ]
+   },
+   "weekday_contribution": {
+    "rows": [
+     {
+      "weekday": "화",
+      "days": 26,
+      "visitors": 90000,
+      "share_pct": 7.3,
+      "per_day": 3461
+     },
+     {
+      "weekday": "수",
+      "days": 26,
+      "visitors": 95000,
+      "share_pct": 7.7,
+      "per_day": 3653
+     },
+     {
+      "weekday": "목",
+      "days": 26,
+      "visitors": 98000,
+      "share_pct": 7.9,
+      "per_day": 3769
+     },
+     {
+      "weekday": "금",
+      "days": 26,
+      "visitors": 150000,
+      "share_pct": 12.2,
+      "per_day": 5769
+     },
+     {
+      "weekday": "토",
+      "days": 26,
+      "visitors": 400000,
+      "share_pct": 32.4,
+      "per_day": 15384
+     },
+     {
+      "weekday": "일",
+      "days": 26,
+      "visitors": 401560,
+      "share_pct": 32.5,
+      "per_day": 15444
+     }
+    ],
+    "least_loss_weekday": "목",
+    "least_loss_per_closure_day": 605,
+    "weekend_vs_weekday_per_day": 2.4
+   },
+   "best_windows": {
+    "status": "COMPLETED",
+    "objective": "with_program",
+    "n_candidates": 23,
+    "current": {
+     "start_date": "2026-12-07",
+     "value": 1593170
+    },
+    "top": [
+     {
+      "start_date": "2027-03-02",
+      "end_date": "2027-08-30",
+      "operating_days": 154,
+      "baseline_visitors": 1100000,
+      "with_program_visitors": 1350000,
+      "vs_current_pct": -2.4,
+      "reliability": "차이 불확실"
+     },
+     {
+      "start_date": "2027-03-09",
+      "end_date": "2027-09-06",
+      "operating_days": 154,
+      "with_program_visitors": 1340000,
+      "vs_current_pct": -3.1,
+      "reliability": "차이 불확실"
+     },
+     {
+      "start_date": "2026-12-14",
+      "end_date": "2027-06-13",
+      "operating_days": 154,
+      "with_program_visitors": 1330000,
+      "vs_current_pct": -3.9,
+      "reliability": "우세 가능성"
+     }
+    ],
+    "rule": "4주 이상 기간은 차이 20% 이상에서 순위를 신뢰할 수 있습니다. (합성 예시 문구)"
+   },
+   "duration_options": {
+    "what": "총 관람객",
+    "current": {
+     "end_date": "2027-06-06",
+     "operating_days": 12,
+     "visitors": 1593170,
+     "daily_avg": 942,
+     "goal_probability_pct": 3
+    },
+    "options": [
+     {
+      "change_days": -28,
+      "end_date": "2027-05-09",
+      "operating_days": 130,
+      "visitors": 1397170,
+      "change_pct": -12.3,
+      "goal_probability_pct": 0,
+      "reliability": "우세 가능성",
+      "reading": "늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 (단순 비례보다 작게 늘어남, 합성 극단 문구)"
+     },
+     {
+      "change_days": -14,
+      "end_date": "2027-05-23",
+      "operating_days": 142,
+      "visitors": 1495170,
+      "change_pct": -6.2,
+      "goal_probability_pct": 0,
+      "reliability": "우세 가능성",
+      "reading": "늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 (단순 비례보다 작게 늘어남, 합성 극단 문구)"
+     },
+     {
+      "change_days": 14,
+      "end_date": "2027-06-20",
+      "operating_days": 166,
+      "visitors": 1691170,
+      "change_pct": 6.2,
+      "goal_probability_pct": 17,
+      "reliability": "우세 가능성",
+      "reading": "늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 (단순 비례보다 작게 늘어남, 합성 극단 문구)"
+     },
+     {
+      "change_days": 28,
+      "end_date": "2027-07-04",
+      "operating_days": 178,
+      "visitors": 1789170,
+      "change_pct": 12.3,
+      "goal_probability_pct": 31,
+      "reliability": "우세 가능성",
+      "reading": "늘어나는 기간이 현재 평균보다 한산함 → 연장 효율 낮음 (단순 비례보다 작게 늘어남, 합성 극단 문구)"
+     }
+    ],
+    "goal_advice": "1주 연장 시 목표 달성 확률이 과반을 넘습니다. (합성 예시)"
+   },
+   "uncertainty": {
+    "baseline_80": [
+     1137960,
+     1778062
+    ],
+    "with_program_80": [
+     1274536,
+     1991462
+    ],
+    "nominal_level_reported": 0.8,
+    "scope": "REQUEST_PERIOD_TOTAL_OPERATING_DAYS",
+    "unit": "PERSONS"
+   },
+   "goal_probability": {
+    "goal": 1500000,
+    "predicted": 1234560,
+    "probability_pct": 3,
+    "reading": "반반",
+    "what": "가족 단위 관람객 (전체 관람객 기준)"
+   },
+   "segments": {
+    "all": [
+     {
+      "segment": "40대 여성",
+      "expected_visitor_share_pct": 13.1,
+      "lg_presence_share_pct": 10.5
+     },
+     {
+      "segment": "30대 여성",
+      "expected_visitor_share_pct": 11.6,
+      "lg_presence_share_pct": 9.3
+     },
+     {
+      "segment": "20대 여성",
+      "expected_visitor_share_pct": 10.2,
+      "lg_presence_share_pct": 8.2
+     },
+     {
+      "segment": "40대 남성",
+      "expected_visitor_share_pct": 9.4,
+      "lg_presence_share_pct": 7.5
+     },
+     {
+      "segment": "50대 여성",
+      "expected_visitor_share_pct": 8.8,
+      "lg_presence_share_pct": 7.0
+     },
+     {
+      "segment": "20대 미만 여성",
+      "expected_visitor_share_pct": 7.9,
+      "lg_presence_share_pct": 6.3
+     },
+     {
+      "segment": "30대 남성",
+      "expected_visitor_share_pct": 7.5,
+      "lg_presence_share_pct": 6.0
+     },
+     {
+      "segment": "50대 남성",
+      "expected_visitor_share_pct": 7.0,
+      "lg_presence_share_pct": 5.6
+     },
+     {
+      "segment": "20대 남성",
+      "expected_visitor_share_pct": 6.6,
+      "lg_presence_share_pct": 5.3
+     },
+     {
+      "segment": "60대 이상 여성",
+      "expected_visitor_share_pct": 6.4,
+      "lg_presence_share_pct": 5.1
+     },
+     {
+      "segment": "20대 미만 남성",
+      "expected_visitor_share_pct": 6.0,
+      "lg_presence_share_pct": 4.8
+     },
+     {
+      "segment": "60대 이상 남성",
+      "expected_visitor_share_pct": 5.5,
+      "lg_presence_share_pct": 4.4
+     }
+    ],
+    "top": [
+     {
+      "segment": "40대 여성",
+      "expected_visitor_share_pct": 13.1
+     },
+     {
+      "segment": "30대 여성",
+      "expected_visitor_share_pct": 11.6
+     },
+     {
+      "segment": "20대 여성",
+      "expected_visitor_share_pct": 10.2
+     },
+     {
+      "segment": "40대 남성",
+      "expected_visitor_share_pct": 9.4
+     }
+    ],
+    "method": "합성 예시 산출 방법",
+    "validation": "합성 예시 검증 문구"
+   },
+   "simulation.target_audience": {
+    "label": "2030 여성",
+    "visitor_weighted": {
+     "share_pct": 21.8,
+     "baseline": 2140,
+     "with_program": 2460
+    }
+   },
+   "simulation.lgu_insights": {
+    "catchment": {
+     "top_districts": [
+      {
+       "district": "고양시 일산서구",
+       "share_pct": 31.2
+      },
+      {
+       "district": "노원구",
+       "share_pct": 18.0
+      },
+      {
+       "district": "의정부시",
+       "share_pct": 12.1
+      },
+      {
+       "district": "도봉구",
+       "share_pct": 9.0
+      }
+     ]
+    },
+    "promotion_gaps": {
+     "under_reached": [
+      {
+       "district": "강남구",
+       "this_pct": 0.4,
+       "same_type_avg_pct": 6.1
+      },
+      {
+       "district": "송파구",
+       "this_pct": 0.6,
+       "same_type_avg_pct": 5.2
+      },
+      {
+       "district": "서초구",
+       "this_pct": 0.3,
+       "same_type_avg_pct": 4.8
+      },
+      {
+       "district": "광명시",
+       "this_pct": 0.2,
+       "same_type_avg_pct": 1.1
+      }
+     ]
+    },
+    "signal_quality": {
+     "level": "HIGH"
+    }
+   },
+   "recommended_plan": {
+    "status": "NOT_AVAILABLE",
+    "reason": "추천안을 다시 계산하는 중 오류가 나서 이번 결과에는 포함하지 않았습니다. (합성)"
+   },
+   "decision_card": {
+    "rows": [
+     {
+      "question": "질문 1 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "현재안 유지 권장 — 다른 시작일과의 차이가 5% 미만이라 순위를 판단할 수 없습니다",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "우세 가능성"
+     },
+     {
+      "question": "질문 2 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "4월",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "차이 불확실"
+     },
+     {
+      "question": "질문 3 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "현재안 유지 권장 — 다른 시작일과의 차이가 5% 미만이라 순위를 판단할 수 없습니다",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "판단 보류"
+     },
+     {
+      "question": "질문 4 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "4월",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "순위 신뢰 가능"
+     },
+     {
+      "question": "질문 5 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "현재안 유지 권장 — 다른 시작일과의 차이가 5% 미만이라 순위를 판단할 수 없습니다",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "우세 가능성"
+     },
+     {
+      "question": "질문 6 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "4월",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "차이 불확실"
+     },
+     {
+      "question": "질문 7 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "현재안 유지 권장 — 다른 시작일과의 차이가 5% 미만이라 순위를 판단할 수 없습니다",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "판단 보류"
+     },
+     {
+      "question": "질문 8 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "4월",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "순위 신뢰 가능"
+     },
+     {
+      "question": "질문 9 — 이 기획안은 어떤 조건에서 가장 효과적인가 (긴 문장 시험)",
+      "answer": "현재안 유지 권장 — 다른 시작일과의 차이가 5% 미만이라 순위를 판단할 수 없습니다",
+      "simulator": "-",
+      "lg": "긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 긴 근거 문장 ",
+      "interview": "-",
+      "reliability": "우세 가능성"
+     }
+    ]
+   },
+   "interview": {
+    "status": "COMPLETED",
+    "n_personas": 8,
+    "summary": {
+     "visit_probability_mean": 0.58,
+     "visit_probability_ci80": [
+      0.31,
+      0.55
+     ],
+     "barrier_pct": {
+      "집에서 멀고 대중교통 환승이 두 번 이상 필요함": 41,
+      "시간 부족": 22,
+      "관람료 부담": 19,
+      "전시 주제에 대한 관심 낮음": 12,
+      "기타": 6
+     },
+     "barrier_top": {
+      "value": "거리·이동",
+      "support_pct": 62,
+      "stable": false
+     },
+     "channel_pct": {
+      "SNS": 44,
+      "지인 추천": 28,
+      "포털 검색": 18,
+      "현수막": 10
+     },
+     "channel_top": {
+      "value": "SNS",
+      "support_pct": 81,
+      "stable": true
+     },
+     "quotes": [
+      {
+       "text": "아이와 함께 주말마다 가볼 만한 곳을 찾고 있었는데, 직접 소리를 만들고 빛을 움직이는 체험이 있다면 왕복 두 시간이 걸려도 꼭 가보고 싶어요. 다만 주차가 어렵다면 망설여질 것 같습니다. (합성 극단값)",
+       "who": "40대 여성 · 고양시 일산서구 · 자녀 2명(초등 저학년)"
+      },
+      {
+       "text": "굳이?",
+       "who": "20대 남성"
+      }
+     ]
+    },
+    "caveats": [
+     "가상 응답이며 실제 설문이 아닙니다. (합성 예시)"
+    ],
+    "answers": [
+     {
+      "age": "40대",
+      "sex": "여성",
+      "district": "노원구",
+      "visit_probability": 0.71,
+      "comment": "주말 가족 나들이로 좋아요 (합성)"
+     },
+     {
+      "age": "30대",
+      "sex": "남성",
+      "district": "도봉구",
+      "visit_probability": 0.44,
+      "comment": "평일 저녁 운영이면 갈게요 (합성)"
+     }
+    ]
+   },
+   "notices": [
+    "시설명 '북서울'을 '서울시립 북서울미술관'으로 해석했습니다.",
+    "지정 휴관일: 2026-12-24, 2026-12-25, 2026-12-31, 2027-01-01",
+    "설날 연휴(2027-02-06~02-08)를 휴관으로 처리했습니다.",
+    "목표 '가족 관람객'은 연령 구분으로 바꿀 수 없어 전체 관람객 기준으로 계산했습니다. 비율 목표와 외국인 목표는 지원하지 않습니다.",
+    "지난 기간이 일부 포함되어 있어 해당 날짜는 참고용입니다."
+   ]
+  },
+  "source": "PYTHON_V3_2_REPORTED_NOT_BACKEND_VALIDATED",
+  "availability": {
+   "checks": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "explain": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "notices": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "segments": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "interview": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "sensitivity": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "uncertainty": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "best_windows": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "decision_card": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "duration_options": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "goal_probability": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "recommended_plan": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "weekday_contribution": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "simulation.lgu_insights": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+   "simulation.target_audience": "PROVIDED_ALLOWLISTED_FIELDS_ONLY"
+  },
+  "contract_version": "python-ai-insights.1",
+  "requested_end_date": "2026-12-20",
+  "requested_start_date": "2026-12-07",
+  "independently_verified": false,
+  "schedule_interval_validated": false
+ },
+ "simulation_id": "SIM_00000000000000000000000000000000",
+ "forecast_origin": "2026-11-16",
+ "contract_version": "1.4.0-python-sync-compat.2",
+ "target_definition": {
+  "unit": "PERSONS",
+  "target": "OFFICIAL_ATTENDANCE",
+  "aggregation_unit": "REQUEST_RELATIVE_7_DAY_OPERATING_DAYS",
+  "is_unique_persons": null,
+  "point_estimate_type": "REPORTED_ROUNDED_TO_NEAREST_10"
+ },
+ "deployment_declaration": {
+  "model_version": "official_0000000000000000000000000000000000000000000000000000000000000000",
+  "data_snapshot_id": "snapshot_0000000000000000000000000000000000000000000000000000000000000000",
+  "execution_verified": false
+ }
+}

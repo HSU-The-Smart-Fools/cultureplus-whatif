@@ -13,11 +13,20 @@ import { errText, errCode, canResend, UNSUPPORTED_CODES } from '../errors.js';
 
 /* 서버 단계 코드 → 화면 문구 (DISPATCH / PREDICT / SAVE_RESULT) */
 const STEP_TEXT = {
-  DISPATCH: ['분석 요청 접수', '입력한 기획안을 예측 서버에 전달합니다'],
-  PREDICT: ['프로그램 포함\u2060·\u2060미포함 예측', '같은 모델로 두 조건의 주차별 방문을 계산합니다'],
-  SAVE_RESULT: ['결과 저장', '계산 결과를 저장하고 화면을 준비합니다']
+  DISPATCH: ['기획안 해석', '입력한 시설·기간·휴관일을 예측 서버에 전달하고 있어요'],
+  PREDICT: ['관람객 예측', '같은 조건에서 프로그램이 있을 때와 없을 때를 각각 계산하고 있어요'],
+  PREDICT_ALT: ['더 나은 시기 찾기', '1년 안의 다른 시작일과 늘리거나 줄인 기간을 비교하고 있어요'],
+  SAVE_RESULT: ['결과 정리', '예측 근거와 참고 분석을 모아 결과 화면을 준비하고 있어요']
 };
-const DEFAULT_STEPS = Object.keys(STEP_TEXT).map(code => ({ code, status: 'PENDING' }));
+/* 끝난 단계는 한 줄 요약으로 (입력한 값만 사용, 숫자를 새로 만들지 않음) */
+let doneLine = {};
+const DEFAULT_STEPS = ['DISPATCH', 'PREDICT', 'SAVE_RESULT'].map(code => ({ code, status: 'PENDING' }));
+/* 서버가 아직 하지 않는 분석: 회색 줄로만 (진행처럼 보이지 않게) */
+const NA_ROWS = ['관객 · 지역 분석', '가상인터뷰'];
+let simT0 = 0;
+/* 단계마다 최소 표시 시간: 서버가 빨리 끝나도 한 단계씩 읽을 수 있게 (숫자·결과는 그대로, 보여주는 속도만 조절) */
+const MIN_STEP = 1800;
+let shown = 0, stepAt = 0, lastSt = null, pendingDone = null, paceT = null, instant = false;
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
 let pollT = null, alive = 0;
@@ -45,10 +54,17 @@ export async function startSim() {
   const my = ++alive, rec = store.get();
   if (!rec?.body) return app.go('build');
   const b = rec.body;
-  $('simProj').innerHTML = `<dt>검증 프로젝트</dt><dd>${esc(b.program_name)}</dd><dt>문화시설</dt><dd>${esc(rec.facility_name || b.facility_id)}</dd><dt>운영 기간</dt><dd><span class="tnum">${fmtD(parseD(b.start_date))} ~ ${fmtD(parseD(b.end_date))}</span>${opsDays(b) ? ` (운영 ${opsDays(b)}일)` : ''}</dd><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd>`;
+  $('simProj').textContent = `${b.program_name} · ${rec.facility_name || b.facility_id}`;
+  doneLine = {
+    DISPATCH: `${fmtD(parseD(b.start_date)).slice(5)} ~ ${fmtD(parseD(b.end_date)).slice(5)}${opsDays(b) ? `, 운영 ${opsDays(b)}일` : ''}`,
+    PREDICT: '포함·미포함 비교',
+    PREDICT_ALT: '다른 시작일·기간 비교',
+    SAVE_RESULT: '결과를 저장했어요'
+  };
   $('simErr').hidden = true; document.querySelector('.sim7-r .sub').hidden = false; $('toResult').disabled = true; $('toResult').hidden = false; $('toResult').classList.remove('ready');   // 지난 검증의 파동이 남지 않게
-  $('simH').textContent = '예측을 계산하고 있습니다.'; $('simK').textContent = '검증 중'; $('simNote').textContent = '';   // 평소엔 비움 · 예외(60초 초과·기본 모델)만 안내
+  $('simH').textContent = '예측을 계산하고 있습니다.'; $('simK').textContent = 'ANALYZING'; $('simNote').textContent = '';   // 평소엔 비움 · 예외(60초 초과·기본 모델)만 안내
   app.simModel && app.simModel.build && app.simModel.build(b, rec.facility_name);   // 오른쪽 도식을 내 기획안으로 그림
+  simT0 = Date.now(); shown = 0; stepAt = Date.now(); pendingDone = null; instant = !!rec.done; clearInterval(paceT); paceT = setInterval(pace, 200);
   render({ progress: 0, steps: DEFAULT_STEPS });
   app.simulationId = rec.simulation_id;
 
@@ -78,7 +94,7 @@ async function poll(id, t0, my) {
     if (my !== alive) return;
     render(st);
     /* 분기는 status 로만 (steps 모양에 의존하지 않음, 가이드 5장) */
-    if (st.status === 'COMPLETED' || st.status === 'FALLBACK') { store.patch({ last_status: st.status }); return done(st); }
+    if (st.status === 'COMPLETED' || st.status === 'FALLBACK') { store.patch({ last_status: st.status }); pendingDone = st; return pace(); }
     if (st.status === 'UNSUPPORTED' || st.status === 'FAILED') {
       store.patch({ last_status: st.status });
       const failed = (st.steps || []).find(x => x.status === 'FAILED');   // 실패 단계 = steps[] 중 FAILED (DB failed_step 아님)
@@ -96,15 +112,37 @@ async function poll(id, t0, my) {
   pollT = setTimeout(() => poll(id, t0, my), Math.max(500, wait));
 }
 
-function render(st) {
-  const p = Math.max(0, Math.min(100, st.progress ?? 0));
+function render(st) { lastSt = st; draw(); }
+function flatSteps(st) {
+  const raw = (st.steps && st.steps.length ? st.steps : DEFAULT_STEPS).filter(s => STEP_TEXT[s.code]);
+  return raw.flatMap(s => s.code !== 'PREDICT' ? [s] : [s, { code: 'PREDICT_ALT', status: s.status === 'RUNNING' ? 'PENDING' : s.status }]);
+}
+const isDone = s => s.status === 'COMPLETED' || s.status === 'SKIPPED';
+function pace() {   /* 서버가 끝낸 단계까지 MIN_STEP 간격으로 한 칸씩 넘김 */
+  if (!lastSt) return;
+  const steps = flatSteps(lastSt); let target = 0; while (target < steps.length && isDone(steps[target])) target++;
+  if (pendingDone) target = steps.length;
+  if (instant || steps.some(s => s.status === 'FAILED')) shown = target;
+  else if (shown < target && Date.now() - stepAt >= MIN_STEP) { shown++; stepAt = Date.now(); }
+  draw();
+  if (pendingDone && shown >= steps.length) { const st = pendingDone; pendingDone = null; clearInterval(paceT); done(st); }
+}
+function draw() {
+  const st = lastSt; if (!st) return;
+  const real = flatSteps(st), N = real.length;
+  /* 보여줄 상태: 앞에서 shown 개는 완료, 그 다음 한 칸은 진행 중, 나머지는 대기 (실패는 그대로) */
+  const steps = real.map((s, i) => s.status === 'FAILED' ? s : i < shown ? { ...s, status: s.status === 'SKIPPED' ? 'SKIPPED' : 'COMPLETED' } : i === shown && (i === 0 || isDone(s) || s.status === 'RUNNING' || pendingDone) ? { ...s, status: 'RUNNING' } : { ...s, status: 'PENDING' });
+  const p = Math.max(0, Math.min(100, shown >= N ? 100 : Math.min(st.progress ?? 0, Math.round(100 * (shown + 0.6) / N))));
   $('pct').textContent = p + '%'; app.simModel && app.simModel.setProgress(p); $('pct').parentElement.style.setProperty('--p', p); $('pbarI').style.transform = `scaleX(${p / 100})`; $('pbar').setAttribute('aria-valuenow', p); $('pbar').setAttribute('aria-valuetext', `${p}% 진행`);
-  const steps = (st.steps && st.steps.length ? st.steps : DEFAULT_STEPS).filter(s => STEP_TEXT[s.code]);
+  if (p > 3 && p < 100 && simT0) { const el = (Date.now() - simT0) / 1000, left = Math.max(1, Math.round(el * (100 - p) / p)); $('pleft').textContent = `약 ${left}초 남음`; } else $('pleft').textContent = '';
   app.simModel && app.simModel.setSteps && app.simModel.setSteps(steps);
   const html = steps.map(s => {
-    const [a, b] = STEP_TEXT[s.code], cls = s.status === 'COMPLETED' ? 'done' : s.status === 'RUNNING' ? 'now' : s.status === 'FAILED' ? 'fail' : s.status === 'SKIPPED' ? 'skipped' : '';
-    return `<li class="${cls}"><span class="c">${cls === 'done' ? CHECK : cls === 'fail' ? '!' : ''}</span><div><b>${a}</b><small>${b}</small></div><span class="st">${cls === 'now' ? '진행 중' : cls === 'fail' ? '중단됨' : cls === 'skipped' ? '건너뜀' : ''}</span></li>`;
-  }).join('');
+    const [a, b] = STEP_TEXT[s.code], cls = s.status === 'COMPLETED' ? 'done' : s.status === 'RUNNING' ? 'now' : s.status === 'FAILED' ? 'fail' : s.status === 'SKIPPED' ? 'skipped' : 'wait';
+    const body = cls === 'done' ? `<span class="ln"><b>${a}</b> · ${esc(doneLine[s.code] || '완료')}</span>`
+      : cls === 'now' ? `<div><b class="t">${a}</b><p>${b}<span class="cur4" aria-hidden="true"></span></p></div>`
+      : cls === 'fail' ? `<span class="ln"><b>${a}</b> · 중단됨</span>` : cls === 'skipped' ? `<span class="ln"><b>${a}</b> · 건너뜀</span>` : `<span class="ln">${a}</span>`;
+    return `<li class="${cls}"><span class="dt" aria-hidden="true">${cls === 'done' ? CHECK : cls === 'fail' ? '!' : ''}</span>${body}</li>`;
+  }).join('') + NA_ROWS.map(t => `<li class="wait na"><span class="dt" aria-hidden="true"></span><span class="ln">${t} <small>— 현재 미지원</small></span></li>`).join('');
   const doneN = steps.filter(s => s.status === 'COMPLETED' || s.status === 'SKIPPED').length;
   $('steps7').style.setProperty('--sp', Math.min(1, doneN / Math.max(1, steps.length - 1)).toFixed(3));   // 단계 연결선: 끝난 단계까지 채움
   const k = steps.map(s => s.status).join();
@@ -112,9 +150,9 @@ function render(st) {
 }
 
 function done(st) {
-  store.patch({ done: true });
+  store.patch({ done: true }); $('pleft').textContent = '';
   $('toResult').disabled = false; $('toResult').classList.remove('ready'); void $('toResult').offsetWidth; $('toResult').classList.add('ready');
-  $('simH').textContent = '검증이 끝났습니다.'; $('simK').textContent = '검증 완료';
+  $('simH').textContent = '검증이 끝났습니다.'; $('simK').textContent = 'COMPLETED';
   $('simNote').textContent = st.status === 'FALLBACK' ? '검증된 대체 모델로 계산했습니다. 결과 화면에서 이유를 확인할 수 있습니다.' : '';
   app.simModel && app.simModel.finish();              // 도식: 결과 준비 완료
   $('toResult').focus();
@@ -127,7 +165,7 @@ function done(st) {
            'wait'   = 화면에서 5분 넘게 기다림 (서버는 아직 작업 중일 수 있음) */
 let errAct = null;
 function showError(e, source) {
-  clearTimeout(pollT);
+  clearTimeout(pollT); clearInterval(paceT); pendingDone = null;
   const wait = source === 'wait', code = e.code;
   if (!wait) app.simModel && app.simModel.fail && app.simModel.fail();
   let [title, desc] = wait ? ['서버 응답을 기다리다 멈췄습니다', '서버에서는 아직 작업 중일 수 있습니다. 상태를 다시 확인해 보세요.'] : errText(e);
@@ -159,9 +197,10 @@ function rerun(rec) {
   app.newRun(b, rec.facility_name);
 }
 
-export function stopSim() { alive++; clearTimeout(pollT); }
+export function stopSim() { alive++; clearTimeout(pollT); clearInterval(paceT); }
 
 /* 다시 시도: 접수 전 통신 오류면 같은 키로 재전송, 접수 후면 같은 simulation_id로 상태만 다시 조회 */
 $('simRetry').onclick = () => errAct && errAct.run();
-$('simEdit').onclick = () => { store.clear(); app.go('build'); };
+$('simEdit').onclick = () => app.editInput(true);
 $('toResult').onclick = () => app.go('result');
+$('simBack').onclick = () => app.editInput(true);

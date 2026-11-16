@@ -1,0 +1,124 @@
+{
+  "contract_version": "1.4.0-python-sync-compat.local-test.1",
+  "execution_scope": "LOCAL_INTEGRATION_TEST_ONLY",
+  "verification": {
+    "manifest_approved": false,
+    "as_of_verified": null,
+    "model_accuracy_verified": false,
+    "production_approved": false
+  },
+  "compatibility_result": {
+    "contract_version": "1.4.0-python-sync-compat.1",
+    "simulation_id": "sim_test_official",
+    "status": "COMPLETED",
+    "data_mode": "REAL",
+    "forecast_origin": "2026-11-15",
+    "plan": {
+      "plan_id": "plan_contract_test",
+      "plan_version": 1,
+      "facility": {
+        "facility_id": "FAC_SEMA_BUKSEOUL",
+        "name": "서울시립 북서울미술관",
+        "facility_type": "ART_MUSEUM",
+        "region": null,
+        "address": null,
+        "lat": null,
+        "lon": null,
+        "indoor_outdoor": null
+      },
+      "scenario": {
+        "program_name": "계약 시험 전시",
+        "event_type": "EXHIBITION",
+        "description": "합성 계약 시험이며 실제 예측이 아닙니다.",
+        "facility_id": "FAC_SEMA_BUKSEOUL",
+        "start_date": "2026-11-16",
+        "end_date": "2026-11-29",
+        "operating_schedule": {
+          "days_of_week": [
+            "SAT",
+            "SUN"
+          ],
+          "start_time": "14:00",
+          "end_time": "20:00",
+          "closed_dates": []
+        },
+        "confirmed_attributes": []
+      }
+    },
+    "target_definition": {
+      "target": "OFFICIAL_ATTENDANCE",
+      "unit": "PERSONS",
+      "aggregation_unit": "REQUEST_RELATIVE_7_DAY_OPERATING_DAYS",
+      "point_estimate_type": "REPORTED_ROUNDED_TO_NEAREST_10",
+      "is_unique_persons": null
+    },
+    "prediction": {
+      "transport_contract": "1.4.0-python-sync-compat.1",
+      "period_reported": {
+        "before": 300,
+        "after": 340,
+        "absolute_change": 30,
+        "percent_change": 10,
+        "percent_reason_code": null
+      },
+      "weekly_reported": [
+        {
+          "window_index": 1,
+          "operating_day_count": 2,
+          "operating_start_date": "2026-11-21",
+          "operating_end_date": "2026-11-22",
+          "before": 100,
+          "after": 110,
+          "percent_change": 10,
+          "percent_reason_code": null
+        },
+        {
+          "window_index": 2,
+          "operating_day_count": 2,
+          "operating_start_date": "2026-11-28",
+          "operating_end_date": "2026-11-29",
+          "before": 200,
+          "after": 220,
+          "percent_change": 10,
+          "percent_reason_code": null
+        }
+      ],
+      "consistency": {
+        "before_weekly_sum": 300,
+        "after_weekly_sum": 330,
+        "before_period_matches_weekly_sum": true,
+        "after_period_matches_weekly_sum": false,
+        "delta_matches_reported_period": false
+      },
+      "rounding": "VISITORS_NEAREST_10_PERCENT_ONE_DECIMAL",
+      "raw_daily_available": false,
+      "prediction_interval": null,
+      "interval_reason_code": "INTERVAL_NOT_VALIDATED_FOR_SCHEDULE",
+      "provenance": {
+        "api_version_reported": "1.0",
+        "model_version_reported": "3.2",
+        "executed_model_version": null,
+        "data_snapshot_id_reported": null,
+        "feature_id_reported": null,
+        "execution_attestation": "NOT_PROVIDED_BY_PYTHON_API",
+        "forecast_origin_usage": "BACKEND_ADMISSION_ONLY_NOT_MODEL_CUTOFF"
+      },
+      "limitations": [
+        "NOT_CAUSAL",
+        "MODEL_CONDITIONAL_DIFFERENCE",
+        "DAILY_GRAIN_ONLY",
+        "TEXT_NOT_USED_IN_TOTAL",
+        "FEE_NOT_USED_IN_TOTAL",
+        "TARGET_NOT_USED_IN_TOTAL",
+        "INDEPENDENTLY_ROUNDED_TOTALS",
+        "EXECUTION_METADATA_NOT_ATTESTED",
+        "MODEL_VALIDATION_NOT_INDEPENDENTLY_VERIFIED"
+      ]
+    },
+    "deployment_declaration": {
+      "model_version": "official_1111111111111111111111111111111111111111111111111111111111111111",
+      "data_snapshot_id": "snapshot_2222222222222222222222222222222222222222222222222222222222222222",
+      "execution_verified": false
+    }
+  }
+}

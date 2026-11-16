@@ -1,0 +1,730 @@
+{
+  "plan": {
+    "plan_id": "PLAN_00000000000000000000000000000000",
+    "facility": {
+      "lat": null,
+      "lon": null,
+      "name": "서울시립 북서울미술관",
+      "region": null,
+      "address": null,
+      "facility_id": "FAC_SEMA_BUKSEOUL",
+      "facility_type": "OTHER",
+      "indoor_outdoor": null
+    },
+    "scenario": {
+      "end_date": "2026-12-20",
+      "event_type": "EXHIBITION",
+      "start_date": "2026-12-07",
+      "description": "화면 시험용 합성값입니다. 실제 AI 계산 결과가 아닙니다.",
+      "facility_id": "FAC_SEMA_BUKSEOUL",
+      "program_name": "겨울 미디어아트 체험전 (합성 예시)",
+      "indoor_outdoor": null,
+      "operating_schedule": {
+        "end_time": "20:00",
+        "start_time": "14:00",
+        "closed_dates": [],
+        "days_of_week": [
+          "MON",
+          "TUE",
+          "WED",
+          "THU",
+          "FRI",
+          "SAT",
+          "SUN"
+        ]
+      },
+      "confirmed_attributes": []
+    },
+    "plan_version": 1
+  },
+  "status": "COMPLETED",
+  "data_mode": "REAL",
+  "prediction": {
+    "rounding": "VISITORS_NEAREST_10_PERCENT_ONE_DECIMAL",
+    "provenance": {
+      "feature_id_reported": null,
+      "api_version_reported": "1.0",
+      "execution_attestation": "NOT_PROVIDED_BY_PYTHON_API",
+      "forecast_origin_usage": "BACKEND_ADMISSION_ONLY_NOT_MODEL_CUTOFF",
+      "executed_model_version": null,
+      "model_version_reported": "3.2",
+      "data_snapshot_id_reported": null
+    },
+    "consistency": {
+      "before_weekly_sum": 9800,
+      "after_weekly_sum": 11300,
+      "before_period_matches_weekly_sum": true,
+      "after_period_matches_weekly_sum": true,
+      "delta_matches_reported_period": true
+    },
+    "limitations": [
+      "NOT_CAUSAL",
+      "MODEL_CONDITIONAL_DIFFERENCE",
+      "DAILY_GRAIN_ONLY",
+      "TEXT_NOT_USED_IN_TOTAL",
+      "FEE_NOT_USED_IN_TOTAL",
+      "TARGET_NOT_USED_IN_TOTAL",
+      "INDEPENDENTLY_ROUNDED_TOTALS",
+      "EXECUTION_METADATA_NOT_ATTESTED",
+      "MODEL_VALIDATION_NOT_INDEPENDENTLY_VERIFIED"
+    ],
+    "period_reported": {
+      "before": 9800,
+      "after": 11300,
+      "absolute_change": 1500,
+      "percent_change": 15.3,
+      "percent_reason_code": null
+    },
+    "weekly_reported": [
+      {
+        "after": 5420,
+        "before": 4700,
+        "window_index": 1,
+        "percent_change": 15.3,
+        "operating_end_date": "2026-12-13",
+        "operating_day_count": 6,
+        "percent_reason_code": null,
+        "operating_start_date": "2026-12-08"
+      },
+      {
+        "after": 5880,
+        "before": 5100,
+        "window_index": 2,
+        "percent_change": 15.3,
+        "operating_end_date": "2026-12-20",
+        "operating_day_count": 6,
+        "percent_reason_code": null,
+        "operating_start_date": "2026-12-15"
+      }
+    ],
+    "transport_contract": "1.4.0-python-sync-compat.1",
+    "prediction_interval": null,
+    "raw_daily_available": false,
+    "interval_reason_code": "INTERVAL_NOT_VALIDATED_FOR_SCHEDULE"
+  },
+  "ai_insights": {
+    "blocks": {
+      "explain": {
+        "status": "COMPLETED",
+        "baseline": 9800,
+        "with_program": 11300,
+        "drivers": [
+          {
+            "driver": "주말 효과",
+            "visitors": 1850,
+            "pct_of_baseline": 18.9
+          },
+          {
+            "driver": "신규 프로그램(전시 효과)",
+            "visitors": 1500,
+            "pct_of_baseline": 15.3
+          },
+          {
+            "driver": "날씨(기온·강수·눈)",
+            "visitors": -1060,
+            "pct_of_baseline": -10.8
+          },
+          {
+            "driver": "공휴일·연휴",
+            "visitors": 120,
+            "pct_of_baseline": 1.2
+          },
+          {
+            "driver": "방학",
+            "visitors": -40,
+            "pct_of_baseline": -0.4
+          }
+        ]
+      },
+      "sensitivity": {
+        "status": "COMPLETED",
+        "robustness": "보통",
+        "max_min_spread_pct": 28.0,
+        "scenarios": [
+          {
+            "scenario": "기준(평년 날씨)",
+            "baseline": 9800,
+            "with_program": 11300,
+            "delta_pct": 15.3,
+            "vs_base_pct": 0.0
+          },
+          {
+            "scenario": "기온 +3°C(폭염·따뜻한 겨울)",
+            "baseline": 10300,
+            "with_program": 11880,
+            "delta_pct": 15.3,
+            "vs_base_pct": 5.1
+          },
+          {
+            "scenario": "기온 -3°C(한파·선선한 여름)",
+            "baseline": 9200,
+            "with_program": 10610,
+            "delta_pct": 15.3,
+            "vs_base_pct": -6.1
+          },
+          {
+            "scenario": "강수 2배(장마·궂은 날 많음)",
+            "baseline": 9650,
+            "with_program": 11130,
+            "delta_pct": 15.3,
+            "vs_base_pct": -1.5
+          },
+          {
+            "scenario": "전시 효과 하한(재현오차 -20%p)",
+            "baseline": 9800,
+            "with_program": 9800,
+            "delta_pct": 0.0,
+            "vs_base_pct": -13.3
+          },
+          {
+            "scenario": "전시 효과 상한(재현오차 +20%p)",
+            "baseline": 9800,
+            "with_program": 12960,
+            "delta_pct": 32.2,
+            "vs_base_pct": 14.7
+          }
+        ]
+      },
+      "checks": {
+        "status": "COMPLETED",
+        "items": [
+          {
+            "level": "INFO",
+            "code": "OPERATING_DAYS"
+          },
+          {
+            "level": "WARN",
+            "code": "SCHEDULE_OVERLAP"
+          },
+          {
+            "level": "OK",
+            "code": "CROWDING"
+          },
+          {
+            "level": "INFO",
+            "code": "HOLIDAYS"
+          }
+        ]
+      },
+      "weekday_contribution": {
+        "rows": [
+          {
+            "weekday": "화",
+            "days": 2,
+            "visitors": 1240,
+            "share_pct": 11.0,
+            "per_day": 620
+          },
+          {
+            "weekday": "수",
+            "days": 2,
+            "visitors": 1280,
+            "share_pct": 11.3,
+            "per_day": 640
+          },
+          {
+            "weekday": "목",
+            "days": 2,
+            "visitors": 1210,
+            "share_pct": 10.7,
+            "per_day": 605
+          },
+          {
+            "weekday": "금",
+            "days": 2,
+            "visitors": 1390,
+            "share_pct": 12.3,
+            "per_day": 695
+          },
+          {
+            "weekday": "토",
+            "days": 2,
+            "visitors": 2960,
+            "share_pct": 26.2,
+            "per_day": 1480
+          },
+          {
+            "weekday": "일",
+            "days": 2,
+            "visitors": 3220,
+            "share_pct": 28.5,
+            "per_day": 1610
+          }
+        ],
+        "least_loss_weekday": "목",
+        "least_loss_per_closure_day": 605,
+        "weekend_vs_weekday_per_day": 2.4
+      },
+      "best_windows": {
+        "status": "COMPLETED",
+        "objective": "with_program",
+        "n_candidates": 23,
+        "current": {
+          "start_date": "2026-12-07",
+          "value": 11300
+        },
+        "top": [
+          {
+            "start_date": "2027-04-12",
+            "end_date": "2027-04-25",
+            "operating_days": 12,
+            "baseline_visitors": 11900,
+            "with_program_visitors": 13800,
+            "delta_pct": 16.0,
+            "objective_value": 13800,
+            "vs_current_pct": 22.1,
+            "reliability": "순위 신뢰 가능"
+          },
+          {
+            "start_date": "2027-05-03",
+            "end_date": "2027-05-16",
+            "operating_days": 12,
+            "baseline_visitors": 11600,
+            "with_program_visitors": 13400,
+            "delta_pct": 15.5,
+            "objective_value": 13400,
+            "vs_current_pct": 18.6,
+            "reliability": "우세 가능성"
+          },
+          {
+            "start_date": "2027-10-11",
+            "end_date": "2027-10-24",
+            "operating_days": 12,
+            "baseline_visitors": 11200,
+            "with_program_visitors": 12900,
+            "delta_pct": 15.2,
+            "objective_value": 12900,
+            "vs_current_pct": 14.2,
+            "reliability": "차이 불확실"
+          }
+        ],
+        "rule": "4주 이상 기간은 차이 20% 이상에서 순위를 신뢰할 수 있습니다. (합성 예시 문구)"
+      },
+      "duration_options": {
+        "what": "총 관람객",
+        "current": {
+          "end_date": "2026-12-20",
+          "operating_days": 12,
+          "visitors": 11300,
+          "daily_avg": 942,
+          "goal_probability_pct": 46
+        },
+        "options": [
+          {
+            "change_days": -7,
+            "end_date": "2026-12-13",
+            "operating_days": 6,
+            "visitors": 5880,
+            "change_pct": -48.0,
+            "proportional_rule_pct": -50.0,
+            "added_days_per_day": 903,
+            "added_days_vs_current_avg": 0.96,
+            "reliability": "우세 가능성",
+            "goal_probability_pct": 5,
+            "reading": "늘어나는 기간이 현재 평균과 비슷함 (합성 예시)"
+          },
+          {
+            "change_days": 7,
+            "end_date": "2026-12-27",
+            "operating_days": 18,
+            "visitors": 16460,
+            "change_pct": 45.7,
+            "proportional_rule_pct": 50.0,
+            "added_days_per_day": 860,
+            "added_days_vs_current_avg": 0.91,
+            "reliability": "우세 가능성",
+            "goal_probability_pct": 95,
+            "reading": "늘어나는 기간이 현재 평균과 비슷함 (합성 예시)"
+          },
+          {
+            "change_days": 14,
+            "end_date": "2027-01-03",
+            "operating_days": 24,
+            "visitors": 21040,
+            "change_pct": 86.2,
+            "proportional_rule_pct": 100.0,
+            "added_days_per_day": 812,
+            "added_days_vs_current_avg": 0.86,
+            "reliability": "우세 가능성",
+            "goal_probability_pct": 95,
+            "reading": "늘어나는 기간이 현재 평균과 비슷함 (합성 예시)"
+          }
+        ],
+        "goal_advice": "1주 연장 시 목표 달성 확률이 과반을 넘습니다. (합성 예시)"
+      },
+      "uncertainty": {
+        "baseline_80": [
+          8400,
+          11600
+        ],
+        "with_program_80": [
+          9700,
+          13400
+        ],
+        "nominal_level_reported": 0.8,
+        "scope": "REQUEST_PERIOD_TOTAL_OPERATING_DAYS",
+        "unit": "PERSONS"
+      },
+      "goal_probability": {
+        "goal": 12000,
+        "predicted": 11300,
+        "probability_pct": 46,
+        "reading": "반반",
+        "what": "전체 관람객"
+      },
+      "segments": {
+        "all": [
+          {
+            "segment": "40대 여성",
+            "expected_visitor_share_pct": 13.1,
+            "lg_presence_share_pct": 10.5
+          },
+          {
+            "segment": "30대 여성",
+            "expected_visitor_share_pct": 11.6,
+            "lg_presence_share_pct": 9.3
+          },
+          {
+            "segment": "20대 여성",
+            "expected_visitor_share_pct": 10.2,
+            "lg_presence_share_pct": 8.2
+          },
+          {
+            "segment": "40대 남성",
+            "expected_visitor_share_pct": 9.4,
+            "lg_presence_share_pct": 7.5
+          },
+          {
+            "segment": "50대 여성",
+            "expected_visitor_share_pct": 8.8,
+            "lg_presence_share_pct": 7.0
+          },
+          {
+            "segment": "20대 미만 여성",
+            "expected_visitor_share_pct": 7.9,
+            "lg_presence_share_pct": 6.3
+          },
+          {
+            "segment": "30대 남성",
+            "expected_visitor_share_pct": 7.5,
+            "lg_presence_share_pct": 6.0
+          },
+          {
+            "segment": "50대 남성",
+            "expected_visitor_share_pct": 7.0,
+            "lg_presence_share_pct": 5.6
+          },
+          {
+            "segment": "20대 남성",
+            "expected_visitor_share_pct": 6.6,
+            "lg_presence_share_pct": 5.3
+          },
+          {
+            "segment": "60대 이상 여성",
+            "expected_visitor_share_pct": 6.4,
+            "lg_presence_share_pct": 5.1
+          },
+          {
+            "segment": "20대 미만 남성",
+            "expected_visitor_share_pct": 6.0,
+            "lg_presence_share_pct": 4.8
+          },
+          {
+            "segment": "60대 이상 남성",
+            "expected_visitor_share_pct": 5.5,
+            "lg_presence_share_pct": 4.4
+          }
+        ],
+        "top": [
+          {
+            "segment": "40대 여성",
+            "expected_visitor_share_pct": 13.1
+          },
+          {
+            "segment": "30대 여성",
+            "expected_visitor_share_pct": 11.6
+          },
+          {
+            "segment": "20대 여성",
+            "expected_visitor_share_pct": 10.2
+          },
+          {
+            "segment": "40대 남성",
+            "expected_visitor_share_pct": 9.4
+          }
+        ],
+        "method": "합성 예시 산출 방법",
+        "validation": "합성 예시 검증 문구"
+      },
+      "simulation.target_audience": {
+        "label": "2030 여성",
+        "visitor_weighted": {
+          "share_pct": 21.8,
+          "baseline": 2140,
+          "with_program": 2460
+        }
+      },
+      "simulation.lgu_insights": {
+        "catchment": {
+          "top_districts": [
+            {
+              "district": "노원구",
+              "share_pct": 24.0
+            },
+            {
+              "district": "도봉구",
+              "share_pct": 13.5
+            },
+            {
+              "district": "강북구",
+              "share_pct": 9.8
+            },
+            {
+              "district": "성북구",
+              "share_pct": 8.1
+            },
+            {
+              "district": "중랑구",
+              "share_pct": 6.2
+            },
+            {
+              "district": "의정부시",
+              "share_pct": 5.0
+            }
+          ]
+        },
+        "promotion_gaps": {
+          "under_reached": [
+            {
+              "district": "동대문구",
+              "this_pct": 2.1,
+              "same_type_avg_pct": 4.4
+            },
+            {
+              "district": "광진구",
+              "this_pct": 1.4,
+              "same_type_avg_pct": 3.6
+            }
+          ]
+        },
+        "signal_quality": {
+          "level": "HIGH"
+        }
+      },
+      "recommended_plan": {
+        "verdict": "1개 항목 조정 권장",
+        "recommended_plan": {
+          "start_date": "2027-04-12",
+          "end_date": "2027-04-25",
+          "days_of_week": [
+            "TUE",
+            "WED",
+            "THU",
+            "FRI",
+            "SAT",
+            "SUN"
+          ],
+          "closed_dates": [],
+          "operating_days": 12
+        },
+        "changes": [
+          {
+            "item": "운영 기간",
+            "current": "2026-12-07~2026-12-20",
+            "recommended": "2027-04-12~2027-04-25",
+            "why": "포함 예측 기준 +22% (순위 신뢰 가능) · 합성 예시",
+            "source": "시뮬레이터 기간 비교"
+          }
+        ],
+        "optional": [
+          "평일 저녁 연장 운영 검토 (합성 예시)"
+        ],
+        "actions": [
+          {
+            "area": "홍보 지역",
+            "action": "동대문구·광진구 생활권 홍보 (합성 예시)",
+            "source": "LG 진단",
+            "reliability": "우세 가능성"
+          }
+        ],
+        "result": {
+          "current": {
+            "visitors": 11300,
+            "goal_probability_pct": 46
+          },
+          "recommended": {
+            "visitors": 13800,
+            "goal_probability_pct": 68
+          },
+          "visitors_change_pct": 22.1
+        },
+        "notes": [
+          "합성 예시 주의 문구"
+        ]
+      },
+      "decision_card": {
+        "rows": [
+          {
+            "question": "언제 여는 게 좋은가",
+            "answer": "4월 중순 시작",
+            "simulator": "현재안 대비 +22% (합성)",
+            "lg": "-",
+            "interview": "-",
+            "reliability": "순위 신뢰 가능"
+          },
+          {
+            "question": "목표를 달성할 수 있나",
+            "answer": "46% → 추천안 68%",
+            "simulator": "예측 11,300명 / 목표 12,000명 (합성)",
+            "lg": "-",
+            "interview": "-",
+            "reliability": "우세 가능성"
+          },
+          {
+            "question": "기간 길이는 적당한가",
+            "answer": "+1주 연장이 효율적",
+            "simulator": "+7일 시 +45.7% (합성)",
+            "lg": "-",
+            "interview": "-",
+            "reliability": "우세 가능성"
+          },
+          {
+            "question": "어느 요일이 중요한가",
+            "answer": "토·일이 55%",
+            "simulator": "요일별 비중 (합성)",
+            "lg": "주말 비율 1.4배 (합성)",
+            "interview": "-",
+            "reliability": "순위 신뢰 가능"
+          },
+          {
+            "question": "누가 오는가",
+            "answer": "40대·30대 여성",
+            "simulator": "-",
+            "lg": "예상 비율 상위 (합성)",
+            "interview": "관심도 높음 (합성)",
+            "reliability": "순위 신뢰 가능"
+          },
+          {
+            "question": "어디에 알릴까",
+            "answer": "동대문·광진구",
+            "simulator": "-",
+            "lg": "홍보 공백 지역 (합성)",
+            "interview": "-",
+            "reliability": "순위 신뢰 가능"
+          },
+          {
+            "question": "무엇이 걸림돌인가",
+            "answer": "거리·이동 시간",
+            "simulator": "-",
+            "lg": "-",
+            "interview": "걸림돌 1위 (합성)",
+            "reliability": "판단 보류"
+          }
+        ]
+      },
+      "interview": {
+        "status": "COMPLETED",
+        "n_personas": 8,
+        "summary": {
+          "visit_probability_mean": 0.58,
+          "visit_probability_ci80": [
+            0.31,
+            0.55
+          ],
+          "barrier_pct": {
+            "거리·이동": 38,
+            "시간 부족": 25,
+            "관심 낮음": 20,
+            "요금": 17
+          },
+          "barrier_top": {
+            "value": "거리·이동",
+            "support_pct": 62,
+            "stable": false
+          },
+          "channel_pct": {
+            "SNS": 44,
+            "지인 추천": 28,
+            "포털 검색": 18,
+            "현수막": 10
+          },
+          "channel_top": {
+            "value": "SNS",
+            "support_pct": 81,
+            "stable": true
+          },
+          "quotes": [
+            {
+              "text": "아이가 직접 소리를 만들어 볼 수 있다면 주말에 갈 것 같아요. (합성 예시)",
+              "who": "40대 여성 · 노원구 · 자녀 2명"
+            },
+            {
+              "text": "평일 저녁에도 열면 좋겠어요. (합성 예시)",
+              "who": "30대 남성 · 도봉구"
+            }
+          ]
+        },
+        "caveats": [
+          "가상 응답이며 실제 설문이 아닙니다. (합성 예시)"
+        ],
+        "answers": [
+          {
+            "age": "40대",
+            "sex": "여성",
+            "district": "노원구",
+            "visit_probability": 0.71,
+            "comment": "주말 가족 나들이로 좋아요 (합성)"
+          },
+          {
+            "age": "30대",
+            "sex": "남성",
+            "district": "도봉구",
+            "visit_probability": 0.44,
+            "comment": "평일 저녁 운영이면 갈게요 (합성)"
+          }
+        ]
+      },
+      "notices": [
+        "휴관일 12월 25일을 반영했습니다. (합성 예시)"
+      ]
+    },
+    "source": "PYTHON_V3_2_REPORTED_NOT_BACKEND_VALIDATED",
+    "availability": {
+      "checks": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "explain": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "notices": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "segments": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "interview": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "sensitivity": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "uncertainty": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "best_windows": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "decision_card": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "duration_options": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "goal_probability": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "recommended_plan": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "weekday_contribution": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "simulation.lgu_insights": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "simulation.target_audience": "PROVIDED_ALLOWLISTED_FIELDS_ONLY"
+    },
+    "contract_version": "python-ai-insights.1",
+    "requested_end_date": "2026-12-20",
+    "requested_start_date": "2026-12-07",
+    "independently_verified": false,
+    "schedule_interval_validated": false
+  },
+  "simulation_id": "SIM_00000000000000000000000000000000",
+  "forecast_origin": "2026-11-16",
+  "contract_version": "1.4.0-python-sync-compat.2",
+  "target_definition": {
+    "unit": "PERSONS",
+    "target": "OFFICIAL_ATTENDANCE",
+    "aggregation_unit": "REQUEST_RELATIVE_7_DAY_OPERATING_DAYS",
+    "is_unique_persons": null,
+    "point_estimate_type": "REPORTED_ROUNDED_TO_NEAREST_10"
+  },
+  "deployment_declaration": {
+    "model_version": "official_0000000000000000000000000000000000000000000000000000000000000000",
+    "data_snapshot_id": "snapshot_0000000000000000000000000000000000000000000000000000000000000000",
+    "execution_verified": false
+  }
+}

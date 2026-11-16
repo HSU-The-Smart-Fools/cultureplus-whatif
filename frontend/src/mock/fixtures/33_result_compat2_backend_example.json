@@ -1,0 +1,170 @@
+{
+  "plan": {
+    "plan_id": "PLAN_00000000000000000000000000000000",
+    "facility": {
+      "lat": null,
+      "lon": null,
+      "name": "서울시립 북서울미술관",
+      "region": null,
+      "address": null,
+      "facility_id": "FAC_SEMA_BUKSEOUL",
+      "facility_type": "OTHER",
+      "indoor_outdoor": null
+    },
+    "scenario": {
+      "end_date": "2026-12-20",
+      "event_type": "EXHIBITION",
+      "start_date": "2026-12-07",
+      "description": "문서용 합성값이며 실제 AI 계산 결과가 아닙니다.",
+      "facility_id": "FAC_SEMA_BUKSEOUL",
+      "program_name": "합성 계약 예시",
+      "indoor_outdoor": null,
+      "operating_schedule": {
+        "end_time": "20:00",
+        "start_time": "14:00",
+        "closed_dates": [],
+        "days_of_week": [
+          "MON",
+          "TUE",
+          "WED",
+          "THU",
+          "FRI",
+          "SAT",
+          "SUN"
+        ]
+      },
+      "confirmed_attributes": []
+    },
+    "plan_version": 1
+  },
+  "status": "COMPLETED",
+  "data_mode": "REAL",
+  "prediction": {
+    "rounding": "VISITORS_NEAREST_10_PERCENT_ONE_DECIMAL",
+    "provenance": {
+      "feature_id_reported": null,
+      "api_version_reported": "1.0",
+      "execution_attestation": "NOT_PROVIDED_BY_PYTHON_API",
+      "forecast_origin_usage": "BACKEND_ADMISSION_ONLY_NOT_MODEL_CUTOFF",
+      "executed_model_version": null,
+      "model_version_reported": "3.2",
+      "data_snapshot_id_reported": null
+    },
+    "consistency": {
+      "before_weekly_sum": 100,
+      "after_weekly_sum": 120,
+      "before_period_matches_weekly_sum": true,
+      "after_period_matches_weekly_sum": true,
+      "delta_matches_reported_period": true
+    },
+    "limitations": [
+      "NOT_CAUSAL",
+      "MODEL_CONDITIONAL_DIFFERENCE",
+      "DAILY_GRAIN_ONLY",
+      "TEXT_NOT_USED_IN_TOTAL",
+      "FEE_NOT_USED_IN_TOTAL",
+      "TARGET_NOT_USED_IN_TOTAL",
+      "INDEPENDENTLY_ROUNDED_TOTALS",
+      "EXECUTION_METADATA_NOT_ATTESTED",
+      "MODEL_VALIDATION_NOT_INDEPENDENTLY_VERIFIED"
+    ],
+    "period_reported": {
+      "before": 100,
+      "after": 120,
+      "absolute_change": 20,
+      "percent_change": 20,
+      "percent_reason_code": null
+    },
+    "weekly_reported": [
+      {
+        "after": 60,
+        "before": 50,
+        "window_index": 1,
+        "percent_change": 20,
+        "operating_end_date": "2026-12-13",
+        "operating_day_count": 6,
+        "percent_reason_code": null,
+        "operating_start_date": "2026-12-08"
+      },
+      {
+        "after": 60,
+        "before": 50,
+        "window_index": 2,
+        "percent_change": 20,
+        "operating_end_date": "2026-12-20",
+        "operating_day_count": 6,
+        "percent_reason_code": null,
+        "operating_start_date": "2026-12-15"
+      }
+    ],
+    "transport_contract": "1.4.0-python-sync-compat.1",
+    "prediction_interval": null,
+    "raw_daily_available": false,
+    "interval_reason_code": "INTERVAL_NOT_VALIDATED_FOR_SCHEDULE"
+  },
+  "ai_insights": {
+    "blocks": {
+      "explain": {
+        "status": "COMPLETED",
+        "baseline": 100,
+        "with_program": 120,
+        "drivers": []
+      },
+      "checks": {
+        "status": "COMPLETED",
+        "items": []
+      },
+      "uncertainty": {
+        "baseline_80": [
+          80,
+          120
+        ],
+        "with_program_80": [
+          90,
+          150
+        ],
+        "nominal_level_reported": 0.8,
+        "scope": "REQUEST_PERIOD_TOTAL_OPERATING_DAYS",
+        "unit": "PERSONS"
+      }
+    },
+    "source": "PYTHON_V3_2_REPORTED_NOT_BACKEND_VALIDATED",
+    "availability": {
+      "checks": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "explain": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "notices": "WITHHELD_UNREVIEWED_FREE_TEXT",
+      "segments": "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE",
+      "interview": "DISABLED_NO_EXTERNAL_LLM",
+      "sensitivity": "NOT_RETURNED",
+      "uncertainty": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "best_windows": "NOT_RETURNED",
+      "decision_card": "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE",
+      "duration_options": "NOT_RETURNED",
+      "goal_probability": "WITHHELD_UNSUPPORTED_PUBLIC_GOAL_INPUT",
+      "recommended_plan": "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE",
+      "weekday_contribution": "NOT_RETURNED",
+      "simulation.lgu_insights": "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE",
+      "simulation.target_audience": "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE"
+    },
+    "contract_version": "python-ai-insights.1",
+    "requested_end_date": "2026-12-20",
+    "requested_start_date": "2026-12-07",
+    "independently_verified": false,
+    "schedule_interval_validated": false
+  },
+  "simulation_id": "SIM_00000000000000000000000000000000",
+  "forecast_origin": "2026-11-16",
+  "contract_version": "1.4.0-python-sync-compat.2",
+  "target_definition": {
+    "unit": "PERSONS",
+    "target": "OFFICIAL_ATTENDANCE",
+    "aggregation_unit": "REQUEST_RELATIVE_7_DAY_OPERATING_DAYS",
+    "is_unique_persons": null,
+    "point_estimate_type": "REPORTED_ROUNDED_TO_NEAREST_10"
+  },
+  "deployment_declaration": {
+    "model_version": "official_0000000000000000000000000000000000000000000000000000000000000000",
+    "data_snapshot_id": "snapshot_0000000000000000000000000000000000000000000000000000000000000000",
+    "execution_verified": false
+  }
+}

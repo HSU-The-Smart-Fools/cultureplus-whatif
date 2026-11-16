@@ -16,6 +16,7 @@
    (1) 첫 화면 사람들 (2) 검증 중 스캔 — 둘 다 화면에 보일 때만.
    ========================================================= */
 import { reduce } from '../core.js';
+const BUILD_MAX = 14, BUILD_MIN = 4;   // 검증 중 박물관이 자라는 속도 (%p/초)
 
 /* ---------- 모델 (y가 위쪽) ----------
    부품마다 하나의 볼록한 덩어리(상자·기둥·나무)로 만들고, 덩어리끼리는 겹치지 않게 배치합니다.
@@ -486,7 +487,7 @@ export function mountMuseum(cv, opts = {}) {
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore();
         /* 높이 눈금 */
         const g = P([6.6, lv, -2.9], s, ox, oy, yaw);
-        ctx.fillStyle = 'rgba(176,0,96,.9)'; ctx.font = '600 11px "Plus Jakarta Sans Variable", sans-serif'; ctx.fillText(`${Math.round(st.progShown)}%`, g[0] + 6, g[1] + 4);
+        ctx.fillStyle = 'rgba(176,0,96,.9)'; ctx.font = '600 11px "Plus Jakarta Sans Variable", sans-serif'; if (!st.done) ctx.fillText(`${Math.round(st.progShown)}%`, g[0] + 6, g[1] + 4);   // 완료 뒤에는 숨김 (왼쪽 100%와 어긋나 보이지 않게)
       }
       ctx.restore();
     }
@@ -554,7 +555,12 @@ export function mountMuseum(cv, opts = {}) {
     for (const key of ['amb', 'sun', 'glow', 'people', 'pulse', 'sparks']) { st.m[key] += (st.mT[key] - st.m[key]) * k; if (Math.abs(st.mT[key] - st.m[key]) > .002) moving = true; }
     for (const key of ['light', 'tint']) { st.m[key] = mix(st.m[key], st.mT[key], k); if (Math.abs(st.m[key][0] - st.mT[key][0]) > .3 || Math.abs(st.m[key][1] - st.mT[key][1]) > .01) moving = true; }
     if (kind === 'scan' || kind === 'build') {
-      st.progShown += (st.prog - st.progShown) * (reduce ? 1 : 1 - Math.pow(.02, dt));
+      if (kind === 'build' && !reduce) {
+        /* 검증 중: 서버 진행률은 끝에 99→100으로 한 번에 뛰므로, 박물관은 속도 상한을 두고 따라감
+           (초당 최대 BUILD_MAX%p · 최소 BUILD_MIN%p → 0→100 최소 약 7초, 50→100 최소 약 3.5초) */
+        const gap = st.prog - st.progShown, v = Math.min(BUILD_MAX, Math.max(BUILD_MIN, Math.abs(gap) * 1.2));
+        st.progShown += Math.sign(gap) * Math.min(Math.abs(gap), v * dt);
+      } else st.progShown += (st.prog - st.progShown) * (reduce ? 1 : 1 - Math.pow(.02, dt));
       if (Math.abs(st.prog - st.progShown) > .05) moving = true;
       if (st.live && !reduce && !st.settle) {
         if (kind === 'build') st.yawT = Math.round(st.yawT / 360) * 360 + Math.sin(st.t * .4) * 24;   // 검증 중: 정면을 중심으로 좌우 ±24°만 천천히
@@ -565,12 +571,12 @@ export function mountMuseum(cv, opts = {}) {
       /* 50%: 도면이 다 쌓이면 완성 박물관으로 (약 1초) */
       const want = st.progShown >= 49.5 ? 1 : 0;
       st.solid += (want - st.solid) * (reduce ? 1 : 1 - Math.pow(.05, dt)); if (Math.abs(want - st.solid) > .002) moving = true;
-      /* 50~100%: 진행률만큼 사람이 차례로 출발 (서버가 끝나면 남은 사람이 빠르게 출발) */
+      /* 50~100%: 화면에 보이는 진행률만큼 사람이 차례로 출발 (서버가 먼저 끝나도 한꺼번에 몰려 들어오지 않음) */
       st.wt += dt;
-      const cp = clamp01((st.progShown - 50) / 50), want2 = st.ok ? WALK.length : Math.floor(cp * WALK.length + 1e-6);
+      const cp = clamp01((st.progShown - 50) / 50), want2 = Math.floor(cp * WALK.length + 1e-6);
       for (let i = 0; i < want2 && st.solid > .6; i++) {
         const w = WALK[i]; if (w.ts >= 0) continue;
-        if (reduce || st.wt >= st.nextSpawn) { w.ts = st.wt; st.nextSpawn = st.wt + (st.ok ? .05 : .16); } else break;
+        if (reduce || st.wt >= st.nextSpawn) { w.ts = st.wt; st.nextSpawn = st.wt + .16; } else break;
       }
       if (WALK.some((w, i) => (w.ts < 0 && i < want2) || (w.ts >= 0 && (st.wt - w.ts) * 1.5 < w.L + .5))) moving = true;
     }

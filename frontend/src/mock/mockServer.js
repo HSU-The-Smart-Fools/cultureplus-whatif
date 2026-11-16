@@ -19,6 +19,16 @@
      ?mock=offline    서버 연결 실패
      ?mock=attrs      P04가 설명 속성 후보 1개를 줌 (examples/05). 기본은 빈 배열 (현재 B1 Fixture와 같음)
      ?mock=structfail P04가 502 AI_UNAVAILABLE → 직접 실행 경로로 넘어가는지 확인
+     ?mock=v14        P08이 정식 Public 1.4.0 결과 (공식 관람객 · 7일 창, 합성 계약 시험값)
+     ?mock=compat     P08이 1.4.0-python-sync-compat.1 (실제 Python v3.2 호환 형식, 반올림 불일치 포함)
+     ?mock=localtest  P08이 1.4.0-python-sync-compat.local-test.1 봉투 (미승인 로컬 시연 안내)
+     ?mock=compatnull compat 결과에서 증감률·일부 주차값이 null
+     ?mock=badversion P08 contract_version 이 모르는 값 → 화면 안내만, 멈추지 않음
+     ?mock=compat2    compat.2 + ai_insights 전체 블록 (합성값)
+     ?mock=localtest2 local-test.2 봉투 + compat.2 전체 블록 (합성값)
+     ?mock=compat2all compat.2 + 백엔드가 지금은 보류하는 블록까지 전부 (합성값 · 화면 준비 확인용)
+     ?mock=stress     긴 문구·큰 숫자·26주·서울 밖 지역·모르는 코드 (화면 깨짐 확인용 합성값)
+     ?mock=compat2min 백엔드 공개 예시 그대로 (blocks 일부만: explain·checks·uncertainty)
    ========================================================= */
 import OPTIONS from './fixtures/01_options.json';
 import FACILITIES from './fixtures/02_facilities.json';
@@ -31,6 +41,14 @@ import STATUS_FAILED from './fixtures/23_status_failed.json';
 import RESULT from './fixtures/11_simulation_result_response.json';
 import RESULT_NO_BEFORE from './fixtures/25_result_before_unavailable.json';
 import STRUCTURE from './fixtures/05_structure_response.json';
+import RESULT_V14 from './fixtures/28_result_public14_synthetic.json';
+import RESULT_COMPAT from './fixtures/29_result_python_sync_compat_synthetic.json';
+import RESULT_LOCAL from './fixtures/30_result_local_test_synthetic.json';
+import RESULT_COMPAT2 from './fixtures/31_result_compat2_full_synthetic.json';
+import RESULT_COMPAT2_ALL from './fixtures/35_result_compat2_all_blocks_synthetic.json';
+import RESULT_STRESS from './fixtures/36_result_compat2_stress_synthetic.json';
+import RESULT_LOCAL2 from './fixtures/32_result_local_test2_full_synthetic.json';
+import RESULT_COMPAT2_MIN from './fixtures/33_result_compat2_backend_example.json';
 
 const MODE = new URLSearchParams(location.search).get('mock') || '';
 const DURATION = { fast: 2000, slow: 65000 }[MODE] || 7000;
@@ -205,7 +223,26 @@ export async function getResult(id) {
   if (st === 'FAILED') fail(500, 'SIMULATION_FAILED', '분석에 실패해 결과가 없습니다.');
   if (st === 'UNSUPPORTED') fail(422, 'UNSUPPORTED_TARGET_WEEK', 'P07 status.error.code 와 같은 코드');
   if (st !== 'COMPLETED') fail(409, 'RESULT_NOT_READY', '아직 결과가 준비되지 않았습니다.');
-  const r = clone(sim.mode === 'nobefore' ? RESULT_NO_BEFORE : RESULT);
+  /* 결과 모양 시험: 주소의 ?mock= 값이 결과 형식이면 그걸 우선 (예전 검증을 이어 보는 중에 주소만 바꿔도 반영) */
+  const RESULT_MODES = ['v14', 'compat', 'localtest', 'compat2', 'compat2all', 'stress', 'localtest2', 'compat2min', 'compatnull', 'badversion', 'nobefore'];
+  const m = RESULT_MODES.includes(MODE) ? MODE : sim.mode;
+  if (m === 'v14') return clone(RESULT_V14);
+  if (m === 'compat') return clone(RESULT_COMPAT);
+  if (m === 'localtest') return clone(RESULT_LOCAL);
+  if (m === 'compat2') return clone(RESULT_COMPAT2);
+  if (m === 'compat2all') return clone(RESULT_COMPAT2_ALL);
+  if (m === 'stress') return clone(RESULT_STRESS);
+  if (m === 'localtest2') return clone(RESULT_LOCAL2);
+  if (m === 'compat2min') return clone(RESULT_COMPAT2_MIN);
+  if (m === 'compatnull') {
+    const r = clone(RESULT_COMPAT), p = r.prediction;
+    p.period_reported.percent_change = null; p.period_reported.percent_reason_code = 'PYTHON_PERCENT_NOT_PROVIDED_OR_NONFINITE';
+    p.weekly_reported[1].percent_change = null; p.weekly_reported[1].percent_reason_code = 'PYTHON_PERCENT_NOT_PROVIDED_OR_NONFINITE';
+    r.unexpected_extra_field = { note: '예상하지 못한 필드도 무시하고 그려야 함' };
+    return r;
+  }
+  if (m === 'badversion') { const r = clone(RESULT_COMPAT); r.contract_version = '9.9.9-unknown'; return r; }
+  const r = clone(m === 'nobefore' ? RESULT_NO_BEFORE : RESULT);
   r.simulation_id = id; r.plan.plan_id = sim.accepted.plan_id;
   const sent = JSON.parse(sim.body), { plan_id, plan_version, ...sc } = sent;   // 저장된 scenario = 실제로 보낸 입력을 정규화 (NormalizedScenario: plan 키 없음, closed_dates 기본 [])
   r.plan.scenario = { confirmed_attributes: [], ...sc, operating_schedule: { closed_dates: [], ...sc.operating_schedule } };

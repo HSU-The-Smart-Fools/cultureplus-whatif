@@ -108,7 +108,7 @@ const onScroll = () => { if (!$('v-intro').hidden) top.classList.toggle('scrolle
 addEventListener('scroll', onScroll, { passive: true });
 
 /* 앱 상단 로고 → 첫 화면 */
-(function () { const br = document.querySelector('.top .brand'); br.style.cursor = 'pointer'; br.setAttribute('role', 'button'); br.tabIndex = 0; br.setAttribute('aria-label', '처음 화면으로'); br.addEventListener('click', () => app.go('intro')); br.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); app.go('intro'); } }); })();
+(function () { const br = document.querySelector('.top .brand4'); br.style.cursor = 'pointer'; br.setAttribute('role', 'button'); br.tabIndex = 0; br.setAttribute('aria-label', '처음 화면으로'); br.addEventListener('click', () => app.go('intro')); br.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); app.go('intro'); } }); })();
 
 /* ---------- 박물관 크기: 상단바와 글 사이 빈 공간에 맞춤 (히어로 기준 좌표) ---------- */
 export function fitOrb() {
