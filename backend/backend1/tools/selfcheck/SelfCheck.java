@@ -57,18 +57,8 @@ public class SelfCheck {
     check(rev.businessIssues().stream().map(x->x.code()).toList().containsAll(List.of("INVALID_DATE_RANGE","FREE_WITH_AMOUNT")), "date reversed + FREE with amount → business issues");
 
     Map<String,Object> r17=read("17_internal_job_result.json");
-    var ex=new ExpectedRun("SIM_DEMO_001","JOB_DEMO_001",LocalDate.parse("2026-10-14"),DataMode.MOCK,"mock_fixture_1.3","mock_20261014_v1",List.of("mock_fallback_1.3"),o.normalized());
-    var rv=new EnvelopeAiResultValidator();
-    var jr=new AiDtos.JobResult("JOB_DEMO_001","SIM_DEMO_001","COMPLETED",DataMode.MOCK,LocalDate.parse("2026-10-14"),(Map<String,Object>)r17.get("prediction"));
-    check(rv.check(ex,jr).ok(), "result validator accepts examples/17 "+rv.check(ex,jr).violations());
-    Map<String,Object> r26=read("26_internal_job_result_fallback.json");
-    check(rv.check(ex,new AiDtos.JobResult("JOB_DEMO_001","SIM_DEMO_001","FALLBACK",DataMode.MOCK,LocalDate.parse("2026-10-14"),(Map<String,Object>)r26.get("prediction"))).ok(), "result validator accepts examples/26 FALLBACK");
-    Map<String,Object> p25=read("25_result_before_unavailable.json");
-    check(rv.check(ex,new AiDtos.JobResult("JOB_DEMO_001","SIM_DEMO_001","COMPLETED",DataMode.MOCK,LocalDate.parse("2026-10-14"),p25)).ok(), "result validator accepts examples/25 Before unavailable");
-    Map<String,Object> badP=(Map<String,Object>)parse(Files.readString(Path.of(System.getenv("EX"),"17_internal_job_result.json")));
-    var runs=(List<Map<String,Object>>)((Map<String,Object>)badP.get("prediction")).get("scenario_runs"); runs.get(1).put("model_version","other");
-    check(!rv.check(ex,new AiDtos.JobResult("JOB_DEMO_001","SIM_DEMO_001","COMPLETED",DataMode.MOCK,LocalDate.parse("2026-10-14"),(Map<String,Object>)badP.get("prediction"))).ok(), "result validator rejects Before from different model");
-    check(!rv.check(ex,new AiDtos.JobResult("JOB_X","SIM_DEMO_001","COMPLETED",DataMode.MOCK,LocalDate.parse("2026-10-14"),(Map<String,Object>)r17.get("prediction"))).ok(), "result validator rejects wrong ai_job_id");
+    // examples/17·25·26 결과 검증(EnvelopeAiResultValidator)은 Jackson databind에 의존해 순수 Java 셀프체크에서 뺐다.
+    // 같은 항목은 ai-client JUnit AiClientSelfCheckTest가 본다.
 
     var cli=new FixtureInternalAiClient(()->(Map<String,Object>)r17.get("prediction"));
     var acc1=cli.createJob(new AiDtos.JobRequest("SIM_A",LocalDate.parse("2026-10-14"),"mock_20261014_v1","mock_fixture_1.3",DataMode.MOCK,o.normalized(),List.of()),"req-1");

@@ -119,9 +119,11 @@ public final class OpenAiInterviewGateway implements InterviewGateway {
             interview.putObject("summary");var raw=PythonSimulateMapper.JSON.createObjectNode();raw.set("interview",interview);
             var ext=PythonAiExtensions.extract(raw,new AiOptions(true,n,null));if(!ext.path("blocks").has("interview"))throw new Failure("INVALID_INTERVIEW_RESULT");
             record.put("outcome","COMPLETED");answer=ext.path("blocks").get("interview");
-        }catch(TimeoutException timeout){fenced.set(true);record.put("outcome","INTERVIEW_TIMEOUT");answer=PythonInterviewGateway.unavailable("INTERVIEW_TIMEOUT");}
+        // Timeout: this simulation keeps its INTERVIEW_TIMEOUT ledger row (never re-sent). No process-wide fence: the next
+        // simulation goes through the DB ledger and its cost cap like any other request (OPENAI_INTERVIEW.md "타임아웃 뒤").
+        }catch(TimeoutException timeout){record.put("outcome","INTERVIEW_TIMEOUT");answer=PythonInterviewGateway.unavailable("INTERVIEW_TIMEOUT");}
         catch(Exception failed){String code=failed instanceof Failure f?f.code:failed instanceof ExecutionException e&&e.getCause() instanceof Failure f?f.code:failed instanceof ExecutionException e&&e.getCause() instanceof java.net.http.HttpTimeoutException?"INTERVIEW_TIMEOUT":"PROVIDER_UNAVAILABLE";
-            if(failed instanceof InterruptedException)Thread.currentThread().interrupt();if(Set.of("AUTH_FAILED","BILLING_LIMIT","INTERVIEW_TIMEOUT").contains(code))fenced.set(true);record.put("outcome",code);answer=PythonInterviewGateway.unavailable(code);}
+            if(failed instanceof InterruptedException)Thread.currentThread().interrupt();if(Set.of("AUTH_FAILED","BILLING_LIMIT").contains(code))fenced.set(true);record.put("outcome",code);answer=PythonInterviewGateway.unavailable(code);}
         finally{if(task!=null)task.cancel(true);var stream=active.get();if(stream!=null)try{stream.close();}catch(Exception ignored){}pool.shutdownNow();pool.close();record.put("elapsed_ms",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started));try{var storedRaw=PythonSimulateMapper.JSON.createObjectNode();storedRaw.set("interview",answer);answer=PythonAiExtensions.extract(storedRaw,new AiOptions(true,people,null)).path("blocks").get("interview");ledger.finish(expected.simulationId(),fingerprint,Collections.unmodifiableMap(record),answer);record.put("ledger_recorded",true);}catch(RuntimeException unavailable){fenced.set(true);record.put("ledger_recorded",false);}try{audit.accept(Collections.unmodifiableMap(record));}catch(RuntimeException ignored){fenced.set(true);}}
         return answer;
     }

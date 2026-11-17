@@ -8,13 +8,16 @@ import java.net.http.*;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Optional separate Python process. Failure/uncertainty fences interviews only, never the core predictor. */
+/**
+ * Optional separate Python process. Failure affects the interview block only, never the core predictor.
+ * A timeout is reported as INTERVIEW_TIMEOUT for that request only: the local process has no paid call to fence,
+ * so the next request is dispatched normally (no in-process fence that would last until restart).
+ */
 public final class PythonInterviewGateway implements InterviewGateway {
- private final URI base;private final Duration limit;private final AtomicBoolean fenced=new AtomicBoolean();
+ private final URI base;private final Duration limit;
  public PythonInterviewGateway(){this.base=null;this.limit=Duration.ZERO;}
- public boolean configured(){return base!=null&&!fenced.get();}
+ public boolean configured(){return base!=null;}
  public PythonInterviewGateway(URI base,URI core,Duration limit){
   if(!"http".equals(base.getScheme())||!Set.of("127.0.0.1","localhost","[::1]").contains(base.getHost())||base.getUserInfo()!=null||base.getQuery()!=null||base.getFragment()!=null||base.getPort()==core.getPort()||limit.isZero()||limit.isNegative()||limit.compareTo(Duration.ofSeconds(30))>0)
    throw new IllegalArgumentException("Interview requires a separate loopback Python endpoint and <=30s budget");
@@ -22,7 +25,7 @@ public final class PythonInterviewGateway implements InterviewGateway {
  }
  public JsonNode obtain(ExpectedRun expected,Duration remaining){
   var scenario=expected.scenario();
-  if(base==null)return unavailable("LLM_NOT_CONFIGURED");if(fenced.get())return unavailable("PROVIDER_UNAVAILABLE");
+  if(base==null)return unavailable("LLM_NOT_CONFIGURED");
   Duration budget=remaining.compareTo(limit)<0?remaining:limit;if(budget.toMillis()<100)return unavailable("INTERVIEW_TIMEOUT");
   var body=new LinkedHashMap<>(PythonSimulateMapper.request(scenario));body.put("interview",true);body.put("n_personas",scenario.aiOptions().nPersonas()==null?8:scenario.aiOptions().nPersonas());
   var active=new java.util.concurrent.atomic.AtomicReference<java.io.InputStream>();
@@ -36,7 +39,10 @@ public final class PythonInterviewGateway implements InterviewGateway {
      var raw=PythonSimulateMapper.JSON.readTree(bytes);PythonSimulateMapper.compatibility(expected,raw);return raw.path("result").path("interview");}
    });
    try{return task.get(budget.toMillis(),TimeUnit.MILLISECONDS);}
-   catch(TimeoutException timeout){fenced.set(true);task.cancel(true);return unavailable("INTERVIEW_TIMEOUT");}
+   catch(TimeoutException timeout){task.cancel(true);return unavailable("INTERVIEW_TIMEOUT");}
+   // HttpRequest.timeout(budget) can fire before task.get(budget): same deadline, same code.
+   catch(ExecutionException failed){task.cancel(true);return unavailable(failed.getCause() instanceof HttpTimeoutException?"INTERVIEW_TIMEOUT":"PROVIDER_UNAVAILABLE");}
+   catch(InterruptedException interrupted){Thread.currentThread().interrupt();task.cancel(true);return unavailable("PROVIDER_UNAVAILABLE");}
    catch(Exception failed){task.cancel(true);return unavailable("PROVIDER_UNAVAILABLE");}
    finally{var stream=active.get();if(stream!=null)try{stream.close();}catch(Exception ignored){}pool.shutdownNow();}
   }catch(RuntimeException failure){return unavailable("PROVIDER_UNAVAILABLE");}
