@@ -36,7 +36,7 @@ whatif.ai.openai-interview.max-cost-usd=0.05
 
 `max-calls`는 같은 PostgreSQL의 **영속 시연 예산**으로 적용한다. 새 마이그레이션 `V202611170001__b2_openai_interview_ledger.sql`이 필요하다. 초기 상한은 전체3회/표준 요금 예상 비용$0.05이며 서버·클라이언트를 재생성해도 사용량은 유지된다. 환경 설정은 저장된 상한을 낮출 수만 있고 자동 증액·일별 초기화·예약 만료는 없다. 별도 DB는 별도 장부이므로 여러 DB/프로젝트 전체 결제 한도는 OpenAI 측에서도 관리해야 한다.
 
-호출 전에 독립 트랜잭션으로 예약을 확정한다. 동일 simulation_id와 요청 해시의 완료 결과는 재사용하고, 다른 입력이나 미확정 호출은 재전송하지 않는다. 하나의 SENT/UNCERTAIN 인터뷰가 남으면 다른 인터뷰도 보류한다. DB/장부 오류 시 메모리 카운터로 대체하지 않고 외부 호출을 막되 기본 방문객 예측은 유지한다. 키가 없거나 인터뷰 OFF이면 예약·네트워크 호출0회다.
+호출 전에 독립 트랜잭션으로 예약을 확정한다. 동일 simulation_id와 요청 해시의 완료 결과는 재사용하고, 다른 입력이나 미확정 호출은 재전송하지 않는다. 진행 중인 SENT 인터뷰가 있으면 다른 인터뷰는 INTERVIEW_BUSY로 보류한다. 타임아웃·응답 유실(UNCERTAIN)이 다른 인터뷰를 막는지는 아래 "타임아웃 뒤 상태와 운영자 해제"를 본다. DB/장부 오류 시 메모리 카운터로 대체하지 않고 외부 호출을 막되 기본 방문객 예측은 유지한다. 키가 없거나 인터뷰 OFF이면 예약·네트워크 호출0회다.
 
 기존 P08 OpenAI 완료 결과도 마이그레이션에서 소급 계산한다. 과거 토큰 정보는 P08에 없으므로 각 건에 보수적인$0.05를 예약하고 LEGACY/usage_unknown으로 기록한다. 실제 과거 청구액을$0.05라고 주장하는 것이 아니다. 이전3회 결과가 있는 DB를 업그레이드하면 한도가 소진된 상태로 시작한다. 임의 삭제나 초기화 대신 담당자가 기존 usage/청구 기록을 확인하고 명시적으로 예산을 조정해야 한다. 이 코드에는 자동 해제/초기화 API가 없다.
 
@@ -48,7 +48,8 @@ whatif.ai.openai-interview.max-cost-usd=0.05
 
 - 답변 수/연속 index/관심도1~5/방문 의향 enum/필수 문자열·허용 길이·민감 패턴을 검증한다. 부분 답변·반올림한 인원·부족한 인원을 채워 반환하지 않는다.
 - AUTH_FAILED(401/403), BILLING_LIMIT(한도429), RATE_LIMIT(일반429), PROVIDER_SERVER_ERROR(5xx), INTERVIEW_TIMEOUT, INVALID_INTERVIEW_RESULT, INTERVIEW_COUNT_MISMATCH, BUDGET_LIMIT을 구분한다.
-- 인증/결제 한도/불확실한 timeout은 현재 프로세스의 후속 인터뷰를 차단한다. 별도 방문객 예측은 보존한다. 429/5xx도 자동 재시도하지 않는다.
+- 인증/결제 한도는 현재 프로세스의 후속 인터뷰를 차단한다(재시작 전까지). 장부 기록 실패도 같다. timeout은 그 작업만 INTERVIEW_TIMEOUT으로 끝내고 프로세스를 차단하지 않는다. 별도 방문객 예측은 보존한다. 429/5xx도 자동 재시도하지 않는다.
+- Python 보조 프로세스 경로(`whatif.ai.interview-base-url`)도 같다: HTTP 요청 시간 초과와 대기 시간 초과 모두 INTERVIEW_TIMEOUT으로 기록하고(PROVIDER_UNAVAILABLE 아님), 다음 요청은 정상 전송한다. 이 경로에는 장부가 없다.
 - 시간 초과로 응답을 못 받으면 토큰/청구 비용은 알 수 없다. 0원이라고 기록하지 않는다.
 - 로그에는 모델·시도 번호·인원·소요 시간·성공/오류 코드·토큰 사용량·표준 단가 예상 비용만 기록한다. 프롬프트·답변·키·HTTP 오류 본문은 기록하지 않는다. DISPATCHING은 시도 기록이며 공급자 수신/과금 확정 증거가 아니다.
 - 추정 비용은 usage가 존재할 때만 계산한다. 캐시 할인을 반영하지 않은 표준 요금 추정이며 청구서 대체가 아니다.
@@ -70,3 +71,38 @@ SELECT state, outcome, usage_known, count(*) FROM openai_interview_attempt GROUP
 ```
 
 금액은 표준 단가 추정이다. 가격·리전·실제 청구 차이와 과거 누락 기록이 있을 수 있으므로 OpenAI 프로젝트 사용량/청구서를 별도 대조한다. 시연 중에는 SENT/UNCERTAIN 작업을 임의로 삭제하거나 새 DB를 만들어 한도를 우회하지 않는다.
+
+## 타임아웃 뒤 상태와 운영자 해제
+
+타임아웃된 건(`INTERVIEW_TIMEOUT`, 장부 상태 UNCERTAIN)은 **그 simulation만** 정리한다: 예약 비용은 committed_usd에 남고, 같은 simulation을 다시 요청하면 저장된 INTERVIEW_TIMEOUT을 돌려주며 OpenAI로 재전송하지 않는다. Backend 프로세스는 timeout 때문에 차단되지 않는다(B1, 이 문서와 같은 PR).
+
+DB 장부(`JdbcInterviewCallLedger`, B2 소유)의 처리는 B2 반영 여부에 따라 다르다.
+
+| | B2 장부 수정 전(현재 main) | B2 장부 수정 후(제안) |
+|---|---|---|
+| UNCERTAIN 1건이 남음 | 다른 모든 인터뷰가 INTERVIEW_BUSY. 재시작해도 남는다 | 다른 인터뷰는 상한(횟수·예상 비용) 안에서 정상 전송 |
+| 프로세스가 호출 중 종료돼 SENT가 남음 | 다른 모든 인터뷰가 INTERVIEW_BUSY. 재시작해도 남는다 | 생성 5분이 지나면 다음 예약 때 UNCERTAIN(`STALE_SENT_RELEASED`)으로 바뀌고 차단이 풀린다. 그 건은 재전송하지 않는다 |
+| 운영자 수동 해제 | 필요(아래) | 필요 없음. 상한 소진(BUDGET_LIMIT)은 기존대로 담당자가 예산을 명시적으로 조정 |
+
+B2 수정 전 수동 해제 절차(시연 담당자, 1건씩):
+
+1. 막힌 건을 조회한다.
+   ```sql
+   SELECT simulation_id, state, outcome, usage_known, committed_usd, created_at, finished_at
+   FROM openai_interview_attempt WHERE state IN ('SENT','UNCERTAIN') ORDER BY created_at;
+   ```
+2. SENT이면 생성 후 5분 이상 지났는지(호출 최대 120초) 확인한다. 진행 중일 수 있으면 기다린다.
+3. OpenAI 프로젝트 사용량 화면에서 해당 시각의 요청·과금 여부를 확인한다. 확인 결과와 무관하게 비용 예약은 줄이지 않는다.
+4. 행을 지우지 않고 상태만 FAILED로 바꾼다(FAILED는 다른 인터뷰를 막지 않는다). 원래 outcome은 뒤에 남긴다.
+   ```sql
+   BEGIN;
+   UPDATE openai_interview_attempt
+      SET state='FAILED', outcome=left(coalesce(outcome,'SENT_NO_FINISH')||';OPERATOR_RELEASED',80), finished_at=coalesce(finished_at,now())
+    WHERE simulation_id='<1번에서 확인한 ID>' AND state IN ('SENT','UNCERTAIN')
+      AND created_at < now() - interval '5 minutes';
+   -- 1행인지 확인한 뒤 COMMIT, 아니면 ROLLBACK
+   COMMIT;
+   ```
+5. `openai_interview_budget`의 used_calls·committed_usd는 바꾸지 않는다. 해제된 simulation을 다시 요청해도 기존 행 때문에 재전송되지 않는다: 타임아웃 건은 저장된 INTERVIEW_TIMEOUT을, 호출 중 종료된 SENT 건은 INTERVIEW_ALREADY_DISPATCHED를 돌려준다.
+
+행 삭제, 새 DB로 우회, 예산 행 초기화는 하지 않는다(위 "운영 확인" 원칙과 같다).
