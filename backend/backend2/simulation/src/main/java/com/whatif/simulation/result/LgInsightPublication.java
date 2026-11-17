@@ -19,13 +19,15 @@ import java.util.List;
  *   <li>{@code recommended_plan.result.*.target_visitors} (LG-weighted target count), and the plan's
  *       {@code goal_probability_pct} when that goal is "목표층 인원"</li>
  * </ul>
- * Visitor prediction, Before/After, weekly values, model-only analyses, interview and decision_card handling are untouched.
+ * decision_card: rows whose basis is LG U+ reference ({@code LG_REFERENCE}) are left out; the whole block when no
+ * simulator-only row remains. Visitor prediction, Before/After, weekly values, model-only analyses and interview are untouched.
  * No value is computed, rounded or replaced: fields are only omitted.
  */
 public final class LgInsightPublication {
     public static final String REASON = "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE";
     static final List<String> LG_BLOCKS = List.of("segments", "simulation.target_audience", "simulation.lgu_insights");
     static final String TARGET_GOAL = "목표층 인원";
+    static final String LG_ROW_BASIS = com.whatif.aiclient.model.DecisionCardProjection.LG_REFERENCE;
 
     private final boolean publicRelease;
 
@@ -50,6 +52,10 @@ public final class LgInsightPublication {
         for (String key : LG_BLOCKS) withhold(blocks, availability, key);
         boolean targetGoal = TARGET_GOAL.equals(blocks.path("goal_probability").path("what").asString(""));
         if (targetGoal) withhold(blocks, availability, "goal_probability");
+        if (blocks.path("decision_card").path("rows") instanceof tools.jackson.databind.node.ArrayNode rows) {
+            for (int i = rows.size() - 1; i >= 0; i--) if (lgRow(rows.get(i))) rows.remove(i);
+            if (rows.isEmpty()) withhold(blocks, availability, "decision_card");
+        }
 
         JsonNode plan = blocks.path("recommended_plan").path("result");
         if (plan.isObject()) {
@@ -67,8 +73,11 @@ public final class LgInsightPublication {
         if (TARGET_GOAL.equals(blocks.path("goal_probability").path("what").asString(""))) return true;
         JsonNode plan = blocks.path("recommended_plan").path("result");
         for (String side : List.of("current", "recommended")) if (plan.path(side).has("target_visitors")) return true;
+        for (JsonNode row : blocks.path("decision_card").path("rows")) if (lgRow(row)) return true;
         return false;
     }
+
+    private static boolean lgRow(JsonNode row) { return LG_ROW_BASIS.equals(row.path("basis").asString("")); }
 
     private static void withhold(ObjectNode blocks, ObjectNode availability, String key) {
         if (blocks.remove(key) != null) availability.put(key, REASON);

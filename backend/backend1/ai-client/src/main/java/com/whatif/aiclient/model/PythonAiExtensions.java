@@ -13,7 +13,13 @@ public final class PythonAiExtensions {
  private static final JsonMapper JSON=JsonMapper.builder().build();
  private static final List<String> KEYS=List.of("interview","goal_probability","simulation.target_audience","recommended_plan","decision_card","segments","simulation.lgu_insights");
  private PythonAiExtensions(){}
- public static ObjectNode extract(JsonNode result,AiOptions options){
+ /** Without the public L1 blocks and forecast date the decision card cannot be cross-checked: it stays withheld. */
+ public static ObjectNode extract(JsonNode result,AiOptions options){return extract(result,options,null,null);}
+ /**
+  * @param publicInsightBlocks L1 blocks of the same result that already passed their allowlists (cross-check source)
+  * @param referenceDate       forecast date (a best-window suggestion before it is withheld)
+  */
+ public static ObjectNode extract(JsonNode result,AiOptions options,JsonNode publicInsightBlocks,java.time.LocalDate referenceDate){
   var out=JSON.createObjectNode();out.put("contract_version",VERSION);out.put("independently_verified",false);out.put("interview_disclaimer",DISCLAIMER);
   var request=out.putObject("request");request.put("interview",Boolean.TRUE.equals(options.interview()));
   if(Boolean.TRUE.equals(options.interview()))request.put("n_personas",options.nPersonas()==null?8:options.nPersonas());
@@ -28,6 +34,11 @@ public final class PythonAiExtensions {
    if(raw.isMissingNode()||raw.isNull()){availability.put(key,"NOT_RETURNED_OR_NOT_CALCULABLE");continue;}
    try{var value=project(key,raw);if(key.equals("goal_probability")&&value.path("goal").asLong()!=options.goalVisitors())bad();if(key.equals("interview")&&value.path("status").asString().equals("COMPLETED")&&value.path("n_personas").asInt()!=(options.nPersonas()==null?8:options.nPersonas()))bad();blocks.set(key,value);availability.put(key,"PROVIDED_ALLOWLISTED_FIELDS_ONLY");}
    catch(RuntimeException invalid){availability.put(key,"WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE");}
+  }
+  // decision_card: only rows whose every number equals an already-public block value (DecisionCardProjection).
+  if(publicInsightBlocks!=null&&referenceDate!=null){
+   var card=DecisionCardProjection.project(result.path("decision_card"),merged(publicInsightBlocks,blocks),referenceDate);
+   if(card!=null){blocks.set("decision_card",card);availability.put("decision_card","PROVIDED_ALLOWLISTED_FIELDS_ONLY");}
   }
   return out;
  }
@@ -66,7 +77,16 @@ public final class PythonAiExtensions {
    default->bad();
   }return o;
  }
- public static void validateStored(JsonNode extension){
+ /** L1 + L2 public blocks of one result (decision card cross-check source). */
+ static ObjectNode merged(JsonNode insightBlocks,JsonNode extensionBlocks){
+  var all=JSON.createObjectNode();
+  if(insightBlocks!=null&&insightBlocks.isObject())insightBlocks.properties().forEach(e->all.set(e.getKey(),e.getValue()));
+  if(extensionBlocks!=null&&extensionBlocks.isObject())extensionBlocks.properties().forEach(e->{if(!e.getKey().equals("decision_card"))all.set(e.getKey(),e.getValue());});
+  return all;
+ }
+ public static void validateStored(JsonNode extension){validateStored(extension,null);}
+ /** @param insightBlocks stored L1 blocks of the same result; required only when a decision card is stored */
+ public static void validateStored(JsonNode extension,JsonNode insightBlocks){
   if(!extension.isObject()||!VERSION.equals(extension.path("contract_version").asString())||extension.path("independently_verified").asBoolean()||!DISCLAIMER.equals(extension.path("interview_disclaimer").asString()))bad();
   var req=extension.path("request");if(!req.path("interview").isBoolean())bad();
   boolean enabled=req.path("interview").asBoolean();Integer n=enabled?req.path("n_personas").asInt():null;Long goal=req.has("goal_visitors")?req.path("goal_visitors").asLong():null;
@@ -74,7 +94,9 @@ public final class PythonAiExtensions {
   var source=JSON.createObjectNode();source.putObject("simulation");var blocks=extension.path("blocks");if(!blocks.isObject())bad();
   var iv=blocks.path("interview");if(iv.isObject()){if(!enabled&&!iv.path("status").asString().equals("DISABLED")||enabled&&iv.path("status").asString().equals("DISABLED"))bad();if(iv.path("status").asString().equals("COMPLETED")&&iv.path("n_personas").asInt()!=n)bad();}
   if(blocks.has("goal_probability")&&(goal==null||blocks.path("goal_probability").path("goal").asLong()!=goal))bad();
-  for(var entry:blocks.properties()){String k=entry.getKey();if(!KEYS.contains(k)||!JSON.readTree(project(k,entry.getValue()).toString()).equals(JSON.readTree(entry.getValue().toString())))bad();if(k.startsWith("simulation."))((ObjectNode)source.get("simulation")).set(k.substring(11),entry.getValue());else source.set(k,entry.getValue());}
+  for(var entry:blocks.properties()){String k=entry.getKey();
+   if(k.equals("decision_card")){if(insightBlocks==null||!DecisionCardProjection.validStored(entry.getValue(),merged(insightBlocks,blocks)))bad();continue;}
+   if(!KEYS.contains(k)||!JSON.readTree(project(k,entry.getValue()).toString()).equals(JSON.readTree(entry.getValue().toString())))bad();if(k.startsWith("simulation."))((ObjectNode)source.get("simulation")).set(k.substring(11),entry.getValue());else source.set(k,entry.getValue());}
   var expected=extract(source,new AiOptions(enabled,n,goal));expected.set("blocks",blocks);expected.set("availability",extension.path("availability"));
   var av=extension.path("availability");if(!av.isObject()||av.size()!=KEYS.size())bad();for(String k:KEYS){String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason))bad();}
   if(!JSON.readTree(expected.toString()).equals(JSON.readTree(extension.toString())))bad();
