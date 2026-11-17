@@ -21,7 +21,13 @@ public record ScenarioInput(
         TargetAudienceInput targetAudience,
         List<String> confirmedAttributes,
         String planId,
-        Integer planVersion) {
+        Integer planVersion,
+        AiOptions aiOptions) {
+    public ScenarioInput(String programName,String eventType,String description,String facilityId,String startDate,String endDate,
+                         Schedule operatingSchedule,FeeInput fee,String indoorOutdoor,TargetAudienceInput targetAudience,
+                         List<String> confirmedAttributes,String planId,Integer planVersion){
+        this(programName,eventType,description,facilityId,startDate,endDate,operatingSchedule,fee,indoorOutdoor,targetAudience,confirmedAttributes,planId,planVersion,null);
+    }
 
     /**
      * 생략은 허용하지만 키가 있으면 null일 수 없는 JSON 경로(openapi: required 아님 + nullable 아님).

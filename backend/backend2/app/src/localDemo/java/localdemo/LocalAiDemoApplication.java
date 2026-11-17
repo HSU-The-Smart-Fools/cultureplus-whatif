@@ -29,7 +29,7 @@ public class LocalAiDemoApplication {
  @Bean ScenarioValidator demoScenarioValidator(){return new BasicScenarioValidator(true);}
  @Bean CanonicalHasher demoHasher(){return new Sha256CanonicalHasher();}
  @Bean AiResultValidator demoResultValidator(){return new EnvelopeAiResultValidator();}
- @Bean InternalAiClient demoAiClient(){return new DemoAiClient(bundle,Duration.ofMillis(Long.parseLong(System.getenv().getOrDefault("DEMO_AI_TIMEOUT_MS","75000"))));}
+ @Bean InternalAiClient demoAiClient(com.whatif.aiclient.http.InterviewCallLedger ledger){return new DemoAiClient(bundle,Duration.ofMillis(Long.parseLong(System.getenv().getOrDefault("DEMO_AI_TIMEOUT_MS","75000"))),ledger);}
 
  @RestController public static final class DemoInfo {
   @GetMapping("/demo/metadata") public Map<String,Object> info(){return Map.of("scope","UNVERIFIED_DEMO_ONLY","manifest_approved",false,"model_accuracy_verified",false,"as_of_status","UNKNOWN","test_window_first",bundle.first.toString(),"test_window_last",bundle.last.toString(),"facilities",bundle.supports.keySet());}

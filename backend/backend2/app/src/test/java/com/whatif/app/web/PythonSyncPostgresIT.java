@@ -54,6 +54,7 @@ class PythonSyncPostgresIT {
     ObjectNode metadata;
     int port;
     boolean insightsEnabled;
+    String interviewUrl="";
     final HttpClient http = HttpClient.newHttpClient();
     final List<Map<String,Object>> evidence = new ArrayList<>();
 
@@ -79,7 +80,7 @@ class PythonSyncPostgresIT {
         ai = new SyntheticAi();
         boot(true);
         assertEquals("whatif_it", db.queryForObject("select current_database()", String.class));
-        assertEquals(5, db.queryForObject("select count(*) from flyway_schema_history where success and version is not null", Integer.class));
+        assertEquals(6, db.queryForObject("select count(*) from flyway_schema_history where success and version is not null", Integer.class));
     }
 
     void boot(boolean v14) {
@@ -96,6 +97,7 @@ class PythonSyncPostgresIT {
         properties.put("whatif.ai.client", "python-sync"); properties.put("whatif.ai.contract", "PYTHON-SIMULATE-1.0-COMPAT");
         properties.put("whatif.ai.sync-compatibility-reviewed",true);
         properties.put("whatif.ai.python-insights-enabled",insightsEnabled);
+        properties.put("whatif.ai.interview-base-url",interviewUrl);
         properties.put("whatif.ai.manifest", manifest.toString());
         properties.put("whatif.ai.base-url", ai.url());
         properties.put("whatif.ai.internal-api-key", "synthetic-local-test-only");
@@ -179,6 +181,28 @@ class PythonSyncPostgresIT {
         assertEquals(200,status(id).status());assertEquals(200,result(id).status());assertEquals(com.whatif.aiclient.model.PythonSyncCompatibility.VERSION,result(id).body().get("contract_version").asString());
         assertEquals(JSON.readTree(db.queryForObject("select public_result_jsonb::text from simulation_result where simulation_id=?",String.class,id)),result(id).body());
         keep("normal_sync_public14",id);
+    }
+    @Test void extensionsSurviveDbWorkerAndRuntimeSettingChange()throws Exception{
+        app.close();insightsEnabled=true;boot(true);
+        try{
+            var b=input();b.putObject("ai_options").put("interview",true).put("n_personas",4).put("goal_visitors",30000);
+            String key="EXT_"+UUID.randomUUID();var accepted=http("/api/v1/simulations",b,key);assertEquals(202,accepted.status(),accepted.body().toString());
+            String id=accepted.body().get("simulation_id").asString();tick(id);assertEquals("COMPLETED",state(id));assertEquals(1,ai.calls.get());
+            var saved=result(id).body();assertEquals("python-ai-insights.2",saved.at("/ai_insights/contract_version").asString());
+            assertEquals("UNAVAILABLE",saved.at("/ai_insights/extensions/blocks/interview/status").asString());
+            assertEquals(4,saved.at("/ai_insights/extensions/request/n_personas").asInt());
+            assertFalse(saved.at("/plan/scenario").has("ai_options"));
+            assertEquals(saved,JSON.readTree(db.queryForObject("select public_result_jsonb::text from simulation_result where simulation_id=?",String.class,id)));
+            assertEquals(4,db.queryForObject("select (ai_request_jsonb->'simulation_request'->'ai_options'->>'n_personas')::int from simulation where simulation_id=?",Integer.class,id));
+            var conflict=b.deepCopy();((ObjectNode)conflict.get("ai_options")).put("n_personas",8);assertEquals(409,http("/api/v1/simulations",conflict,key).status());
+            app.close();insightsEnabled=false;boot(true);assertEquals(saved,result(id).body());
+        }finally{if(insightsEnabled){app.close();insightsEnabled=false;boot(true);}}
+    }
+    @Test void extensionInputTypesAndRangesFailBeforeAi()throws Exception{
+        app.close();insightsEnabled=true;boot(true);
+        try{for(String opts:List.of("{\"interview\":true,\"n_personas\":3}","{\"interview\":true,\"n_personas\":25}","{\"interview\":true,\"n_personas\":4.5}","{\"interview\":\"true\"}","{\"goal_visitors\":0}")){
+            var b=input();b.set("ai_options",JSON.readTree(opts));assertEquals(400,http("/api/v1/simulations/validate",b,"EXT_BAD_"+UUID.randomUUID()).status());
+        }assertEquals(0,ai.calls.get());}finally{app.close();insightsEnabled=false;boot(true);}
     }
     @Test void allowlistedInsightsSurvivePostgresRestartAndRuntimeSettingChange()throws Exception{
         app.close();insightsEnabled=true;boot(true);
@@ -342,16 +366,32 @@ class PythonSyncPostgresIT {
         String id=submit();tick(id);db.update("update simulation_result set public_result_jsonb=jsonb_set(public_result_jsonb,'{contract_version}','\"1.4.0\"') where simulation_id=?",id);
         assertEquals(500,result(id).status());
     }
+    @Test void syntheticInterviewTraversesSeparateHttpWorkerDbAndP08()throws Exception{checkSyntheticInterview("local:synthetic-test");}
+    @Test void openAiShapedSyntheticInterviewPersistsWithExplicitDataBasis()throws Exception{checkSyntheticInterview("openai:gpt-6-luna");}
+    void checkSyntheticInterview(String provider)throws Exception{
+        try(var secondary=new SyntheticAi()){
+            secondary.interviewProcess=true;secondary.interviewProvider=provider;insightsEnabled=true;interviewUrl=secondary.url();app.close();boot(true);
+            var body=input();body.putObject("ai_options").put("interview",true).put("n_personas",4);
+            var accepted=http("/api/v1/simulations",body,"EXT_FAKE_"+UUID.randomUUID());assertEquals(202,accepted.status());String id=accepted.body().path("simulation_id").asString();tick(id);
+            assertEquals("COMPLETED",state(id));assertEquals(1,ai.calls.get());assertEquals(1,secondary.calls.get());
+            var result=result(id);assertEquals(200,result.status());var iv=result.body().at("/ai_insights/extensions/blocks/interview");assertEquals("COMPLETED",iv.path("status").asString());assertEquals(4,iv.path("answers").size());
+            assertEquals(provider,iv.path("provider").asString());if(provider.startsWith("openai:"))assertEquals("SYNTHETIC_PERSONAS_MINIMAL_PROGRAM",iv.path("data_basis").asString());assertFalse(iv.toString().contains("PRIVATE_SENTINEL"));
+            assertEquals(result.body(),JSON.readTree(db.queryForObject("select public_result_jsonb::text from simulation_result where simulation_id=?",String.class,id)));
+        }finally{interviewUrl="";insightsEnabled=false;app.close();boot(true);}
+    }
     final class SyntheticAi implements AutoCloseable{
         final HttpServer server;final ExecutorService pool=Executors.newCachedThreadPool();final AtomicInteger calls=new AtomicInteger();
         volatile String mode="GOOD";volatile Runnable beforeReply=()->{};volatile CountDownLatch entered=new CountDownLatch(1);
+        volatile boolean interviewProcess;
+        volatile String interviewProvider="local:synthetic-test";
         SyntheticAi()throws Exception{
             server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);server.setExecutor(pool);server.createContext("/simulate",e->{
                 try{
-                    calls.incrementAndGet();var request=JSON.readTree(e.getRequestBody().readAllBytes());assertFalse(request.get("interview").asBoolean());entered.countDown();
+                    calls.incrementAndGet();var request=JSON.readTree(e.getRequestBody().readAllBytes());assertEquals(interviewProcess,request.get("interview").asBoolean());entered.countDown();
                     if(mode.equals("LOST")){e.close();return;}
                     if(mode.equals("SLOW"))Thread.sleep(650);
                     var response=response(request);int code=mode.equals("HTTP400")?400:mode.equals("HTTP500")?500:200;
+                    if(interviewProcess){var iv=((ObjectNode)response.get("result")).putObject("interview");iv.put("status","COMPLETED").put("meaningful",true).put("provider",interviewProvider).put("n_personas",4);if(interviewProvider.startsWith("openai:"))iv.put("data_basis","SYNTHETIC_PERSONAS_MINIMAL_PROGRAM");iv.putObject("summary").put("interest_mean",3);var rows=iv.putArray("answers");for(int i=0;i<4;i++)rows.addObject().put("interest",3).put("intent","잘 모르겠다").put("comment","합성 계약 시험 응답입니다").put("id","PRIVATE_SENTINEL");}
                     // FINAL v3.2 response shape: absolutely no requested AI output supplement.
                     ((ObjectNode)response.get("result")).remove("backend_prediction");((ObjectNode)response.get("result")).remove("forecast_origin");
                     if(mode.equals("BAD_SCHEMA"))((ObjectNode)response.at("/result/simulation")).remove("summary");

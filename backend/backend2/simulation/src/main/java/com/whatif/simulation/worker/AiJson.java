@@ -42,6 +42,9 @@ public final class AiJson {
 
     public AiJson() {
         SimpleModule days = new SimpleModule("whatif-day-of-week");
+        days.addSerializer(com.whatif.scenario.model.NormalizedScenario.class, new ValueSerializer<com.whatif.scenario.model.NormalizedScenario>() {
+            @Override public void serialize(com.whatif.scenario.model.NormalizedScenario value,JsonGenerator gen,SerializationContext ctxt){ctxt.writeValue(gen,value.toJsonTree());}
+        });
         days.addSerializer(DayOfWeek.class, new ValueSerializer<DayOfWeek>() {
             @Override
             public void serialize(DayOfWeek value, JsonGenerator gen, SerializationContext ctxt) {

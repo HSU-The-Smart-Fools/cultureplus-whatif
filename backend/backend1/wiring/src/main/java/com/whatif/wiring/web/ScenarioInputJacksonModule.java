@@ -34,6 +34,7 @@ public class ScenarioInputJacksonModule extends SimpleModule {
         setMixInAnnotation(ScenarioInput.Schedule.class, SnakeCase.class);
         setMixInAnnotation(ScenarioInput.FeeInput.class, SnakeCase.class);
         setMixInAnnotation(ScenarioInput.TargetAudienceInput.class, SnakeCase.class);
+        setMixInAnnotation(com.whatif.scenario.model.AiOptions.class, SnakeCase.class);
         setDeserializerModifier(new ValueDeserializerModifier() {
             @Override
             public ValueDeserializer<?> modifyDeserializer(DeserializationConfig config, BeanDescription.Supplier beanDesc,

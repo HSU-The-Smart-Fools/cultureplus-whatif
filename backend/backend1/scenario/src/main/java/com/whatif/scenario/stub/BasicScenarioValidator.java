@@ -62,6 +62,14 @@ public final class BasicScenarioValidator implements ScenarioValidator {
         if(optionalDailyInput && desc==null)desc="";
         len(fmt, "description", desc, optionalDailyInput?0:1, inputPolicy().descriptionMaxLength());
         len(fmt, "facility_id", trim(in.facilityId()), 1, 100);
+        var options=in.aiOptions();
+        if(options!=null){
+            if(inputPolicy().mode().equals("STANDARD"))fmt.add(err("ai_options","이 실행 경로는 Python 확장 입력을 지원하지 않습니다."));
+            boolean enabled=Boolean.TRUE.equals(options.interview());
+            if(options.nPersonas()!=null&&(!enabled||options.nPersonas()<4||options.nPersonas()>24))fmt.add(err("ai_options.n_personas","인터뷰 사용 시 4~24명"));
+            if(options.goalVisitors()!=null&&(options.goalVisitors()<1||options.goalVisitors()>1_000_000_000L))fmt.add(err("ai_options.goal_visitors","1~1,000,000,000명"));
+            options=new com.whatif.scenario.model.AiOptions(enabled,enabled?(options.nPersonas()==null?8:options.nPersonas()):null,options.goalVisitors());
+        }
         EventType type = enumOf(fmt, "event_type", in.eventType(), EventType.class);
         LocalDate start = date(fmt, "start_date", in.startDate()), end = date(fmt, "end_date", in.endDate());
         if ((in.planId() == null) != (in.planVersion() == null)) fmt.add(err("plan_id", "plan_id와 plan_version은 함께 보내거나 함께 생략"));
@@ -155,7 +163,7 @@ public final class BasicScenarioValidator implements ScenarioValidator {
 
         NormalizedScenario n = new NormalizedScenario(name, type, desc, trim(in.facilityId()), start, end,
                 new Schedule(List.copyOf(days), st, et, List.copyOf(closed)), fee, io, ta,
-                attrs.stream().sorted().toList());
+                attrs.stream().sorted().toList(),options);
         return new ValidationOutcome(n, List.of(), biz, warn, op);
     }
 

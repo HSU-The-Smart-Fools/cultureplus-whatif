@@ -1,0 +1,88 @@
+package com.whatif.aiclient.model;
+
+import com.whatif.scenario.model.AiOptions;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+import java.util.*;
+
+/** Separate reviewed extension contract. Never publishes raw persona attributes, weights, IDs or evidence. */
+public final class PythonAiExtensions {
+ public static final String VERSION="python-ai-extensions.1";
+ public static final String DISCLAIMER="본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.";
+ private static final JsonMapper JSON=JsonMapper.builder().build();
+ private static final List<String> KEYS=List.of("interview","goal_probability","simulation.target_audience","recommended_plan","decision_card","segments","simulation.lgu_insights");
+ private PythonAiExtensions(){}
+ public static ObjectNode extract(JsonNode result,AiOptions options){
+  var out=JSON.createObjectNode();out.put("contract_version",VERSION);out.put("independently_verified",false);out.put("interview_disclaimer",DISCLAIMER);
+  var request=out.putObject("request");request.put("interview",Boolean.TRUE.equals(options.interview()));
+  if(Boolean.TRUE.equals(options.interview()))request.put("n_personas",options.nPersonas()==null?8:options.nPersonas());
+  if(options.goalVisitors()!=null)request.put("goal_visitors",options.goalVisitors());
+  var blocks=out.putObject("blocks");var availability=out.putObject("availability");
+  for(String key:KEYS){
+   if(key.equals("decision_card")){availability.put(key,"WITHHELD_UNREVIEWED_FREE_TEXT");continue;}
+   if(key.equals("goal_probability")&&options.goalVisitors()==null){availability.put(key,"NOT_REQUESTED");continue;}
+   var raw=key.startsWith("simulation.")?result.path("simulation").path(key.substring(11)):result.path(key);
+   if(key.equals("interview")&&!Boolean.TRUE.equals(options.interview()))raw=JSON.createObjectNode().put("status","DISABLED").put("reason_code","NOT_REQUESTED");
+   if(key.equals("interview")&&(raw.isMissingNode()||raw.isNull()))raw=JSON.createObjectNode().put("status","UNAVAILABLE").put("reason_code","LLM_NOT_CONFIGURED");
+   if(raw.isMissingNode()||raw.isNull()){availability.put(key,"NOT_RETURNED_OR_NOT_CALCULABLE");continue;}
+   try{var value=project(key,raw);if(key.equals("goal_probability")&&value.path("goal").asLong()!=options.goalVisitors())bad();if(key.equals("interview")&&value.path("status").asString().equals("COMPLETED")&&value.path("n_personas").asInt()!=(options.nPersonas()==null?8:options.nPersonas()))bad();blocks.set(key,value);availability.put(key,"PROVIDED_ALLOWLISTED_FIELDS_ONLY");}
+   catch(RuntimeException invalid){availability.put(key,"WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE");}
+  }
+  return out;
+ }
+ private static ObjectNode project(String key,JsonNode raw){
+  var o=JSON.createObjectNode();
+  switch(key){
+   case "interview"->{
+    String status=raw.path("status").asString();
+    if(!status.equals("COMPLETED")||!raw.path("meaningful").asBoolean()){
+     o.put("status",status.equals("DISABLED")?"DISABLED":"UNAVAILABLE");
+     String reason=raw.path("reason_code").asString();if(!Set.of("NOT_REQUESTED","LLM_NOT_CONFIGURED","MOCK_PROVIDER","PROVIDER_UNAVAILABLE","INTERVIEW_TIMEOUT","INVALID_INTERVIEW_RESULT","AUTH_FAILED","BILLING_LIMIT","RATE_LIMIT","PROVIDER_SERVER_ERROR","INTERVIEW_COUNT_MISMATCH","BUDGET_LIMIT","BUDGET_UNAVAILABLE","INTERVIEW_ALREADY_DISPATCHED","INTERVIEW_REQUEST_CONFLICT","INTERVIEW_BUSY","INTERVIEW_QUALITY_REJECTED").contains(reason))reason=status.equals("COMPLETED")?"MOCK_PROVIDER":"PROVIDER_UNAVAILABLE";
+     o.put("reason_code",reason);o.put("meaningful",false);o.put("n_personas",0);o.putArray("answers");o.putObject("summary");break;
+    }
+    String provider=text(raw,"provider",100);if(!provider.matches("local:[A-Za-z0-9._:/-]{1,80}|openai:(?:gpt-6-luna|gpt-6\\.1-terra)"))bad();
+    o.put("status","COMPLETED");o.put("meaningful",true);o.put("provider",provider);integer(raw,o,"n_personas",4,24);
+    if(provider.startsWith("openai:")){choice(raw,o,"data_basis",Set.of("SYNTHETIC_PERSONAS_MINIMAL_PROGRAM"));}
+    var answers=o.putArray("answers");var source=raw.path("answers");if(!source.isArray()||source.size()!=o.path("n_personas").asInt())bad();
+    for(var a:source){var row=answers.addObject();integer(a,row,"interest",1,5);choice(a,row,"intent",Set.of("가겠다","잘 모르겠다","안 가겠다"));
+     for(String k:List.of("barrier","channel","comment","would_change_mind"))if(a.has(k))row.put(k,text(a,k,600));}
+    var summary=o.putObject("summary");var s=raw.path("summary");
+    if(s.has("interest_mean"))number(s,summary,"interest_mean",0,5);
+    for(String k:List.of("intent_pct","barrier_pct","channel_pct")){var src=s.path(k);if(!src.isObject())continue;var dst=summary.putObject(k);if(src.size()>20)bad();for(var entry:src.properties()){safe(entry.getKey(),80);if(!entry.getValue().isNumber())bad();double v=entry.getValue().doubleValue();if(!Double.isFinite(v)||v<0||v>100)bad();dst.set(entry.getKey(),entry.getValue());}}
+    if(s.path("quotes").isArray()){var quotes=summary.putArray("quotes");int i=0;for(var q:s.path("quotes")){if(++i>5)break;quotes.add(q.isString()?safe(q.asString(),600):text(q,"text",600));}}
+   }
+   case "goal_probability"->{integer(raw,o,"goal",1,1_000_000_000);choice(raw,o,"what",Set.of("총 관람객","목표층 인원"));number(raw,o,"predicted",0,1e12);number(raw,o,"probability_pct",0,100);choice(raw,o,"reading",Set.of("달성 가능성 높음","반반","달성 어려움"));}
+   case "simulation.target_audience"->{o.put("label",text(raw,"label",80));for(String k:List.of("share_pct","baseline","with_program"))number(raw,o,k,0,k.equals("share_pct")?100:1e12);
+    var w=raw.path("visitor_weighted");if(w.isObject()){var p=o.putObject("visitor_weighted");for(String k:List.of("share_pct","baseline","with_program"))number(w,p,k,0,k.equals("share_pct")?100:1e12);}}
+   case "segments"->{choice(raw,o,"sample_quality",Set.of("OK"));for(String k:List.of("top","all")){var rows=raw.path(k);if(!rows.isArray()||rows.size()>12)bad();var dst=o.putArray(k);for(var row:rows){var v=dst.addObject();String label=text(row,"segment",40);if(!label.matches("(?:20대 미만|20대|30대|40대|50대|60대 이상) (?:남성|여성)"))bad();v.put("segment",label);number(row,v,"expected_visitor_share_pct",0,100);number(row,v,"lg_presence_share_pct",0,100);}}}
+   case "simulation.lgu_insights"->{var catchment=o.putObject("catchment");var src=raw.path("catchment");for(String k:List.of("seoul_share_pct","outside_seoul_share_pct"))if(src.has(k))number(src,catchment,k,0,100);
+    var rows=src.path("top_districts");if(!rows.isArray()||rows.size()>25)bad();var dst=catchment.putArray("top_districts");for(var row:rows){String district=text(row,"district",20);if(!district.matches("[가-힣]{1,12}[구시군]"))bad();var v=dst.addObject();v.put("district",district);number(row,v,"share_pct",0,100);}}
+   case "recommended_plan"->{String status=text(raw,"status",30);choice(raw,o,"status",Set.of("COMPLETED","NOT_AVAILABLE"));if(!status.equals("COMPLETED"))break;choice(raw,o,"tier",Set.of("A"));integer(raw,o,"adopted_changes",0,20);
+    String verdict=text(raw,"verdict",100);if(!verdict.matches("현재안 유지 권장\\(검증 기준을 넘는 개선 없음\\)|[0-9]{1,2}개 항목 조정 권장"))bad();o.put("verdict",verdict);
+    var rp=raw.path("recommended_plan");var p=o.putObject("recommended_plan");for(String k:List.of("start_date","end_date")){String d=text(rp,k,10);java.time.LocalDate.parse(d);p.put(k,d);}integer(rp,p,"operating_days",0,366);
+    var res=o.putObject("result");for(String k:List.of("current","recommended")){var src=raw.path("result").path(k);var dst=res.putObject(k);for(String f:List.of("visitors","operating_days","target_visitors","goal_probability_pct"))if(src.has(f)&&!src.get(f).isNull())number(src,dst,f,0,f.equals("goal_probability_pct")?100:1e12);}for(String k:List.of("visitors_change_pct","target_change_pct"))if(raw.path("result").has(k)&&!raw.path("result").get(k).isNull())number(raw.path("result"),res,k,-1e12,1e12);
+   }
+   default->bad();
+  }return o;
+ }
+ public static void validateStored(JsonNode extension){
+  if(!extension.isObject()||!VERSION.equals(extension.path("contract_version").asString())||extension.path("independently_verified").asBoolean()||!DISCLAIMER.equals(extension.path("interview_disclaimer").asString()))bad();
+  var req=extension.path("request");if(!req.path("interview").isBoolean())bad();
+  boolean enabled=req.path("interview").asBoolean();Integer n=enabled?req.path("n_personas").asInt():null;Long goal=req.has("goal_visitors")?req.path("goal_visitors").asLong():null;
+  if(enabled&&(n<4||n>24)||goal!=null&&(goal<1||goal>1_000_000_000L))bad();
+  var source=JSON.createObjectNode();source.putObject("simulation");var blocks=extension.path("blocks");if(!blocks.isObject())bad();
+  var iv=blocks.path("interview");if(iv.isObject()){if(!enabled&&!iv.path("status").asString().equals("DISABLED")||enabled&&iv.path("status").asString().equals("DISABLED"))bad();if(iv.path("status").asString().equals("COMPLETED")&&iv.path("n_personas").asInt()!=n)bad();}
+  if(blocks.has("goal_probability")&&(goal==null||blocks.path("goal_probability").path("goal").asLong()!=goal))bad();
+  for(var entry:blocks.properties()){String k=entry.getKey();if(!KEYS.contains(k)||!JSON.readTree(project(k,entry.getValue()).toString()).equals(JSON.readTree(entry.getValue().toString())))bad();if(k.startsWith("simulation."))((ObjectNode)source.get("simulation")).set(k.substring(11),entry.getValue());else source.set(k,entry.getValue());}
+  var expected=extract(source,new AiOptions(enabled,n,goal));expected.set("blocks",blocks);expected.set("availability",extension.path("availability"));
+  var av=extension.path("availability");if(!av.isObject()||av.size()!=KEYS.size())bad();for(String k:KEYS){String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason))bad();}
+  if(!JSON.readTree(expected.toString()).equals(JSON.readTree(extension.toString())))bad();
+ }
+ private static String safe(String s,int max){if(s==null||s.length()>max||s.matches("(?s).*(?:https?://|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|[A-Za-z]:[\\\\/]|(?:010|011)[ -]?[0-9]{3,4}[ -]?[0-9]{4}|(?:sk-|ghp_)[A-Za-z0-9_-]{12,}).*"))bad();return s;}
+ private static String text(JsonNode n,String k,int max){if(!n.path(k).isString())bad();return safe(n.get(k).asString(),max);}
+ private static void choice(JsonNode n,ObjectNode o,String k,Set<String> allowed){String s=text(n,k,80);if(!allowed.contains(s))bad();o.put(k,s);}
+ private static void integer(JsonNode n,ObjectNode o,String k,long min,long max){if(!n.path(k).isIntegralNumber()||!n.path(k).canConvertToLong())bad();long v=n.get(k).longValue();if(v<min||v>max)bad();o.put(k,v);}
+ private static void number(JsonNode n,ObjectNode o,String k,double min,double max){var v=n.path(k);if(!v.isNumber()||!Double.isFinite(v.doubleValue())||v.doubleValue()<min||v.doubleValue()>max)bad();o.set(k,v);}
+ private static void bad(){throw new IllegalArgumentException("Unreviewed Python extension shape");}
+}

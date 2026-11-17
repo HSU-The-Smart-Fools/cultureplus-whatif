@@ -61,7 +61,9 @@ public final class PythonSimulateMapper {
             String sex=sexWord(t);if(sex!=null)goal.add(sex);
             if(!goal.isEmpty())body.put("goal",String.join(" ",goal)); // nothing to say -> no goal, same as an omitted target
         }
-        body.put("interview",false);
+        if(s.aiOptions()!=null&&s.aiOptions().goalVisitors()!=null)
+            body.put("goal",(body.containsKey("goal")?body.get("goal")+" ":"")+String.format(java.util.Locale.ROOT,"%03d",s.aiOptions().goalVisitors())+"명");
+        body.put("interview",false); // Core prediction is always separate from optional interview execution.
         for(var e:body.entrySet())if(e.getValue() instanceof String text && text.length()>1000)
             unsupported(TEXT_FIELD.get(e.getKey()),"실제 AI 모델(v3.2)에 보낼 수 있는 길이(1000자)를 넘었습니다.");
         return Collections.unmodifiableMap(body);

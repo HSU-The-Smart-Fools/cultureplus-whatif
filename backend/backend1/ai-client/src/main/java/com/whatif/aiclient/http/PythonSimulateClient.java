@@ -22,6 +22,9 @@ public final class PythonSimulateClient implements SynchronousAiClient {
     private final BiConsumer<ExpectedRun,Map<String,Object>> validator;
     private final boolean compatibility;
     private final boolean insights;
+    private InterviewGateway interviews=new PythonInterviewGateway();
+    public PythonSimulateClient withInterviews(InterviewGateway gateway){if(!insights)throw new IllegalArgumentException("Interview publication requires reviewed insights");this.interviews=Objects.requireNonNull(gateway);return this;}
+    public boolean interviewConfigured(){return interviews.configured();}
     public PythonSimulateClient(AiClientSettings settings,Function<ValidateRequest,ValidateResponse> admission,
                                 BiConsumer<ExpectedRun,Map<String,Object>> validator){
         this(settings,admission,validator,false);
@@ -45,6 +48,7 @@ public final class PythonSimulateClient implements SynchronousAiClient {
      * 422 with details.issues, instead of a bare 422 without the cause. No HTTP call is made either way.
      */
     public ValidateResponse validate(ValidateRequest r,String id){
+        if(r.simulationRequest().aiOptions()!=null&&!insights)return new ValidateResponse(true,false,null,null,List.of(),List.of(),List.of(),List.of(new com.whatif.common.Issue("OUT_OF_SUPPORTED_RANGE","확장 입력은 ai_insights 사용 경로에서만 지원합니다.","ai_options")),r.dataMode());
         var refusal=PythonSimulateMapper.refusal(r.simulationRequest());
         if(refusal.isPresent()){var x=refusal.get();
             return new ValidateResponse(x.code()!=ApiErrorCode.UNSUPPORTED_FACILITY,false,null,null,List.of(),List.of(),List.of(),
@@ -64,6 +68,7 @@ public final class PythonSimulateClient implements SynchronousAiClient {
         validator.accept(ex,prediction);
     }
     public Map<String,Object> simulate(ExpectedRun ex,String requestId,Duration budget){
+        long started=System.nanoTime();
         PythonSimulateMapper.request(ex.scenario()); // same codes as before (e.g. UNSUPPORTED_FACILITY), thrown before any HTTP
         var pre=validate(new ValidateRequest(ex.scenario(),List.of(),ex.forecastOrigin(),ex.dataMode()),requestId);
         if(!pre.predictable()||!Objects.equals(pre.modelVersion(),ex.modelVersion())||!Objects.equals(pre.dataSnapshotId(),ex.dataSnapshotId()))
@@ -89,6 +94,12 @@ public final class PythonSimulateClient implements SynchronousAiClient {
         });
         try{
             var root=future.get(Math.max(1,timeout.toMillis()),TimeUnit.MILLISECONDS);
+            if(insights&&ex.scenario().aiOptions()!=null&&Boolean.TRUE.equals(ex.scenario().aiOptions().interview())){
+                // Validate and retain core first. A separate process handles optional LLM work.
+                PythonSimulateMapper.compatibility(ex,root);
+                long left=budget.toMillis()-TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started)-500;
+                ((tools.jackson.databind.node.ObjectNode)root.path("result")).set("interview",interviews.obtain(ex,Duration.ofMillis(Math.max(0,left))));
+            }
             try {var p=insights?PythonSimulateMapper.compatibilityWithInsights(ex,root):compatibility?PythonSimulateMapper.compatibility(ex,root):PythonSimulateMapper.prediction(ex,root);validatePrediction(ex,p);return p;}
             catch(SyncFailure e){throw e;}catch(RuntimeException e){throw new SyncFailure(ApiErrorCode.AI_RESPONSE_INVALID,false);}
         }catch(TimeoutException e){throw new SyncFailure(ApiErrorCode.AI_TIMEOUT,true);}

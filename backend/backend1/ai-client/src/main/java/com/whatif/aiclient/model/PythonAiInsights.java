@@ -23,7 +23,9 @@ public final class PythonAiInsights {
     public static Map<String,Object> attach(ExpectedRun ex, JsonNode result, Map<String,Object> prediction) {
         var out = new LinkedHashMap<>(prediction);
         out.put("transport_contract", PUBLIC_VERSION);
-        out.put(INTERNAL_KEY, JSON.convertValue(extract(result, ex.scenario().startDate().toString(), ex.scenario().endDate().toString()), Map.class));
+        var insight=extract(result, ex.scenario().startDate().toString(), ex.scenario().endDate().toString());
+        if(ex.scenario().aiOptions()!=null){insight.put("contract_version","python-ai-insights.2");insight.set("extensions",PythonAiExtensions.extract(result,ex.scenario().aiOptions()));}
+        out.put(INTERNAL_KEY, JSON.convertValue(insight, Map.class));
         return out;
     }
 
@@ -128,6 +130,10 @@ public final class PythonAiInsights {
 
     /** Persisted JSON must contain exactly our projection and fixed disclosures, never unreviewed fields. */
     public static void validateStored(JsonNode insight) {
+        if(insight!=null&&"python-ai-insights.2".equals(insight.path("contract_version").asString())){
+            var legacy=((ObjectNode)insight).deepCopy();legacy.remove("extensions");legacy.put("contract_version",VERSION);
+            validateStored(legacy);PythonAiExtensions.validateStored(insight.path("extensions"));return;
+        }
         if(insight==null || !insight.isObject()) bad();
         var source=JSON.createObjectNode(); source.putObject("simulation");
         var blocks=insight.path("blocks"); if(!blocks.isObject()) bad();

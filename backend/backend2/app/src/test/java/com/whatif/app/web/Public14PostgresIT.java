@@ -78,7 +78,7 @@ class Public14PostgresIT {
         ai = new SyntheticAi();
         boot(true);
         assertEquals("whatif_it", db.queryForObject("select current_database()", String.class));
-        assertEquals(5, db.queryForObject("select count(*) from flyway_schema_history where success and version is not null", Integer.class));
+        assertEquals(6, db.queryForObject("select count(*) from flyway_schema_history where success and version is not null", Integer.class));
     }
 
     void boot(boolean v14) {

@@ -126,6 +126,8 @@ final class PublicResultComposer {
         var out=mapper.createObjectNode();out.put("contract_version",(String)prediction.get("transport_contract"));
         out.put("simulation_id",simulation.simulationId());out.put("status",status);out.put("data_mode","REAL");out.put("forecast_origin",simulation.forecastOrigin().toString());
         var p=out.putObject("plan");p.put("plan_id",plan.planId());p.put("plan_version",plan.version());p.set("facility",facility(simulation));p.set("scenario",mapper.readTree(plan.scenarioJson()));
+        // Extension request is disclosed in ai_insights.extensions.request, preserving the legacy scenario schema.
+        ((tools.jackson.databind.node.ObjectNode)p.get("scenario")).remove("ai_options");
         var target=out.putObject("target_definition");target.put("target","OFFICIAL_ATTENDANCE");target.put("unit","PERSONS");target.put("aggregation_unit","REQUEST_RELATIVE_7_DAY_OPERATING_DAYS");
         target.put("point_estimate_type","REPORTED_ROUNDED_TO_NEAREST_10");target.putNull("is_unique_persons");
         boolean insights=com.whatif.aiclient.model.PythonAiInsights.PUBLIC_VERSION.equals(prediction.get("transport_contract"));

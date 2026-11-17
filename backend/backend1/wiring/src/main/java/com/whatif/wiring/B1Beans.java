@@ -109,11 +109,11 @@ public class B1Beans {
         return new RuntimeSelection(client, true, manifest, settings);
     }
 
-    @Bean InternalAiClient internalAiClient(RuntimeSelection selection,Environment environment) {
+    @Bean InternalAiClient internalAiClient(RuntimeSelection selection,Environment environment,org.springframework.beans.factory.ObjectProvider<com.whatif.aiclient.http.InterviewCallLedger> ledgers) {
         if(selection.client().equals("python-sync")){
             boolean compat=environment.getProperty("whatif.ai.contract","").equals("PYTHON-SIMULATE-1.0-COMPAT");
             RealAiManifest manifest=selection.manifest();var validator=new EnvelopeAiResultValidator(manifest.supports());
-            return new PythonSimulateClient(selection.settings(),request->{
+            var client=new PythonSimulateClient(selection.settings(),request->{
                 String rejection=manifest.rejection(request.simulationRequest(),request.forecastOrigin());
                 if(request.dataMode()!=DataMode.REAL || !request.confirmedAttributes().isEmpty())rejection="OUT_OF_SUPPORTED_RANGE";
                 var inputs=new java.util.ArrayList<AiDtos.InputApplication>();
@@ -129,6 +129,15 @@ public class B1Beans {
                 else if(!manifest.matchesFeatureRuns(prediction.get("scenario_runs"))||!manifest.matchesSourceCutoffs(prediction.get("source_cutoffs"))
                         || !validator.checkSynchronous(expected,prediction).ok())throw new SyncFailure(ApiErrorCode.AI_RESPONSE_INVALID,false);
             },compat,environment.getProperty("whatif.ai.python-insights-enabled",Boolean.class,false));
+            String interviewBase=environment.getProperty("whatif.ai.interview-base-url","").trim();
+            if(environment.getProperty("whatif.ai.openai-interview-enabled",Boolean.class,false)){
+                if(!interviewBase.isEmpty())throw new IllegalArgumentException("Select one interview provider");
+                client.withInterviews(com.whatif.aiclient.http.OpenAiInterviewSettings.create(
+                        name->environment.getProperty("whatif.ai.openai-interview."+name),
+                        record->org.slf4j.LoggerFactory.getLogger("cultureplus.interview.usage").info("Interview usage {}",record)).withLedger(ledgers.getObject()));
+            }
+            if(!interviewBase.isEmpty())client.withInterviews(new com.whatif.aiclient.http.PythonInterviewGateway(URI.create(interviewBase),selection.settings().baseUrl(),Duration.ofSeconds(20)));
+            return client;
         }
         if (selection.real())
             return new ManifestAiClient(HttpInternalAiClient.bai11(selection.settings()), selection.manifest());

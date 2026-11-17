@@ -9,7 +9,10 @@ import java.util.Map;
 @RestController
 public final class InputPolicyController {
     private final ScenarioValidator validator;
-    public InputPolicyController(ScenarioValidator validator) { this.validator = validator; }
+    private final com.whatif.aiclient.api.InternalAiClient ai;
+    public InputPolicyController(ScenarioValidator validator){this(validator,null);}
+    @org.springframework.beans.factory.annotation.Autowired
+    public InputPolicyController(ScenarioValidator validator,com.whatif.aiclient.api.InternalAiClient ai) { this.validator = validator;this.ai=ai; }
 
     @GetMapping("/api/v1/planner/input-policy")
     public Map<String,Object> policy() {
@@ -17,6 +20,8 @@ public final class InputPolicyController {
         return Map.of("contract_version", "input-policy.1", "mode", policy.mode(),
                 "description_required", policy.descriptionRequired(),
                 "description_max_length", policy.descriptionMaxLength(),
-                "operating_time_required", policy.operatingTimeRequired());
+                "operating_time_required", policy.operatingTimeRequired(),
+                "ai_options_supported", !policy.mode().equals("STANDARD")&&ai instanceof com.whatif.aiclient.api.SynchronousAiClient sync&&sync.outputContract().endsWith(".2"),
+                "interview_llm_configured", ai instanceof com.whatif.aiclient.api.SynchronousAiClient sync&&sync.interviewConfigured());
     }
 }
