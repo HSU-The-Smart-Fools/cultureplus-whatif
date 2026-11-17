@@ -474,13 +474,16 @@ function divBars(items, valKey, fmt, labelKey) {
 }
 
 /* ---------- 통합 판단표 ---------- */
+const DC_TITLE = 'AI 종합 판단 (참고용)';
+const DC_NOTICE = '본 내용은 AI 분석을 기반으로 한 의사결정 참고자료이며, 실제 운영 성과를 보장하지 않습니다.';
+const dcBasis = r => ({ SIMULATOR: '<span class="tag4 gr">시뮬레이터 예측</span>', LG_REFERENCE: '<span class="tag4 gr">LG U+ 참고</span>' }[r.basis] || '');
 function decisionCard() {
   const dc = V.blk('decision_card');
-  if (!dc?.rows?.length) return card('c-dec', '통합 판단표', naBody('decision_card'), { cls: 'soft' });
-  const n = r => dc.rows.filter(x => x.reliability === r).length, ok = n('순위 신뢰 가능'), pr = n('우세 가능성');
-  return card('c-dec', '통합 판단표', `<p class="c4-t">${dc.rows.length}개 질문 중 ${ok}개는 믿을 만한 답이 나왔어요</p>
-    <div class="dc4">${dc.rows.map((r, i) => `<div><div class="q"><span>Q${i + 1}. ${esc(r.question)}</span>${reli(r.reliability)}</div><b>${esc(r.answer)}</b></div>`).join('')}</div>`,
-    { right: `${ok ? `<span class="tag4 ok">신뢰 가능 ${ok}</span>` : ''}${pr ? `<span class="tag4 yl">우세 가능성 ${pr}</span>` : ''}${more('decision')}`, cls: 'soft' });
+  if (!dc?.rows?.length) return card('c-dec', DC_TITLE, `${naBody('decision_card')}<p class="m4-n">${DC_NOTICE}</p>`, { cls: 'soft' });
+  return card('c-dec', DC_TITLE, `<p class="c4-t">AI가 정리한 ${dc.rows.length}개 질문의 참고 답변이에요</p>
+    <div class="dc4">${dc.rows.map((r, i) => `<div><div class="q"><span>Q${i + 1}. ${esc(r.question)}</span>${dcBasis(r)}${reli(r.reliability)}</div><b>${esc(r.answer)}</b></div>`).join('')}</div>
+    <p class="m4-n">${DC_NOTICE}</p>`,
+    { right: more('decision'), cls: 'soft' });
 }
 
 /* ---------- 계약 1.3: 근거 · 과거 행사 · 과거 통계 ---------- */
@@ -558,7 +561,7 @@ const RAIL = [
   ['c-dur', '기간', 'dur', 'duration', '운영 기간을 늘리거나 줄였을 때의 관람객·목표 확률'],
   ['c-iv', '인터뷰', 'iv', 'interview', '가상 응답자의 방문 의향, 걸림돌, 대표 발언'],
   ['c-exp', '영향 요인', 'exp', 'explain', '주말·날씨·방학 등 요인별 기여, 날씨 민감도, 운영 점검'],
-  ['c-dec', '판단표', 'dec', 'decision', '질문별 답과 근거(시뮬레이터·LG·인터뷰), 신뢰도'],
+  ['c-dec', 'AI 종합 판단', 'dec', 'decision', '질문별 AI 참고 답변과 근거 구분(시뮬레이터·LG U+ 참고)'],
   ['s-note', '주의', 'note', null, '이 결과를 읽는 법, 한계, 예측 정보로 이동']
 ];
 IC.week = '<path d="M4 20h16"/><path d="M5 16l4-5 4 3 6-7"/>';
@@ -665,7 +668,7 @@ const DETAIL = {
       ${(iv.caveats || []).length ? `<h4>해석 주의</h4><ul class="lim4">${iv.caveats.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
       <p class="m4-n">실제 설문이 아닌 가상 응답이며 관람객 수 예측에는 반영하지 않습니다. 언제 가겠다는 응답은 요일 판단에 쓰지 않아 표시하지 않습니다.</p>`]; },
   decision: () => { const dc = V.blk('decision_card'), src = [['simulator', '시뮬레이터'], ['lg', 'LG U+'], ['interview', '가상인터뷰']];
-    return ['DECISION', '통합 판단표', `<div class="dcd4">${dc.rows.map((r, i) => `<section><div class="q"><span>Q${i + 1}. ${esc(r.question)}</span>${reli(r.reliability)}</div><b>${esc(r.answer)}</b>
+    return ['DECISION', DC_TITLE, `<p class="m4-n">${DC_NOTICE}</p><div class="dcd4">${dc.rows.map((r, i) => `<section><div class="q"><span>Q${i + 1}. ${esc(r.question)}</span>${dcBasis(r)}${reli(r.reliability)}</div><b>${esc(r.answer)}</b>
       <dl>${src.filter(([k]) => r[k] && r[k] !== '-').map(([k, l]) => `<div><dt>${l}</dt><dd>${esc(r[k])}</dd></div>`).join('')}</dl>
       ${(r.consistency || []).length ? `<p class="m4-n">${r.consistency.map(esc).join(' · ')}</p>` : ''}</section>`).join('')}</div>`]; },
   plan: () => { const rp = RP(); return ['RECOMMENDED', 'AI 추천 기획안', `
@@ -685,7 +688,7 @@ function checksHTML() {
 let lastF = null;
 /* 상세 창에 필요한 블록 (없으면 '현재 미지원' 창) */
 const NEED = { region: ['simulation.lgu_insights', '어디서 오나요'], segments: ['segments', '누가 오나요'], windows: ['best_windows', '다른 시기에 연다면'], duration: ['duration_options', '기간을 바꾸면'],
-  weekday: ['weekday_contribution', '요일별'], explain: ['explain', '무엇이 영향을 줬나'], interview: ['interview', '가상인터뷰'], decision: ['decision_card', '통합 판단표'], plan: ['recommended_plan', 'AI 추천 기획안'], checks: ['checks', '운영 점검'] };
+  weekday: ['weekday_contribution', '요일별'], explain: ['explain', '무엇이 영향을 줬나'], interview: ['interview', '가상인터뷰'], decision: ['decision_card', DC_TITLE], plan: ['recommended_plan', 'AI 추천 기획안'], checks: ['checks', '운영 점검'] };
 const hasData = id => ({ region: () => LG(), segments: () => V.blk('segments')?.all?.length || V.blk('segments')?.top?.length, windows: () => V.blk('best_windows')?.top?.length, duration: () => V.blk('duration_options')?.options?.length,
   weekday: () => V.blk('weekday_contribution')?.rows?.length, explain: () => V.blk('explain')?.drivers?.length, interview: () => V.blk('interview')?.status !== undefined ? V.blk('interview').status === 'COMPLETED' : !!V.blk('interview'), decision: () => V.blk('decision_card')?.rows?.length, plan: () => RP(), checks: () => V.blk('checks')?.items?.length }[id] || (() => true))();
 const AI_MODAL = ['windows', 'duration', 'weekday', 'explain'];

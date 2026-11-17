@@ -135,6 +135,52 @@ class LgInsightPublicationTest {
         assertSame(insightsOnly, new LgInsightPublication(false).apply(insightsOnly));
     }
 
+    /** Stored result whose extension carries a reviewed decision_card (goal row + LG target row; synthetic). */
+    static ObjectNode storedWithCard(String goalWhat) {
+        var r = PythonSyncPublicContractTest.sample();
+        r.put("contract_version", PythonAiInsights.PUBLIC_VERSION);
+        var sc = r.at("/plan/scenario");
+        var raw = raw(goalWhat);
+        var card = raw.putObject("decision_card"); card.put("tier", "A");
+        var rows = card.putArray("rows");
+        rows.addObject().put("question", "목표 인원을 달성할 수 있나").put("answer", goalWhat + " 30,000명 목표 → 달성 확률 약 40% (반반, 예측 28,000명)").put("lg", "가상합성구").put("reliability", "ECE 0.013");
+        rows.addObject().put("question", "누가 올까 / 목표층 규모").put("answer", "목표층 약 99명(비중 11%)").put("lg", "가상합성구");
+        var insight = PythonAiInsights.extract(PythonSyncPublicContractTest.JSON.createObjectNode(), sc.get("start_date").asString(), sc.get("end_date").asString());
+        insight.put("contract_version", "python-ai-insights.2");
+        insight.set("extensions", PythonAiExtensions.extract(raw, new AiOptions(false, null, 30000L), insight.path("blocks"), java.time.LocalDate.of(2026, 11, 16)));
+        r.set("ai_insights", insight);
+        assertEquals(List.of(), PublicResultContract.check(r), "fixture must be a valid stored result");
+        assertEquals(2, ext(r).at("/blocks/decision_card/rows").size());
+        return r;
+    }
+
+    @Test void hiddenDropsLgDecisionRowsAndKeepsSimulatorRows() {
+        var stored = storedWithCard("총 관람객");
+        var before = stored.deepCopy();
+        var e = ext(new LgInsightPublication(false).apply(stored));
+        assertEquals(before, stored, "stored result must not be mutated");
+        var rows = e.at("/blocks/decision_card/rows");
+        assertEquals(1, rows.size());
+        assertEquals("SIMULATOR", rows.get(0).path("basis").asString());
+        assertEquals("PROVIDED_ALLOWLISTED_FIELDS_ONLY", e.at("/availability/decision_card").asString());
+        assertFalse(e.toString().contains("목표층 약"));
+        assertFalse(e.toString().contains("ECE"));
+    }
+
+    @Test void hiddenWithOnlyLgDecisionRowsWithholdsTheWholeCard() {
+        var e = ext(new LgInsightPublication(false).apply(storedWithCard("목표층 인원")));
+        assertFalse(e.path("blocks").has("decision_card"));
+        assertEquals(REASON, e.at("/availability/decision_card").asString());
+    }
+
+    @Test void releasedShowsAllReviewedDecisionRowsUnchanged() {
+        var stored = storedWithCard("목표층 인원");
+        var out = new LgInsightPublication(true).apply(stored);
+        assertSame(stored, out);
+        assertEquals(List.of("LG_REFERENCE", "LG_REFERENCE"), ext(out).at("/blocks/decision_card/rows").valueStream().map(x -> x.path("basis").asString()).toList());
+        assertFalse(ext(out).at("/blocks/decision_card").toString().contains("가상합성구"), "raw LG cell never stored");
+    }
+
     @Test void unapprovedLocalEnvelopeIsFilteredInside() {
         var wrapped = (ObjectNode) PythonSyncPublicContractTest.JSON.readTree(LocalPythonTestResult.wrap(stored("총 관람객").toString()));
         assertEquals(List.of(), PublicResultContract.check(wrapped));
