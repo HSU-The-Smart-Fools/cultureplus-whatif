@@ -61,7 +61,12 @@ const checkTxt = c => CHECK_KO[c] || '새 점검 항목이 있어요 (자세히�
 const codeLike = t => /^[A-Z0-9_]{6,}$/.test(String(t || ''));
 const LEVEL = { OK: ['확인', 'ok'], INFO: ['참고', 'gr'], WARN: ['WARN', 'yl'] };
 const RELI = { '순위 신뢰 가능': 'ok', '우세 가능성': 'yl', '차이 불확실': 'gr', '판단 보류': 'gr' };
-const reli = r => r ? `<span class="tag4 ${RELI[r] || 'gr'}">${esc(r)}</span>` : '';
+const reli = r => r ? `<span class="tag4 ${RELI[r] || 'gr'}" title="AI가 보고한 참고 문구 · 독립 검증 아님">${esc(r)}</span>` : '';
+/* 추천 후보 날짜: 오늘보다 앞이면 '지난 날짜' (신청할 수 없는 참고 계산). AI 날짜는 바꾸지 않음 */
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const isPast = s => typeof s === 'string' && s.slice(0, 10) < todayKey();
+const pastTag = t => isPast(t?.start_date) ? '<span class="tag4 gr">지난 날짜 · 신청 불가</span>' : '';
+const UNV = '<span class="tag4 vio">AI 참고 · 미검증</span>';
 const FEAT_L = { fee: '요금', target_audience: '타깃', indoor_outdoor: '실내·야외', fee_krw: '요금 금액', SEARCH_TREND: '검색 트렌드', FEE: '요금' };
 const METRIC_L = { audience: '과거 방문객 구성', dwell: '과거 체류 구성', weekly_interval: '주차별 예측 범위', period_interval: '기간 합계 예측 범위', validation_metrics: '모델 검증 지표', baseline: '프로그램 미포함 예측' };
 const SUFF = { HIGH: '높음', MEDIUM: '보통', LOW: '낮음', UNKNOWN: '평가 전' };
@@ -258,14 +263,14 @@ function recCard() {
   if (rp?.recommended_plan) {
     const rec = rp.result?.recommended || {}, gp = rec.goal_probability_pct;
     return `<article class="c4 grad" id="c-rec"><div class="c4-h"><span>AI 추천</span>${more('plan', '비교')}</div>
-      <p class="rec-t">${mdKo(rp.recommended_plan.start_date)}에 시작하면<br>더 많이 옵니다</p>
+      <p class="rec-t">${isPast(rp.recommended_plan.start_date) ? `${mdKo(rp.recommended_plan.start_date)} 시작안은<br>이미 지난 날짜예요` : `${mdKo(rp.recommended_plan.start_date)}에 시작하면<br>더 많이 옵니다`}</p>
       <div class="rec-box"><small>예상 관람객${nz(gp) ? ' · 목표 확률' : ''}</small><b>${N0(rec.visitors ?? rec.with_program_visitors)}${nz(gp) ? ` · ${gp}%` : '명'}</b></div>
-      <p class="rec-f">${esc(rp.verdict || '')} · 검증 기준을 넘는 조정만 반영 · 자동 적용 안 함</p></article>`;
+      <p class="rec-f">${isPast(rp.recommended_plan.start_date) ? '지난 날짜 · 신청할 수 없는 참고 계산 · ' : ''}${esc(rp.verdict || '')} · AI 참고 계산 · 정확도 미검증 · 신청 가능 여부 별도 확인 · 자동 적용 안 함</p></article>`;
   }
   if (top) return `<article class="c4 grad" id="c-rec"><div class="c4-h"><span>AI 추천</span>${more('windows', '비교')}</div>
-      <p class="rec-t">${nz(top.vs_current_pct) && top.vs_current_pct <= 0 ? '지금 일정이<br>가장 유리해요' : `${mdKo(top.start_date)}에 시작하면<br>더 많이 옵니다`}</p>
+      <p class="rec-t">${nz(top.vs_current_pct) && top.vs_current_pct <= 0 ? '지금 일정이<br>가장 유리해요' : isPast(top.start_date) ? `${mdKo(top.start_date)} 시작이 더 많지만<br>이미 지난 날짜예요` : `${mdKo(top.start_date)}에 시작하면<br>더 많이 옵니다`}</p>
       <div class="rec-box"><small>${nz(top.vs_current_pct) && top.vs_current_pct <= 0 ? `다음 후보 ${md(top.start_date)} 시작 · 현재안 대비` : '예상 관람객 · 현재안 대비'}</small><b>${N0(top.with_program_visitors ?? top.objective_value)} · ${nz(top.vs_current_pct) ? pct1(top.vs_current_pct) : '—'}</b></div>
-      <p class="rec-f">${top.reliability ? `${esc(top.reliability)} · ` : '같은 길이로 시작일만 옮긴 AI 참고 계산 · 정확도 미검증 · '}자동 적용 안 함</p></article>`;
+      <p class="rec-f">${isPast(top.start_date) ? '지난 날짜 후보 · 신청할 수 없는 참고 계산 · ' : ''}${top.reliability ? `AI 보고 신뢰도 '${esc(top.reliability)}' · ` : ''}같은 길이로 시작일만 옮긴 AI 참고 계산 · 정확도 미검증 · 신청 가능 여부 별도 확인 · 자동 적용 안 함</p></article>`;
   return `<article class="c4 grad dim" id="c-rec"><div class="c4-h"><span>AI 추천</span></div><p class="rec-t">추천 일정 정보가<br>없어요</p><p class="rec-f">${esc(AVAIL_KO[V.avail.recommended_plan] || AVAIL_KO.NOT_IN_THIS_RESULT)}</p></article>`;
 }
 function weeklySVG(W, compact) {
@@ -384,9 +389,9 @@ function windowsCard() {
   const ys = [4, 32, 60];
   [...top].reverse().forEach(t => { const i = top.indexOf(t); g += pill(Math.min(W - 50, Math.max(50, X(t.start_date))), ys[i], nz(t.vs_current_pct) ? pct1(t.vs_current_pct) : `${i + 1}위`, ['#E6007E', '#F06AB0', '#F8C2DE'][i], i < 2 ? '#fff' : '#9D174D', 80); });
   const worse = nz(top[0].vs_current_pct) && top[0].vs_current_pct <= 0;
-  return card('c-win', '다른 시기에 연다면', `<p class="c4-t">${worse ? `지금 일정이 가장 많아요 <small>다음 후보 ${mdKo(top[0].start_date)} ${pct1(top[0].vs_current_pct)}</small>` : `${mdKo(top[0].start_date)} 시작이 ${nz(top[0].vs_current_pct) ? `<em>${pct1(top[0].vs_current_pct)}</em>` : '가장 많아요'}`} ${reli(top[0].reliability)}</p>
+  return card('c-win', '다른 시기에 연다면', `<p class="c4-t">${worse ? `지금 일정이 가장 많아요 <small>다음 후보 ${mdKo(top[0].start_date)} ${pct1(top[0].vs_current_pct)}</small>` : `${mdKo(top[0].start_date)} 시작이 ${nz(top[0].vs_current_pct) ? `<em>${pct1(top[0].vs_current_pct)}</em>` : '가장 많아요'}`} ${reli(top[0].reliability)} ${pastTag(top[0])}</p>
     <svg viewBox="0 0 ${W} 156" width="100%" role="img" aria-label="현재안과 다른 시작일 후보 ${top.length}개">${g}</svg>
-    <p class="c4-f">같은 길이로 시작일만 옮긴 계산 (후보 ${N0(bw.n_candidates)}개)${top[0].reliability ? '' : ' · AI 참고 · 정확도 미검증'} · 신청 가능 기간인지는 따로 확인해야 해요</p>`, { right: more('windows') });
+    <p class="c4-f">같은 길이로 시작일만 옮긴 AI 참고 계산 (후보 ${N0(bw.n_candidates)}개) · 정확도·신뢰도 미검증${top.some(t => isPast(t.start_date)) ? ' · 지난 날짜 후보는 신청할 수 없는 참고값' : ''} · 신청 가능 기간인지는 따로 확인해야 해요</p>`, { right: more('windows') });
 }
 
 /* ---------- 요일별: 도넛 + 표 ---------- */
@@ -421,7 +426,7 @@ function durationCard() {
     ${rows.map(r => `<div class="${r.cur ? 'cur' : ''}${recEnd && r.end_date === recEnd && !r.cur ? ' rec' : ''}"><span class="k"><b>${lbl(r)}${r.cur ? ' <small class="tag4 gr">현재안</small>' : recEnd && r.end_date === recEnd ? ' <small class="tag4 hot">추천</small>' : ''}</b><small>${md(r.end_date)} 종료</small></span>
       <span class="bar4"><i style="width:${(r.visitors || 0) / max * 100}%"></i></span><b class="v">${K(r.visitors)}</b>
       ${hasG ? `<em class="${nz(r.goal_probability_pct) ? tone(r.goal_probability_pct) : ''}">${nz(r.goal_probability_pct) ? r.goal_probability_pct + '%' : '—'}</em>` : `<em class="${r.cur ? '' : r.change_pct >= 0 ? 'up' : 'dn'}">${r.cur ? '기준' : nz(r.change_pct) ? pct1(r.change_pct) : '—'}</em>`}</div>`).join('')}</div>
-    ${opts.some(o => o.reliability) ? '' : '<p class="c4-f">AI 참고 계산 · 정확도 미검증</p>'}`, { right: more('duration') });
+    <p class="c4-f">AI 참고 계산 · 정확도 미검증${opts.some(o => o.reliability) ? ' · 신뢰도(검증 적중률)는 AI가 보고한 값이며 독립 검증된 정확도가 아닙니다' : ''}</p>`, { right: more('duration') });
 }
 
 /* ---------- 가상인터뷰 ---------- */
@@ -620,17 +625,19 @@ const DETAIL = {
   segments: () => { const seg = V.blk('segments'); return ['AUDIENCE', '성별·연령 구성', `${tbl(['집단', '예상 관람객 비율', '보정 전 체류 비율'], (seg.all || seg.top || []).map(x => [esc(x.segment), `<b>${pctTxt(x.expected_visitor_share_pct)}</b>`, pctTxt(x.lg_presence_share_pct)]))}
     <p class="m4-n">${esc([seg.method, seg.validation].filter(x => typeof x === 'string').join(' · '))} 비율만 제공되며 화면에서 인원으로 환산하지 않습니다.</p>`]; },
   windows: () => { const bw = V.blk('best_windows'); return ['ALTERNATIVES', '다른 시기에 연다면', `
-    ${tbl(['', '기간', '운영일', '미포함', '포함', '현재 대비', '신뢰도'], [
+    ${tbl(['', '기간', '운영일', '미포함', '포함', '현재 대비', 'AI 보고 신뢰도'], [
       ['현재', `${md(bw.current?.start_date)} 시작`, '—', '—', `${N0(bw.current?.value)}명`, '기준', ''],
-      ...bw.top.map((t, i) => [`${i + 1}위`, `${md(t.start_date)} ~ ${md(t.end_date)}`, N0(t.operating_days), `${N0(t.baseline_visitors)}명`, `<b>${N0(t.with_program_visitors ?? t.objective_value)}명</b>`, nz(t.vs_current_pct) ? pct1(t.vs_current_pct) : '—', reli(t.reliability) || '—'])])}
-    <p class="m4-n">${bw.rule ? esc(bw.rule) + ' ' : ''}같은 길이로 시작일만 옮겨 계산한 값입니다. 이 화면에서 자동으로 일정을 바꾸지 않습니다.</p>`]; },
+      ...bw.top.map((t, i) => [`${i + 1}위`, `${md(t.start_date)} ~ ${md(t.end_date)}${pastTag(t) ? ' ' + pastTag(t) : ''}`, N0(t.operating_days), `${N0(t.baseline_visitors)}명`, `<b>${N0(t.with_program_visitors ?? t.objective_value)}명</b>`, nz(t.vs_current_pct) ? pct1(t.vs_current_pct) : '—', reli(t.reliability) || '—'])])}
+    <p class="m4-n">${bw.rule ? esc(bw.rule) + ' ' : ''}같은 길이로 시작일만 옮겨 계산한 AI 참고값입니다. 이 화면에서 자동으로 일정을 바꾸지 않습니다.</p>
+    <p class="m4-n">후보는 신청 가능한 일정이 아닙니다. 지난 날짜나 시험 허용 기간 밖의 후보는 참고 계산일 뿐이며, 실제로 열 수 있는지는 별도로 확인해야 합니다. 신뢰도는 AI가 보고한 문구이고 독립적으로 검증되지 않았습니다.</p>`]; },
   duration: () => { const du = V.blk('duration_options'), hasG = du.options.some(o => nz(o.goal_probability_pct)), hasR = du.options.some(o => o.reliability); return ['DURATION', '기간을 바꾸면', `
-    ${tbl(['변경', '종료일', '운영일', '예상', '변화', '단순 비례', '늘어난 날 하루 평균', ...(hasG ? ['목표 확률'] : []), ...(hasR ? ['신뢰도'] : [])], [
+    ${tbl(['변경', '종료일', '운영일', '예상', '변화', '단순 비례', '늘어난 날 하루 평균', ...(hasG ? ['목표 확률'] : []), ...(hasR ? ['AI 보고 신뢰도'] : [])], [
       ['현재', md(du.current?.end_date), N0(du.current?.operating_days), `${N0(du.current?.visitors)}명`, '기준', '—', nz(du.current?.daily_avg) ? `${fmtN(du.current.daily_avg)}명 (현재 평균)` : '—', ...(hasG ? [nz(du.current?.goal_probability_pct) ? du.current.goal_probability_pct + '%' : '—'] : []), ...(hasR ? [''] : [])],
       ...[...du.options].sort((a, b) => a.change_days - b.change_days).map(o => [`${o.change_days > 0 ? '+' : '−'}${Math.abs(o.change_days)}일`, md(o.end_date), N0(o.operating_days), `<b>${N0(o.visitors)}명</b>`, nz(o.change_pct) ? pct1(o.change_pct) : '—', nz(o.proportional_rule_pct) ? pct1(o.proportional_rule_pct) : '—', nz(o.added_days_per_day) ? `${fmtN(o.added_days_per_day)}명` : '—', ...(hasG ? [nz(o.goal_probability_pct) ? o.goal_probability_pct + '%' : '—'] : []), ...(hasR ? [reli(o.reliability) || '—'] : [])])])}
     ${du.options.some(o => o.reading) ? `<ul class="lim4">${[...du.options].sort((a, b) => a.change_days - b.change_days).filter(o => o.reading).map(o => `<li><b>${o.change_days > 0 ? '+' : '−'}${Math.abs(o.change_days)}일</b> ${esc(o.reading)}</li>`).join('')}</ul>` : ''}
     ${du.goal_advice ? `<p class="m4-n"><b>목표 관점:</b> ${esc(du.goal_advice)}</p>` : ''}
-    <p class="m4-n">'단순 비례'는 운영일 수에 비례했을 때의 변화로, AI가 함께 보고한 값입니다.</p>`]; },
+    <p class="m4-n">'단순 비례'는 운영일 수에 비례했을 때의 변화로, AI가 함께 보고한 값입니다.</p>
+    ${du.options.some(o => o.reliability || o.reading) ? `<p class="m4-n">신뢰도의 '검증 적중률'과 해석 문구는 AI가 스스로 보고한 참고값입니다. 독립적으로 검증된 서비스 정확도가 아닙니다.</p>` : ''}`]; },
   weekday: () => { const wd = V.blk('weekday_contribution'); return ['WEEKDAY', '요일별 관람객', `${weekdayCard(true)}
     ${tbl(['요일', '운영일', '관람객', '비중', '하루 평균'], wd.rows.map(r => [`${esc(r.weekday)}요일${r.weekday === wd.least_loss_weekday ? ' <span class="tag4 vio">손실 최소</span>' : ''}`, N0(r.days), `${N0(r.visitors)}명`, nz(r.share_pct) ? `${r.share_pct}%` : '—', `${N0(r.per_day)}명`]))}
     <p class="m4-n">${wd.least_loss_weekday ? `하루 더 쉰다면 ${esc(wd.least_loss_weekday)}요일의 손실이 가장 작습니다${nz(wd.least_loss_per_closure_day) ? ` (하루 약 ${fmtN(wd.least_loss_per_closure_day)}명)` : ''}. ` : ''}주말 비중은 토·일 비중을 더한 값입니다.</p>`]; },
@@ -672,11 +679,15 @@ const NEED = { region: ['simulation.lgu_insights', '어디서 오나요'], segme
   weekday: ['weekday_contribution', '요일별'], explain: ['explain', '무엇이 영향을 줬나'], interview: ['interview', '가상인터뷰'], decision: ['decision_card', '통합 판단표'], plan: ['recommended_plan', 'AI 추천 기획안'], checks: ['checks', '운영 점검'] };
 const hasData = id => ({ region: () => LG(), segments: () => V.blk('segments')?.all?.length || V.blk('segments')?.top?.length, windows: () => V.blk('best_windows')?.top?.length, duration: () => V.blk('duration_options')?.options?.length,
   weekday: () => V.blk('weekday_contribution')?.rows?.length, explain: () => V.blk('explain')?.drivers?.length, interview: () => V.blk('interview')?.status !== undefined ? V.blk('interview').status === 'COMPLETED' : !!V.blk('interview'), decision: () => V.blk('decision_card')?.rows?.length, plan: () => RP(), checks: () => V.blk('checks')?.items?.length }[id] || (() => true))();
+const AI_MODAL = ['windows', 'duration', 'weekday', 'explain'];
 function openModal(id) {
   const f = DETAIL[id]; if (!f) return;
   let k, t, body;
   if (!hasData(id)) { const [key, title] = NEED[id] || [id, '자세히']; [k, t, body] = ['현재 미지원', title, naBody(key) + '<p class="m4-n">데이터가 제공되면 이 창에 자세한 내용이 표시됩니다.</p>']; }
   else { try { [k, t, body] = f(); } catch (e) { console.error(e); [k, t, body] = ['', '자세히', empty('상세 내용을 표시하지 못했습니다', '')]; } }
+  /* AI 참고 분석(ai_insights) 상세 창에는 공통 '독립 검증 안 됨' 안내를 맨 위에 */
+  if (hasData(id) && AI_MODAL.includes(id) && R.insights && !R.insights.verified)
+    body = `<p class="m4-n unv4">${UNV} 이 분석은 AI가 보고한 참고값이며 독립적으로 검증되지 않았습니다${R.insights.version ? ` (${esc(R.insights.version)})` : ''}.</p>` + body;
   $('m4K').textContent = k; $('m4T').textContent = t; $('m4B').innerHTML = body;
   lastF = document.activeElement; $('modal4').hidden = false; $('modal4').classList.remove('in'); void $('modal4').offsetWidth; $('modal4').classList.add('in'); document.body.classList.add('m4open'); $('m4X').focus({ preventScroll: true });
 }

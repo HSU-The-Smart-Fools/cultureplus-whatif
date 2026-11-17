@@ -5,7 +5,7 @@
    (src/mock/fixtures 에 복사해 둠 → 계약서와 100% 같은 모양)
 
    MOCK이 계산해 주는 조건은 딱 하나입니다 (계약서 README):
-     FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN / 14:00~20:00
+     FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN (운영 시간은 생략)
    이 밖의 조건은 실제 서버처럼 UNSUPPORTED_MOCK_SCENARIO 로 거절합니다.
    요금·실내외·타깃·설명처럼 저장만 되는 값(STORED)은 바꿔도 같은 숫자가 나옵니다.
 
@@ -84,7 +84,7 @@ export async function getFacility(id) {
 
 /* ---------- 요청 본문 검사: 계약서 ScenarioInput 규칙 (실제 서버라면 400) ---------- */
 const KEYS = ['program_name', 'event_type', 'description', 'facility_id', 'start_date', 'end_date', 'operating_schedule', 'fee', 'indoor_outdoor', 'target_audience', 'confirmed_attributes', 'plan_id', 'plan_version'];
-const REQUIRED = ['program_name', 'event_type', 'description', 'facility_id', 'start_date', 'end_date', 'operating_schedule'];
+const REQUIRED = ['program_name', 'event_type', 'facility_id', 'start_date', 'end_date', 'operating_schedule'];
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-\d{2}-\d{2}$/;
 function checkBody(b) {
@@ -92,12 +92,17 @@ function checkBody(b) {
   for (const k of Object.keys(b)) if (!KEYS.includes(k)) bad(`계약에 없는 필드입니다: ${k}`, k);
   for (const k of REQUIRED) if (b[k] === undefined || b[k] === null || b[k] === '') bad(`필수 값이 없습니다: ${k}`, k);
   if (b.program_name.length > 100) bad('프로그램명은 100자 이하입니다.', 'program_name');
-  if (b.description.length > 5000) bad('설명은 5000자 이하입니다.', 'description');
+  /* 설명: 생략·null·빈 문자열 허용 (백엔드 일별 시연 경로 11/17) */
+  if (b.description != null && typeof b.description !== 'string') bad('설명은 문자열입니다.', 'description');
+  if ((b.description || '').length > 5000) bad('설명은 5000자 이하입니다.', 'description');
   if (!OPTIONS.event_types.some(o => o.code === b.event_type)) bad('프로그램 유형 값이 올바르지 않습니다.', 'event_type');
   if (!DATE.test(b.start_date) || !DATE.test(b.end_date)) bad('날짜 형식은 YYYY-MM-DD 입니다.', 'start_date');
   const s = b.operating_schedule;
   if (!Array.isArray(s.days_of_week) || !s.days_of_week.length || s.days_of_week.some(d => !DAYS.includes(d))) bad('운영 요일이 올바르지 않습니다.', 'operating_schedule.days_of_week');
-  if (!HHMM.test(s.start_time) || !HHMM.test(s.end_time)) bad('시각 형식은 HH:mm 입니다.', 'operating_schedule.start_time');
+  /* 운영 시간: 양쪽 생략/null 허용 · 한쪽만 주면 400 · 둘 다 주면 HH:mm 검사 (백엔드 11/17) */
+  const hasS = s.start_time != null, hasE = s.end_time != null;
+  if (hasS !== hasE) bad('운영 시간은 시작·종료를 함께 보내거나 둘 다 생략해야 합니다.', 'operating_schedule.start_time');
+  if (hasS && (!HHMM.test(s.start_time) || !HHMM.test(s.end_time))) bad('시각 형식은 HH:mm 입니다.', 'operating_schedule.start_time');
   const cd = s.closed_dates;                                         // 특정 휴무일 (팀 합의 필드, 계약 v1.3 이후 추가)
   if (cd !== undefined && (!Array.isArray(cd) || cd.some(x => !DATE.test(x) || x < b.start_date || x > b.end_date))) bad('특정 휴무일은 기간 안의 YYYY-MM-DD 목록이어야 합니다.', 'operating_schedule.closed_dates');
   if ('fee' in b && b.fee === null) bad('fee는 null로 보낼 수 없습니다. 값이 없으면 키를 빼 주세요.', 'fee');
@@ -112,8 +117,8 @@ function operatingDays(b) {
 }
 /* MOCK 고정 조건. closed_dates가 비어 있지 않으면 조건이 바뀐 것 → 예측 불가 (가이드 2장) */
 const isMockScenario = b => !(b.operating_schedule.closed_dates || []).length && b.facility_id === 'FAC_DEMO_001' && b.event_type === 'EXHIBITION' && b.start_date === '2026-11-16' && b.end_date === '2026-11-29'
-  && [...b.operating_schedule.days_of_week].sort().join() === 'SAT,SUN' && b.operating_schedule.start_time === '14:00' && b.operating_schedule.end_time === '20:00';
-const MOCK_RULE = '연동 시험용 Mock은 정해진 조건(가상 데모 문화전시관 · 전시 · 2026-11-16~29 · 토·일 · 14:00~20:00 · 특정 휴무일 없음)만 계산합니다.';
+  && [...b.operating_schedule.days_of_week].sort().join() === 'SAT,SUN';
+const MOCK_RULE = '연동 시험용 Mock은 정해진 조건(가상 데모 문화전시관 · 전시 · 2026-11-16~29 · 토·일 · 특정 휴무일 없음)만 계산합니다.';
 
 /* ---------- P04 설명 구조화 → DRAFT Plan (브라우저 저장소에 보관) ---------- */
 const PLAN_KEY = 'whatif.mock.plans';
@@ -122,11 +127,11 @@ const savePlans = p => { try { localStorage.setItem(PLAN_KEY, JSON.stringify(p))
 export async function structure(b) {
   offlineCheck(); await wait(250);
   if (MODE === 'structfail') fail(502, 'AI_UNAVAILABLE', 'AI_UNAVAILABLE');
-  for (const k of ['program_name', 'event_type', 'description']) if (!b[k]) fail(400, 'VALIDATION_ERROR', 'VALIDATION_ERROR', k);
+  for (const k of ['program_name', 'event_type']) if (!b[k]) fail(400, 'VALIDATION_ERROR', 'VALIDATION_ERROR', k);
   const r = clone(STRUCTURE), plans = loadPlans(), id = 'PLN_MOCK_' + Date.now().toString(36).toUpperCase();
   r.plan_id = id; r.plan_version = 1;
   if (MODE !== 'attrs') r.attributes = [];
-  plans[id] = { content: [b.program_name, b.event_type, b.description], attrs: r.attributes.map(a => a.attr_id), sealed: false };
+  plans[id] = { content: [b.program_name, b.event_type, b.description ?? ''], attrs: r.attributes.map(a => a.attr_id), sealed: false };
   savePlans(plans);
   return r;
 }
@@ -138,7 +143,7 @@ function checkPlan(b, forRun) {
   const plan = loadPlans()[b.plan_id];
   if (!plan) fail(404, 'PLAN_NOT_FOUND', 'PLAN_NOT_FOUND', 'plan_id');
   if (b.plan_version !== 1) fail(409, 'PLAN_VERSION_CONFLICT', 'PLAN_VERSION_CONFLICT', 'plan_version');
-  if (plan.content.join('\u0000') !== [b.program_name, b.event_type, b.description].join('\u0000')) fail(409, 'PLAN_CONTENT_CONFLICT', 'PLAN_CONTENT_CONFLICT');
+  if (plan.content.join('\u0000') !== [b.program_name, b.event_type, b.description ?? ''].join('\u0000')) fail(409, 'PLAN_CONTENT_CONFLICT', 'PLAN_CONTENT_CONFLICT');
   if ((b.confirmed_attributes || []).some(a => !plan.attrs.includes(a))) fail(422, 'UNCONFIRMED_ATTRIBUTES', 'UNCONFIRMED_ATTRIBUTES', 'confirmed_attributes');
   if (forRun && plan.sealed) fail(409, 'PLAN_ALREADY_USED', 'PLAN_ALREADY_USED', 'plan_id');
   return plan;
@@ -151,7 +156,7 @@ export async function validate(b) {
   if (b.facility_id !== 'FAC_DEMO_001') fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
   checkPlan(b, false);
   if (b.start_date > b.end_date) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'INVALID_PERIOD', message: '시작일이 종료일보다 늦습니다.', field: 'start_date' }] };
-  if (b.operating_schedule.start_time >= b.operating_schedule.end_time) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'INVALID_TIME', message: '종료 시각은 시작 시각보다 늦어야 합니다.', field: 'operating_schedule.end_time' }] };
+  if (b.operating_schedule.start_time != null && b.operating_schedule.start_time >= b.operating_schedule.end_time) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'INVALID_TIME', message: '종료 시각은 시작 시각보다 늦어야 합니다.', field: 'operating_schedule.end_time' }] };
   if (!operatingDays(b).length) return clone(VALIDATE_NO_DAY);
   if (!isMockScenario(b)) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'UNSUPPORTED_MOCK_SCENARIO', message: MOCK_RULE, field: null }] };
   return clone(VALIDATE_OK);

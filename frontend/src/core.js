@@ -76,11 +76,11 @@ export function offText() {
 
 /* 설명 글 = 사용자가 쓴 설명 (+ 키워드 한 줄). 키워드는 계약에 자리가 없어 여기에 붙입니다. */
 export function descriptionText() {
-  /* 설명은 선택 입력(시안). 비어 있으면 프로젝트명을 설명으로 보냄 (설명은 예측 총량에 쓰이지 않음) */
-  const d = ($('pdesc')?.value || '').trim() || ($('pname')?.value || '').trim(), extra = [];
+  /* 설명은 선택 입력. 비어 있으면 빈 문자열 그대로 보냄 (프로젝트명으로 대체하지 않음 · 백엔드 11/17 확정) */
+  const d = ($('pdesc')?.value || '').trim(), extra = [];
   /* 청소년 요금은 계약 v1.3에 자리가 없어 설명 끝에 붙여 보냄 (예측 미반영) */
   if (S.fee.youth !== '' && S.fee.youth != null) extra.push(`청소년 요금: ${Math.max(0, Math.round(+S.fee.youth)).toLocaleString()}원`);
-  return extra.length ? `${d}\n\n${extra.join('\n')}` : d;
+  return extra.length ? [d, extra.join('\n')].filter(Boolean).join('\n\n') : d;
 }
 
 /* 화면 연령 칸 → 계약 연령 코드 (UNDER_10 · 10S · 20S … 70_PLUS) */
@@ -118,9 +118,9 @@ export function toScenarioInput() {
     start_date: dkey(S.start),
     end_date: dkey(e),
     operating_schedule: {
-      days_of_week: MON_FIRST.filter(i => !S.offW.has(i)).map(i => DAY_CODES[i]),   // 쉬는 요일 → 여는 요일
-      start_time: fmtT(S.t0),
-      end_time: fmtT(S.t1)
+      days_of_week: MON_FIRST.filter(i => !S.offW.has(i)).map(i => DAY_CODES[i])   // 쉬는 요일 → 여는 요일
+      /* 운영 시간(start_time·end_time)은 보내지 않음 — 하루 단위 예측이라 화면에서 뺐고,
+         백엔드 일별 시연 경로가 양쪽 생략을 null 쌍으로 저장함 (11/17 확정) */
     },
     confirmed_attributes: []
   };

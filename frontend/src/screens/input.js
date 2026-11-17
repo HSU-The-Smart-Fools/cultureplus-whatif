@@ -3,7 +3,7 @@
    시설 검색 · 프로그램 유형 · 설명 · 운영 시간 휠 · 선택 항목 · 키워드 · 요약 · 확인 창(P05 사전 검증)
    ========================================================= */
 import { $, S, OPT, lab, pad, reduce, toast, rangeInfo, offText, timeTxt, themeLabels, toScenarioInput, fmtN, app, fmtT, AGE_UI, MAXD, fmtD, parseD, WD, DAY_CODES, OFF_DATES_KEY, store } from '../core.js';
-import { getFacilities, getFacility, getOptions, validateScenario, structurePlan, USE_PLAN_STRUCTURE } from '../api.js';
+import { getFacilities, getFacility, getOptions, validateScenario, structurePlan, USE_PLAN_STRUCTURE, USE_MOCK } from '../api.js';
 import { errText, errCode } from '../errors.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -139,10 +139,15 @@ function targetText() {
   const g = S.gender.size === 1 ? (S.gender.has('F') ? '여성' : '남성') : '';
   return [a, g].filter(Boolean).join(' ') || '전체';
 }
+/* 요금 문구: feeText()는 글자만(확인 창에서 esc로 감쌈), feeHtml()은 오른쪽 요약용 마크업 */
 function feeText() {
   if (S.feeType === 'FREE') return '무료';
   if (S.feeType !== 'PAID') return '미정';
-  return S.fee.adult !== '' && S.fee.adult != null ? `유료 <small>(성인 ${won(S.fee.adult)})</small>` : '유료 · 금액 미입력';
+  return S.fee.adult !== '' && S.fee.adult != null ? `유료 (성인 ${won(S.fee.adult)})` : '유료 · 금액 미입력';
+}
+function feeHtml() {
+  if (S.feeType === 'PAID' && S.fee.adult !== '' && S.fee.adult != null) return `유료 <small>(성인 ${esc(won(S.fee.adult))})</small>`;
+  return esc(feeText());
 }
 function optText() { return `${targetText()} · ${feeText()}`; }
 
@@ -155,13 +160,13 @@ export function renderSum() {
   put('sumDate', S.start && S.end ? `${fmtD(S.start).slice(5)} ~ ${fmtD(S.end).slice(5)} <small>(${r.ops}일)</small>` : '미입력', !(S.start && S.end), true);
   const w = [...S.offW].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => WD[i] + '요일'), od = [...S.offD].sort().map(k => { const d = parseD(k); return `${d.getMonth() + 1}월 ${d.getDate()}일`; });
   put('sumOffW', w.join(', ') || '없음', !w.length); put('sumOffD', od.length > 3 ? `${od.slice(0, 2).join(' · ')} 외 ${od.length - 2}일` : od.join(' · ') || '없음', !od.length);
-  put('sumTarget', targetText(), targetText() === '전체'); put('sumFee', feeText(), S.feeType === 'NONE', true);
+  put('sumTarget', targetText(), targetText() === '전체'); put('sumFee', feeHtml(), S.feeType === 'NONE', true);
   const paidOk = S.feeType !== 'PAID' || (S.fee.adult !== '' && +S.fee.adult > 0);
   const s1n = [!!name, !!S.place].filter(Boolean).length, s1 = s1n === 2;
-  const s2n = [!!(S.start && S.end), r.ops > 0 || !S.start, S.t1 > S.t0].filter(Boolean).length, s2 = s2n === 3;
+  const s2n = [!!(S.start && S.end), r.ops > 0 || !S.start].filter(Boolean).length, s2 = s2n === 2;
   const s3n = [targetText() !== '전체', S.feeType !== 'NONE' && paidOk].filter(Boolean).length, s3 = paidOk;
   $('go').disabled = !(s1 && s2 && s3 && S.etype);
-  const st = [[s1, `${s1n}/2`], [s2, `${s2n}/3`], [s3, s3 ? `${s3n}/2` : '요금 확인']];
+  const st = [[s1, `${s1n}/2`], [s2, `${s2n}/2`], [s3, s3 ? `${s3n}/2` : '요금 확인']];
   const cur = !s1 ? 0 : !s2 ? 1 : 2;
   document.querySelectorAll('#instep li').forEach((li, i) => { li.classList.toggle('done', st[i][0]); li.classList.toggle('now', i === cur && !st[i][0] || (i === 2 && s1 && s2)); $('isT' + (i + 1)).textContent = st[i][1]; });
   $('sumState').textContent = s1 && s2 && s3 ? '입력 완료' : '입력 중';
@@ -253,7 +258,7 @@ async function openConfirm() {
   <div class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3l1.6 4.4L20 9l-4.4 1.6L14 15l-1.6-4.4L8 9l4.4-1.6z"/><path d="M6 14l.9 2.1L9 17l-2.1.9L6 20l-.9-2.1L3 17l2.1-.9z"/></svg></div>
   <span class="eyebrow7">FINAL CHECK</span><h2 id="dlgH">${can ? '이 조건으로 검증할까요?' : '입력 조건을 확인해 주세요'}</h2><p>입력한 계획 그대로 검증합니다.<br>결과에서는 조건을 바꿀 수 없습니다.</p>
   ${v?.data_mode === 'MOCK' ? '<p class="mockline">연동 시험(Mock) 모드 · 결과는 가상 수치입니다</p>' : ''}
-  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div><div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>휴무 ${r.off}일 · 실제 운영 ${r.ops}일</small></dd></div><div><dt>운영 시간</dt><dd>${timeTxt()}</dd></div><div><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd></div></dl>
+  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div><div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>휴무 ${r.off}일 · 실제 운영 ${r.ops}일</small></dd></div><div><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd></div></dl>
   ${attrs}${noteHtml}${check}
   <div class="acts"><button type="button" class="prev" id="dlgBack">수정하기</button><button type="button" class="hotbtn" id="dlgGo" ${can ? '' : 'disabled'}>이 조건으로 검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
   document.body.append(sc, d); (can ? $('dlgGo') : $('dlgBack')).focus();
@@ -284,7 +289,7 @@ export async function initInput() {
   }
   /* 시연용 예시 입력 = 계약서 Mock 공통 시나리오 (examples/06). 실서비스에서는 빈 칸으로 시작
      FAC_DEMO_001 · 전시 · 2026-11-16~29 · 토·일 · 14~20시 · 유료 성인 5,000원 · 실내 · 20·30대 */
-  if (!S.place) {
+  if (!S.place && USE_MOCK) {   // 예시 값은 Mock(연동 시험)에서만. REAL은 빈 입력으로 시작 (고정 기간이 이미 지난 날짜라서)
     /* 시설이 여럿이어도 MOCK 고정 시설(FAC_DEMO_001)을 고름. 없으면 비워 두고 사용자가 검색 */
     try { const { facilities } = await getFacilities(''); S.place = facilities.find(f => f.facility_id === 'FAC_DEMO_001') || null; } catch { /* 검색으로 다시 고르면 됨 */ }
     if (S.place) loadDetail();

@@ -15,7 +15,7 @@
 import * as mock from './mock/mockServer.js';
 
 const ENV = import.meta.env;
-const USE_MOCK = ENV.VITE_USE_MOCK !== 'false';
+export const USE_MOCK = ENV.VITE_USE_MOCK !== 'false';
 const BASE = (ENV.VITE_API_BASE || '').trim().replace(/\/+$/, '');           // '' = 같은 출처(개발 프록시)
 const SAME_ORIGIN_OK = !!(ENV.VITE_DEV_PROXY_TARGET || '').trim() || ENV.VITE_SAME_ORIGIN_API === 'true';
 const TIMEOUT_GET = 15000, TIMEOUT_POST = 30000;   // P04~P06은 서버가 AI를 부르므로 더 길게 (서버가 502/504를 먼저 줌)
