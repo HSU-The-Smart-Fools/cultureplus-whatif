@@ -263,13 +263,13 @@ function recCard() {
   if (rp?.recommended_plan) {
     const rec = rp.result?.recommended || {}, gp = rec.goal_probability_pct;
     return `<article class="c4 grad" id="c-rec"><div class="c4-h"><span>AI 추천</span>${more('plan', '비교')}</div>
-      <p class="rec-t">${isPast(rp.recommended_plan.start_date) ? `${mdKo(rp.recommended_plan.start_date)} 시작안은<br>이미 지난 날짜예요` : `${mdKo(rp.recommended_plan.start_date)}에 시작하면<br>더 많이 옵니다`}</p>
+      <p class="rec-t">${isPast(rp.recommended_plan.start_date) ? `${mdKo(rp.recommended_plan.start_date)} 시작안은<br>이미 지난 날짜예요` : `${mdKo(rp.recommended_plan.start_date)} 시작 비교안<br>${esc(rp.verdict||'AI 참고 비교')}`}</p>
       <div class="rec-box"><small>예상 관람객${nz(gp) ? ' · 목표 확률' : ''}</small><b>${N0(rec.visitors ?? rec.with_program_visitors)}${nz(gp) ? ` · ${gp}%` : '명'}</b></div>
       <p class="rec-f">${isPast(rp.recommended_plan.start_date) ? '지난 날짜 · 신청할 수 없는 참고 계산 · ' : ''}${esc(rp.verdict || '')} · AI 참고 계산 · 정확도 미검증 · 신청 가능 여부 별도 확인 · 자동 적용 안 함</p></article>`;
   }
   if (top) return `<article class="c4 grad" id="c-rec"><div class="c4-h"><span>AI 추천</span>${more('windows', '비교')}</div>
       <p class="rec-t">${nz(top.vs_current_pct) && top.vs_current_pct <= 0 ? '지금 일정이<br>가장 유리해요' : isPast(top.start_date) ? `${mdKo(top.start_date)} 시작이 더 많지만<br>이미 지난 날짜예요` : `${mdKo(top.start_date)}에 시작하면<br>더 많이 옵니다`}</p>
-      <div class="rec-box"><small>${nz(top.vs_current_pct) && top.vs_current_pct <= 0 ? `다음 후보 ${md(top.start_date)} 시작 · 현재안 대비` : '예상 관람객 · 현재안 대비'}</small><b>${N0(top.with_program_visitors ?? top.objective_value)} · ${nz(top.vs_current_pct) ? pct1(top.vs_current_pct) : '—'}</b></div>
+      <div class="rec-box"><small>${bw?.objective==='target'?'목표층 참고 인원':bw?.objective==='delta'?'프로그램 예측 차이':'예상 관람객'} · 현재안 대비</small><b>${N0(top.objective_value ?? top.with_program_visitors)} · ${nz(top.vs_current_pct) ? pct1(top.vs_current_pct) : '—'}</b></div>
       <p class="rec-f">${isPast(top.start_date) ? '지난 날짜 후보 · 신청할 수 없는 참고 계산 · ' : ''}${top.reliability ? `AI 보고 신뢰도 '${esc(top.reliability)}' · ` : ''}같은 길이로 시작일만 옮긴 AI 참고 계산 · 정확도 미검증 · 신청 가능 여부 별도 확인 · 자동 적용 안 함</p></article>`;
   return `<article class="c4 grad dim" id="c-rec"><div class="c4-h"><span>AI 추천</span></div><p class="rec-t">추천 일정 정보가<br>없어요</p><p class="rec-f">${esc(AVAIL_KO[V.avail.recommended_plan] || AVAIL_KO.NOT_IN_THIS_RESULT)}</p></article>`;
 }
@@ -371,7 +371,7 @@ function whoCard() {
   return card('c-who', '누가 오나요', `${top ? `<p class="c4-t">${esc(top.segment)}이 가장 많아요 <em>${pctTxt(top.expected_visitor_share_pct)}</em></p>` : ''}
     ${rows ? `<div class="bf4"><div class="bf4h"><span>여성</span><span></span><span>남성</span></div>${rows}</div>` : ''}
     ${tv ? `<div class="ta4"><span>목표층${ta.label ? ` · ${esc(ta.label)}` : ''}</span><b>${pctTxt(tv.share_pct)}</b><small>포함 예측 약 ${N0(tv.with_program)}명</small></div>` : ''}
-    <p class="c4-f">예상 관람객 비율(참고용) · 20~30대가 실제보다 낮게 나오는 경향</p>`, { right: seg?.all?.length ? more('segments') : '' });
+    <p class="c4-f">관람 성향 보정 구성비 · AI 참고 추정(독립 미검증). 실제 방문객 비율을 검증한 값은 아닙니다.</p>`, { right: seg?.all?.length ? more('segments') : '' });
 }
 
 /* ---------- 다른 시기에 연다면: 1년 타임라인 ---------- */
@@ -391,7 +391,7 @@ function windowsCard() {
   const worse = nz(top[0].vs_current_pct) && top[0].vs_current_pct <= 0;
   return card('c-win', '다른 시기에 연다면', `<p class="c4-t">${worse ? `지금 일정이 가장 많아요 <small>다음 후보 ${mdKo(top[0].start_date)} ${pct1(top[0].vs_current_pct)}</small>` : `${mdKo(top[0].start_date)} 시작이 ${nz(top[0].vs_current_pct) ? `<em>${pct1(top[0].vs_current_pct)}</em>` : '가장 많아요'}`} ${reli(top[0].reliability)} ${pastTag(top[0])}</p>
     <svg viewBox="0 0 ${W} 156" width="100%" role="img" aria-label="현재안과 다른 시작일 후보 ${top.length}개">${g}</svg>
-    <p class="c4-f">같은 길이로 시작일만 옮긴 AI 참고 계산 (후보 ${N0(bw.n_candidates)}개) · 정확도·신뢰도 미검증${top.some(t => isPast(t.start_date)) ? ' · 지난 날짜 후보는 신청할 수 없는 참고값' : ''} · 신청 가능 기간인지는 따로 확인해야 해요</p>`, { right: more('windows') });
+    <p class="c4-f">${bw.objective==='target'?'목표층 인원(LG 구성비 참고 추정)':bw.objective==='delta'?'프로그램 포함·미포함 예측 차이':'총 관람객'} 기준 · 같은 길이로 시작일만 옮긴 AI 참고 계산 (후보 ${N0(bw.n_candidates)}개) · 정확도·신뢰도 미검증${top.some(t => isPast(t.start_date)) ? ' · 지난 날짜 후보는 신청할 수 없는 참고값' : ''} · 신청 가능 기간인지는 따로 확인해야 해요</p>`, { right: more('windows') });
 }
 
 /* ---------- 요일별: 도넛 + 표 ---------- */
@@ -422,17 +422,17 @@ function durationCard() {
   const best = [...opts].filter(o => o.change_days > 0).sort((a, b) => hasG ? (b.goal_probability_pct ?? 0) - (a.goal_probability_pct ?? 0) : a.change_days - b.change_days)[0];
   const tone = v => v >= 70 ? 'up' : v >= 40 ? 'mid' : 'dn';
   const head = best ? `<p class="c4-t">${lbl(best)} 연장 시 ${hasG && nz(best.goal_probability_pct) ? `목표 <em>${best.goal_probability_pct}%</em>` : `<em>${nz(best.change_pct) ? pct1(best.change_pct) : N0(best.visitors) + '명'}</em>`}</p>` : '';
-  return card('c-dur', '기간을 바꾸면', `${head}<div class="du4"><div class="du4h"><span>운영 기간</span><span>예상 관람객</span><span></span><span>${hasG ? '목표 확률' : '변화'}</span></div>
+  return card('c-dur', '기간을 바꾸면', `${head}<div class="du4"><div class="du4h"><span>운영 기간</span><span>${du.what==='목표층 인원'?'목표층 참고 인원':'예상 관람객'}</span><span></span><span>${hasG ? '목표 확률' : '변화'}</span></div>
     ${rows.map(r => `<div class="${r.cur ? 'cur' : ''}${recEnd && r.end_date === recEnd && !r.cur ? ' rec' : ''}"><span class="k"><b>${lbl(r)}${r.cur ? ' <small class="tag4 gr">현재안</small>' : recEnd && r.end_date === recEnd ? ' <small class="tag4 hot">추천</small>' : ''}</b><small>${md(r.end_date)} 종료</small></span>
       <span class="bar4"><i style="width:${(r.visitors || 0) / max * 100}%"></i></span><b class="v">${K(r.visitors)}</b>
       ${hasG ? `<em class="${nz(r.goal_probability_pct) ? tone(r.goal_probability_pct) : ''}">${nz(r.goal_probability_pct) ? r.goal_probability_pct + '%' : '—'}</em>` : `<em class="${r.cur ? '' : r.change_pct >= 0 ? 'up' : 'dn'}">${r.cur ? '기준' : nz(r.change_pct) ? pct1(r.change_pct) : '—'}</em>`}</div>`).join('')}</div>
-    <p class="c4-f">AI 참고 계산 · 정확도 미검증${opts.some(o => o.reliability) ? ' · 신뢰도(검증 적중률)는 AI가 보고한 값이며 독립 검증된 정확도가 아닙니다' : ''}</p>`, { right: more('duration') });
+    <p class="c4-f">${esc(du.what||'총 관람객')} 기준${du.what==='목표층 인원'?' · LG 구성비를 적용한 참고 추정':''} · AI 참고 계산 · 정확도 미검증${opts.some(o => o.reliability) ? ' · 신뢰도(검증 적중률)는 AI가 보고한 값이며 독립 검증된 정확도가 아닙니다' : ''}</p>`, { right: more('duration') });
 }
 
 /* ---------- 가상인터뷰 ---------- */
 function targetReferenceCard() {
   const t=V.blk('simulation.target_audience');if(!t)return '';
-  return card('c-target-ref','목표층 참고 추정',`<p>${esc(t.label||'선택 목표층')}</p><p>프로그램 미포함 ${N0(t.baseline)}명 · 포함 ${N0(t.with_program)}명 · 구성비 ${pctTxt(t.share_pct)}</p><p class="c4-f">LG 구성비를 적용한 AI 참고 추정입니다. 공식 목표층 관람객 실측이나 검증된 인과효과가 아닙니다. 구성비 불확실성은 포함되지 않습니다.</p>`);
+  return card('c-target-ref','목표층 참고 추정 · 보정 전',`<p>${esc(t.label||'선택 목표층')}</p><p>프로그램 미포함 ${N0(t.baseline)}명 · 포함 ${N0(t.with_program)}명 · 구성비 ${pctTxt(t.share_pct)}</p><p class="c4-f">관람 성향 보정 전 체류 구성비를 적용한 AI 참고 추정입니다. 위 관객 카드의 보정 구성비와 구분됩니다. 공식 목표층 실측이나 검증된 인과효과가 아니며 구성비 불확실성은 포함되지 않습니다.</p>`);
 }
 function interviewCard() {
   const iv = V.blk('interview');
@@ -632,16 +632,17 @@ const DETAIL = {
   region: () => { const lg = LG(); return ['REGION', '어디서 오나요', `
     ${tbl(['거주 구', '비율'], (lg.catchment?.top_districts || []).map(d => [esc(d.district), pctTxt(d.share_pct)]))}
     ${(lg.promotion_gaps?.under_reached || []).length ? `<h4>홍보 공백 (같은 유형 시설 평균보다 덜 오는 곳)</h4>${tbl(['구', '이 시설', '같은 유형 평균'], lg.promotion_gaps.under_reached.map(g => [esc(g.district), pctTxt(g.this_pct), pctTxt(g.same_type_avg_pct)]))}` : ''}
-    <p class="m4-n">LG 기반 집계 구성비를 이용한 참고 정보입니다. 개별 이용자 정보가 아니며, 지도의 점 위치는 구 경계를 단순화한 그림입니다.</p>`]; },
+    <p class="m4-n">LG 기반 집계 구성비를 이용한 참고 정보입니다. 개별 이용자 정보가 아니며, 지도의 점 위치는 구 경계를 단순화한 그림입니다. ${nz(lg.catchment?.same_name_district_unknown_city_pct)?`동명 구의 시도가 확인되지 않은 비율 ${pctTxt(lg.catchment.same_name_district_unknown_city_pct)}는 특정 서울 구로 배정하지 않습니다.`:''}</p>`]; },
   segments: () => { const seg = V.blk('segments'); return ['AUDIENCE', '성별·연령 구성', `${tbl(['집단', '예상 관람객 비율', '보정 전 체류 비율'], (seg.all || seg.top || []).map(x => [esc(x.segment), `<b>${pctTxt(x.expected_visitor_share_pct)}</b>`, pctTxt(x.lg_presence_share_pct)]))}
     <p class="m4-n">${esc([seg.method, seg.validation].filter(x => typeof x === 'string').join(' · '))} 비율만 제공되며 화면에서 인원으로 환산하지 않습니다.</p>`]; },
   windows: () => { const bw = V.blk('best_windows'); return ['ALTERNATIVES', '다른 시기에 연다면', `
-    ${tbl(['', '기간', '운영일', '미포함', '포함', '현재 대비', 'AI 보고 신뢰도'], [
+    ${tbl(['', '기간', '운영일', '미포함 총 관람객', bw.objective==='target'?'목표층 참고 인원':bw.objective==='delta'?'프로그램 예측 차이':'포함 총 관람객', '현재 대비', 'AI 보고 신뢰도'], [
       ['현재', `${md(bw.current?.start_date)} 시작`, '—', '—', `${N0(bw.current?.value)}명`, '기준', ''],
-      ...bw.top.map((t, i) => [`${i + 1}위`, `${md(t.start_date)} ~ ${md(t.end_date)}${pastTag(t) ? ' ' + pastTag(t) : ''}`, N0(t.operating_days), `${N0(t.baseline_visitors)}명`, `<b>${N0(t.with_program_visitors ?? t.objective_value)}명</b>`, nz(t.vs_current_pct) ? pct1(t.vs_current_pct) : '—', reli(t.reliability) || '—'])])}
+      ...bw.top.map((t, i) => [`${i + 1}위`, `${md(t.start_date)} ~ ${md(t.end_date)}${pastTag(t) ? ' ' + pastTag(t) : ''}`, N0(t.operating_days), `${N0(t.baseline_visitors)}명`, `<b>${N0(t.objective_value ?? t.with_program_visitors)}명</b>`, nz(t.vs_current_pct) ? pct1(t.vs_current_pct) : '—', reli(t.reliability) || '—'])])}
     <p class="m4-n">${bw.rule ? esc(bw.rule) + ' ' : ''}같은 길이로 시작일만 옮겨 계산한 AI 참고값입니다. 이 화면에서 자동으로 일정을 바꾸지 않습니다.</p>
     <p class="m4-n">후보는 신청 가능한 일정이 아닙니다. 지난 날짜나 시험 허용 기간 밖의 후보는 참고 계산일 뿐이며, 실제로 열 수 있는지는 별도로 확인해야 합니다. 신뢰도는 AI가 보고한 문구이고 독립적으로 검증되지 않았습니다.</p>`]; },
   duration: () => { const du = V.blk('duration_options'), hasG = du.options.some(o => nz(o.goal_probability_pct)), hasR = du.options.some(o => o.reliability); return ['DURATION', '기간을 바꾸면', `
+    <p class="m4-n">집계 기준: ${esc(du.what||'총 관람객')}${du.what==='목표층 인원'?' · 관람 성향 보정 구성비를 적용한 참고 추정':''}</p>
     ${tbl(['변경', '종료일', '운영일', '예상', '변화', '단순 비례', '늘어난 날 하루 평균', ...(hasG ? ['목표 확률'] : []), ...(hasR ? ['AI 보고 신뢰도'] : [])], [
       ['현재', md(du.current?.end_date), N0(du.current?.operating_days), `${N0(du.current?.visitors)}명`, '기준', '—', nz(du.current?.daily_avg) ? `${fmtN(du.current.daily_avg)}명 (현재 평균)` : '—', ...(hasG ? [nz(du.current?.goal_probability_pct) ? du.current.goal_probability_pct + '%' : '—'] : []), ...(hasR ? [''] : [])],
       ...[...du.options].sort((a, b) => a.change_days - b.change_days).map(o => [`${o.change_days > 0 ? '+' : '−'}${Math.abs(o.change_days)}일`, md(o.end_date), N0(o.operating_days), `<b>${N0(o.visitors)}명</b>`, nz(o.change_pct) ? pct1(o.change_pct) : '—', nz(o.proportional_rule_pct) ? pct1(o.proportional_rule_pct) : '—', nz(o.added_days_per_day) ? `${fmtN(o.added_days_per_day)}명` : '—', ...(hasG ? [nz(o.goal_probability_pct) ? o.goal_probability_pct + '%' : '—'] : []), ...(hasR ? [reli(o.reliability) || '—'] : [])])])}

@@ -384,6 +384,19 @@ def _engine():
     return _ENG
 
 
+def planning_window(today=None):
+    """Planning horizon, not model accuracy: tomorrow through 12 calendar months (Seoul).
+    Holidays used by this prototype are explicitly provisioned through 2028.
+    Historical simulator/backtest calls remain possible; recommendations are future-only.
+    """
+    from datetime import datetime, date, timedelta
+    from zoneinfo import ZoneInfo
+    import calendar
+    today = today or datetime.now(ZoneInfo("Asia/Seoul")).date()
+    last = date(today.year + 1, today.month, min(today.day, calendar.monthrange(today.year + 1, today.month)[1]))
+    return today + timedelta(days=1), min(last, date(2028, 12, 31))
+
+
 def run(facility: str, period: str, closed: str = "", goal: str = "", program_name: str | None = None,
         description: str | None = None, fee: str | None = None, interview: bool = True, n_personas: int = 8,
         search_alternatives: bool = True) -> dict:
@@ -470,14 +483,15 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     global _RET, _VI
     _RET = _RET or Retriever()
     out["checks"] = eng.check_plan(plan, retriever=_RET)
+    first, last = planning_window()
+    out["planning_window"] = {"first_date": first.isoformat(), "last_date": last.isoformat(), "max_program_days": 182}
     if search_alternatives:
-        s = pd.Timestamp(plan["start_date"])
-        out["best_windows"] = eng.best_windows(plan, str(s.replace(month=1, day=1).date()), str(s.replace(month=12, day=31).date()),
+        out["best_windows"] = eng.best_windows(plan, str(first), str(last),
                                                objective=gl["objective"], step_days=14)
     # v3: duration what-if (same start, -4/-2/+2/+4 weeks), validated in exp_duration.py
     _use_t = bool(gl["target"] and ((sim.get("target_audience") or {}).get("visitor_weighted") or {}).get("with_program")
                   and gl.get("goal_visitors"))
-    out["duration_options"] = enhance.duration_options(eng, plan, sim, gl.get("goal_visitors"), _use_t)
+    out["duration_options"] = enhance.duration_options(eng, plan, sim, gl.get("goal_visitors"), _use_t, max_end=str(last), max_days=182)
     out["explain"] = X.explain(eng, plan)
     out["sensitivity"] = X.sensitivity(eng, plan)
     out["scorecard"] = X.scorecard(eng, plan["facility"])
@@ -503,6 +517,7 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     # v3: 추천 기획안 — validated levers merged into one revised plan and re-simulated (recommend.py)
     import recommend
     out["recommended_plan"] = _safe_rec(lambda: recommend.recommend_a(out, eng, closed))
+    out.setdefault("notices", []).append("미래 예측은 과거 관람 패턴과 평년 날씨에 기반한 참고값입니다. 장기 예측 정확도는 검증되지 않았습니다.")
     rmd = recommend.markdown(out["recommended_plan"])
     if rmd:
         out["report"]["text"] = out["report"]["text"].rstrip() + "\n\n" + rmd
@@ -536,7 +551,7 @@ def run(*args, **kwargs) -> dict:
         notes.append("지정 휴관일: " + ", ".join(cl["closed_dates"]))
     if (out.get("interview") or {}).get("status") == "UNAVAILABLE":
         notes.append(out["interview"]["reason"])
-    out["notices"] = notes
+    out["notices"] = list(out.get("notices", [])) + notes
     if notes and out.get("report", {}).get("text"):
         out["report"]["text"] = "\n".join(["> 입력 해석 안내", *[f"> - {n}" for n in notes], ""]) + "\n" + out["report"]["text"]
     return out

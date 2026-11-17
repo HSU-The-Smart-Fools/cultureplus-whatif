@@ -40,14 +40,23 @@ public final class LgInsightPublication {
         if (publicRelease || stored == null || !stored.isObject()) return stored;
         JsonNode identity = stored.has("compatibility_result") ? stored.get("compatibility_result") : stored;
         JsonNode extension = identity.path("ai_insights").path("extensions");
-        if (!extension.path("blocks").isObject() || !extension.path("availability").isObject()) return stored;
-        if (!hasLgContent(extension.path("blocks"))) return stored;
+        JsonNode l1=identity.path("ai_insights").path("blocks");
+        if (!extension.path("blocks").isObject() || !extension.path("availability").isObject()){
+            if(!targetWindows(l1)&&!targetDuration(l1))return stored;
+            var filtered=(ObjectNode)stored.deepCopy();var base=filtered.has("compatibility_result")?filtered.get("compatibility_result"):filtered;var insight=(ObjectNode)base.get("ai_insights");
+            if(targetWindows(l1))withhold((ObjectNode)insight.get("blocks"),(ObjectNode)insight.get("availability"),"best_windows");
+            if(targetDuration(l1))withhold((ObjectNode)insight.get("blocks"),(ObjectNode)insight.get("availability"),"duration_options");return filtered;
+        }
+        if (!hasLgContent(extension.path("blocks"))&&!targetWindows(l1)&&!targetDuration(l1)) return stored;
 
         ObjectNode copy = (ObjectNode) stored.deepCopy();
         ObjectNode target = (ObjectNode) (copy.has("compatibility_result") ? copy.get("compatibility_result") : copy);
         ObjectNode ext = (ObjectNode) target.get("ai_insights").get("extensions");
         ObjectNode blocks = (ObjectNode) ext.get("blocks");
         ObjectNode availability = (ObjectNode) ext.get("availability");
+        ObjectNode insight=(ObjectNode)target.get("ai_insights");
+        if(targetWindows(l1))withhold((ObjectNode)insight.get("blocks"),(ObjectNode)insight.get("availability"),"best_windows");
+        if(targetDuration(l1))withhold((ObjectNode)insight.get("blocks"),(ObjectNode)insight.get("availability"),"duration_options");
 
         for (String key : LG_BLOCKS) withhold(blocks, availability, key);
         boolean targetGoal = TARGET_GOAL.equals(blocks.path("goal_probability").path("what").asString(""));
@@ -78,6 +87,8 @@ public final class LgInsightPublication {
     }
 
     private static boolean lgRow(JsonNode row) { return LG_ROW_BASIS.equals(row.path("basis").asString("")); }
+    private static boolean targetWindows(JsonNode blocks){return "target".equals(blocks.path("best_windows").path("objective").asString());}
+    private static boolean targetDuration(JsonNode blocks){return "목표층 인원".equals(blocks.path("duration_options").path("what").asString());}
 
     private static void withhold(ObjectNode blocks, ObjectNode availability, String key) {
         if (blocks.remove(key) != null) availability.put(key, REASON);

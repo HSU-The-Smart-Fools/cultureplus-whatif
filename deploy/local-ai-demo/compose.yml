@@ -79,6 +79,7 @@ services:
       DEMO_DB_NAME: cp_demo_${DEMO_INSTANCE_ID}
       DEMO_INSTANCE_ID: ${DEMO_INSTANCE_ID}
       DEMO_AI_TIMEOUT_MS: ${DEMO_AI_TIMEOUT_MS:-75000}
+      WHATIF_LG_INSIGHTS_PUBLIC_RELEASE: ${WHATIF_LG_INSIGHTS_PUBLIC_RELEASE:-false}
     volumes:
       - ${DEMO_ARTIFACT_DIR}:/ai:ro
       - ${DEMO_PRIVATE_DIR}/inventory.json:/run/private/inventory.json:ro

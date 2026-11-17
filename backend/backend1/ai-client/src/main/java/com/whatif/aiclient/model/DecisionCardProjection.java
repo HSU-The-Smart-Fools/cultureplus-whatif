@@ -39,7 +39,7 @@ public final class DecisionCardProjection {
             Q_WHO = "누가 올까 / 목표층 규모", Q_WHERE = "어디에·무엇으로 알릴까";
     private static final Set<String> RANK_LABELS = Set.of("순위 신뢰 가능", "우세 가능성", "차이 불확실");
     private static final String NUM = "([0-9][0-9,]*(?:\\.[0-9]+)?)";
-    private static final Pattern WHEN = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})~(\\d{4}-\\d{2}-\\d{2})가 총 예상 관람객 기준 ([+-]\\d+)%");
+    private static final Pattern WHEN = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})~(\\d{4}-\\d{2}-\\d{2})가 (?:총 예상 관람객|목표층 참고값|프로그램 증가분) 기준 ([+-]\\d+)%");
     private static final Pattern GOAL = Pattern.compile("(총 관람객|목표층 인원) " + NUM + "명 목표 → 달성 확률 약 " + NUM
             + "% \\((달성 가능성 높음|반반|달성 어려움), 예측 " + NUM + "명\\)");
     private static final Pattern EXTEND = Pattern.compile("(\\d+)주 연장 시 ([+-]\\d+)%\\(" + NUM + "명\\), (.+)");
@@ -111,7 +111,9 @@ public final class DecisionCardProjection {
 
     private static ObjectNode when(String a, String reliability, JsonNode bw, LocalDate ref) {
         JsonNode top = bw.path("top").path(0);
-        if (!"with_program".equals(bw.path("objective").asString("")) || !top.isObject()) return null;
+        String objective=bw.path("objective").asString("");
+        if (!Set.of("with_program","target","delta").contains(objective) || !top.isObject()) return null;
+        if(!a.equals("현재안 유지 가능")&&!a.contains(switch(objective){case "target"->"목표층 참고값 기준";case "delta"->"프로그램 증가분 기준";default->"총 예상 관람객 기준";}))return null;
         if (!RANK_LABELS.contains(reliability) || !reliability.equals(top.path("reliability").asString(""))) return null;
         BigDecimal gap = top.path("vs_current_pct").decimalValue();
         if (a.equals("현재안 유지 가능")) {
@@ -123,7 +125,7 @@ public final class DecisionCardProjection {
             if (LocalDate.parse(m.group(1)).isBefore(ref)) return null; // past date: misleading, withhold
             if (new BigDecimal(m.group(3)).subtract(gap).abs().compareTo(new BigDecimal("0.5")) > 0) return null;
         }
-        return out(Q_WHEN, a, SIMULATOR).put("reliability", reliability);
+        return out(Q_WHEN, a, objective.equals("target")?LG_REFERENCE:SIMULATOR).put("reliability", reliability);
     }
 
     private static ObjectNode goal(String a, JsonNode gp) {
@@ -136,7 +138,8 @@ public final class DecisionCardProjection {
 
     private static ObjectNode length(String a, JsonNode du) {
         JsonNode options = du.path("options");
-        if (!"총 관람객".equals(du.path("what").asString("")) || !options.isArray()) return null;
+        if (!Set.of("총 관람객","목표층 인원").contains(du.path("what").asString("")) || !options.isArray()) return null;
+        if(du.has("goal_advice")&&a.equals(du.path("goal_advice").asString())&&PythonAiInsights.validDurationAdvice(du,a))return out(Q_LENGTH,a,du.path("what").asString().equals("목표층 인원")?LG_REFERENCE:SIMULATOR);
         JsonNode ext = null, shr = null;
         for (JsonNode o : options) {
             long d = o.path("change_days").asLong();

@@ -42,6 +42,7 @@ public class LocalAiDemoApplication {
   var properties=new HashMap<String,Object>();properties.put("spring.datasource.url",url);properties.put("spring.datasource.username","cp_demo");properties.put("spring.datasource.password",password);
   properties.put("spring.profiles.active","unverified-docker-demo");properties.put("server.address","127.0.0.1");properties.put("server.port",8080);properties.put("management.server.port",8080);
   properties.put("whatif.data-mode","REAL");properties.put("whatif.ai.client","demo-entrypoint-only");properties.put("whatif.ai.manifest","");properties.put("whatif.demo-forecast-origin","");
+  properties.put("whatif.planning.first-date",bundle.first.toString());properties.put("whatif.planning.last-date",bundle.last.toString());
   properties.put("whatif.worker.enabled",true);properties.put("whatif.worker.max-concurrent-jobs",1);properties.put("whatif.worker.tick","1s");properties.put("whatif.worker.lease","3s");properties.put("whatif.worker.i03-resend-allowed",false);properties.put("whatif.simulation.public-result-v14-enabled",true);
   var environment=new StandardEnvironment();environment.getPropertySources().addFirst(new MapPropertySource("isolated-unverified-demo",properties));
   System.err.println("UNVERIFIED DEMO: Manifest not approved; as-of and accuracy unknown; I03 resend disabled.");

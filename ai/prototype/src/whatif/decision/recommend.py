@@ -113,7 +113,7 @@ def recommend_a(out: dict, eng, closed_text: str) -> dict:
     if goal:
         m = _metrics_a(eng, rec, sim_r, goal, use_t)
         if (m.get("goal_probability_pct") or 0) < GOAL_OK:
-            du = enhance.duration_options(eng, rec, sim_r, goal, use_t, changes=(14, 28))
+            du = enhance.duration_options(eng, rec, sim_r, goal, use_t, changes=(14, 28), max_end=(out.get("planning_window") or {}).get("last_date"), max_days=182)
             ok = [o for o in (du or {}).get("options", []) if (o.get("goal_probability_pct") or 0) >= GOAL_OK]
             if ok:
                 o = ok[0]
@@ -128,7 +128,7 @@ def recommend_a(out: dict, eng, closed_text: str) -> dict:
                 changes.append({"item": "운영 길이", "current": "유지", "recommended": "유지(연장으로는 부족)",
                                 "why": f"4주 연장해도 목표 달성 확률 70% 미만 — 목표 조정 또는 홍보·콘텐츠 강화 필요", "source": "시뮬레이터 기간 길이 비교"})
     else:
-        du = enhance.duration_options(eng, rec, sim_r, None, False, changes=(14,))
+        du = enhance.duration_options(eng, rec, sim_r, None, False, changes=(14,), max_end=(out.get("planning_window") or {}).get("last_date"), max_days=182)
         for o in (du or {}).get("options", []):
             if o["added_days_vs_current_avg"] > 1 and "판단 불가" not in o["reliability"]:
                 optional.append(f"선택: 2주 연장 시 {o['change_pct']:+.0f}% — {o['reading']} ({o['reliability']})")

@@ -99,19 +99,23 @@ public final class PythonAiInsights {
                 // target_per_day is LG-derived and is deliberately excluded.
             }
             case "best_windows" -> {
-                status(n,o); choice(n,o,"objective",Set.of("with_program")); numbers(n,o,"n_candidates");
+                status(n,o); choice(n,o,"objective",Set.of("with_program","target","delta")); numbers(n,o,"n_candidates");
                 var current=o.putObject("current"); date(n.path("current"),current,"start_date"); numbers(n.path("current"),current,"value");
                 var rows=o.putArray("top");
                 for(var r:array(n,"top",10)) {var x=rows.addObject(); dates(r,x,"start_date","end_date"); numbers(r,x,"operating_days","baseline_visitors","with_program_visitors","delta_pct","objective_value","vs_current_pct"); if(r.has("reliability"))choice(r,x,"reliability",Set.of("순위 신뢰 가능","우세 가능성","차이 불확실"));}
             }
             case "duration_options" -> {
-                choice(n,o,"what",Set.of("총 관람객"));
+                choice(n,o,"what",Set.of("총 관람객","목표층 인원"));
                 var current=o.putObject("current"); date(n.path("current"),current,"end_date"); numbers(n.path("current"),current,"operating_days","visitors","daily_avg");
+                optionalProbability(n.path("current"),current);
                 var rows=o.putArray("options");
                 for(var r:array(n,"options",8)) {var x=rows.addObject(); date(r,x,"end_date"); numbers(r,x,"change_days","operating_days","visitors","change_pct","proportional_rule_pct","added_days_per_day","added_days_vs_current_avg");
+                    optionalProbability(r,x);
                     if(r.has("reliability"))patternText(r,x,"reliability","(?:판단 신뢰 높음|우세 가능성|약한 경향)\\(검증 적중 (?:100|[0-9]{1,2})%\\)|운영일 수에 거의 비례\\(효율 차이 판단 불가\\)");
                     if(r.has("reading"))patternText(r,x,"reading","(?:늘어나는 기간|빠지는 기간)이 현재 평균보다 (?:붐빔|한산함|비슷함)(?: → (?:연장 효율 좋음|연장 효율 낮음|단축 손실 큼|단축 손실 작음))? \\(하루 -?[0-9,]{1,15}명 vs 현재 평균 [0-9,]{1,15}명\\)");}
-                // Nested probabilities, calibration claims and advisory prose are not forwarded.
+                if(n.has("goal")){numbers(n,o,"goal");if(!n.path("goal").isIntegralNumber()||n.path("goal").asLong()<1||n.path("goal").asLong()>1_000_000_000)bad();}
+                if(n.has("goal_advice")&&n.has("goal")){String advice=n.path("goal_advice").asString();if(!validDurationAdvice(o,advice))bad();o.put("goal_advice",advice);}
+                // Only cross-checked probability advice is public; model accuracy claims stay excluded.
             }
             case "uncertainty" -> {
                 pair(n,o,"baseline_80"); pair(n,o,"with_program_80");
@@ -171,11 +175,23 @@ public final class PythonAiInsights {
                 String dates=text.substring("지정 휴관일: ".length());
                 if(!dates.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}(?:, [0-9]{4}-[0-9]{2}-[0-9]{2})*"))bad();
                 for(String date:dates.split(", "))java.time.LocalDate.parse(date);
-            } else if(!Set.of("목표를 해석하지 못해 총 관람객 기준으로 계산합니다(예: '20대', '가족', '시니어', '전시 효과 극대화').",
+            } else if(!Set.of("미래 예측은 과거 관람 패턴과 평년 날씨에 기반한 참고값입니다. 장기 예측 정확도는 검증되지 않았습니다.","목표를 해석하지 못해 총 관람객 기준으로 계산합니다(예: '20대', '가족', '시니어', '전시 효과 극대화').",
                     "비율 목표(예: 10% 증가)는 비교할 기준 실적이 필요해 반영하지 않았습니다 — 목표 인원(예: '3만 명')으로 입력하면 달성 확률을 계산합니다.").contains(text))bad();
             out.add(text);
         }return out;
     }
+    static boolean validDurationAdvice(JsonNode n,String advice){String expected=durationAdvice(n);return advice.equals(expected)||advice.equals(expected.replace("제공된 기간 대안","4주 연장"));}
+    // Reconstruct only to validate the Python sentence, never to invent a new recommendation.
+    static String durationAdvice(JsonNode n){
+        var cur=n.path("current");double probability=cur.path("goal_probability_pct").asDouble();
+        var eligible=new ArrayList<JsonNode>();for(var row:n.path("options"))if(row.path("goal_probability_pct").asDouble()>=70)eligible.add(row);
+        eligible.sort(java.util.Comparator.comparingInt(r->r.path("change_days").asInt()));
+        String result="목표 "+String.format(java.util.Locale.ROOT,"%,d",n.path("goal").asLong())+"명: 현재 기간으로 달성 확률 "+cur.path("goal_probability_pct").asString()+"%";
+        if(probability<70){var best=eligible.stream().findFirst();result+=best.isPresent()?" → "+best.get().path("end_date").asString()+"까지("+String.format(java.util.Locale.ROOT,"%+d",best.get().path("change_days").asInt())+"일) 운영하면 "+best.get().path("goal_probability_pct").asString()+"%":" → 제공된 기간 대안으로도 70%에 못 미침(목표 조정 또는 홍보 강화 검토)";}
+        else if(!eligible.isEmpty()&&eligible.getFirst().path("change_days").asInt()<0){var best=eligible.getFirst();result+=" (참고: "+String.format(java.util.Locale.ROOT,"%+d",best.path("change_days").asInt())+"일 단축해도 "+best.path("goal_probability_pct").asString()+"%)";}
+        return result;
+    }
+    private static void optionalProbability(JsonNode n,ObjectNode o){if(n.has("goal_probability_pct")){var v=n.get("goal_probability_pct");if(v.isNull()){o.putNull("goal_probability_pct");return;}number(v);if(v.doubleValue()<0||v.doubleValue()>100)bad();o.set("goal_probability_pct",v);}}
     private static void patternText(JsonNode n,ObjectNode o,String k,String pattern){String s=text(n,k);if(!s.matches(pattern))bad();o.put(k,s);}
     private static boolean equivalent(JsonNode a,JsonNode b){return JSON.readTree(a.toString()).equals(JSON.readTree(b.toString()));}
     private static void status(JsonNode n,ObjectNode o){choice(n,o,"status",Set.of("COMPLETED"));}
