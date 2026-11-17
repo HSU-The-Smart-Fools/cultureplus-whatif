@@ -41,9 +41,19 @@ public final class SimulationResultQueryService {
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
             .build();
 
+    /** LG U+ 기반 참고 분석의 외부 공개 여부. 응답할 때만 적용하고 DB는 바꾸지 않는다. */
+    private final LgInsightPublication lgPublication;
+
+    /** 공개 허가 확인 전 기본값: LG U+ 기반 참고 분석을 P08에서 숨긴다. */
     public SimulationResultQueryService(SimulationRepository simulations, SimulationResultRepository results) {
+        this(simulations, results, new LgInsightPublication(false));
+    }
+
+    public SimulationResultQueryService(SimulationRepository simulations, SimulationResultRepository results,
+                                        LgInsightPublication lgPublication) {
         this.simulations = Objects.requireNonNull(simulations, "simulations");
         this.results = Objects.requireNonNull(results, "results");
+        this.lgPublication = Objects.requireNonNull(lgPublication, "lgPublication");
     }
 
     public JsonNode find(String simulationId) {
@@ -76,7 +86,7 @@ public final class SimulationResultQueryService {
                     || !simulation.status().name().equals(identity.get("status").asString())
                     || !simulation.dataMode().name().equals(identity.get("data_mode").asString()))
                 throw new IllegalArgumentException("Stored result envelope mismatch");
-            return saved;
+            return lgPublication.apply(saved);   // 저장 검증을 통과한 결과에서 비공개 블록만 빼서 응답(DB 불변)
         } catch(RuntimeException e) {
             log.error("simulation {}: stored public result rejected (unsupported version, schema or envelope)",simulation.simulationId());
             throw new ApiException(ApiErrorCode.INTERNAL_ERROR);

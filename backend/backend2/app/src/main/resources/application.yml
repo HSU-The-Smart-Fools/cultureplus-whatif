@@ -69,3 +69,7 @@ whatif:
 whatif.simulation.public-result-v14-enabled: ${WHATIF_PUBLIC_RESULT_V14_ENABLED:false}
 # python-sync compatibility also requires this creation opt-in; stored versions remain readable with it off.
 # Sync execution: advisory global gate + durable uncertainty fencing + lease/3 heartbeat; no I03 resend.
+
+# LG U+ 기반 참고 분석(집단·지역 구성비, 목표층 인원)의 P08 공개 여부. 외부 공개 허가 확인 전 기본 false = 응답에서 숨김.
+# 저장된 결과는 바꾸지 않으므로 허가 후 true로 바꾸면 바로 다시 보인다. 예측·Before/After·모델 기반 분석에는 영향 없음.
+whatif.ai.lg-insights.public-release: ${WHATIF_LG_INSIGHTS_PUBLIC_RELEASE:false}
