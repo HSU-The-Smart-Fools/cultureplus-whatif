@@ -53,7 +53,11 @@ public class B1Beans {
 
     @Bean FacilityCatalogGateway facilityCatalogGateway(FacilityCatalog catalog) { return new InMemoryFacilityCatalogGateway(catalog); }
 
-    @Bean ScenarioValidator scenarioValidator() { return new BasicScenarioValidator(); }
+    @Bean ScenarioValidator scenarioValidator(RuntimeSelection selection) {
+        return new BasicScenarioValidator(selection.client().equals("python-sync")
+                ? com.whatif.scenario.api.ScenarioInputPolicy.standardPythonSync()
+                : com.whatif.scenario.api.ScenarioInputPolicy.standard());
+    }
 
     @Bean CanonicalHasher canonicalHasher() { return new Sha256CanonicalHasher(); }
 

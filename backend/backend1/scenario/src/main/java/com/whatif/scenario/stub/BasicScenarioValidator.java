@@ -39,8 +39,20 @@ public final class BasicScenarioValidator implements ScenarioValidator {
     private static final Set<String> GENDERS = Set.of("F", "M", "ALL", "UNSPECIFIED");
 
     private final boolean optionalDailyInput;
+    private final com.whatif.scenario.api.ScenarioInputPolicy policy;
     public BasicScenarioValidator(){this(false);}
-    public BasicScenarioValidator(boolean optionalDailyInput){this.optionalDailyInput=optionalDailyInput;}
+    public BasicScenarioValidator(boolean optionalDailyInput){
+        this(optionalDailyInput ? com.whatif.scenario.api.ScenarioInputPolicy.dailyPythonDemo()
+                : com.whatif.scenario.api.ScenarioInputPolicy.standard());
+    }
+    public BasicScenarioValidator(com.whatif.scenario.api.ScenarioInputPolicy policy){
+        this.policy=java.util.Objects.requireNonNull(policy);
+        this.optionalDailyInput=!policy.descriptionRequired();
+    }
+
+    @Override public com.whatif.scenario.api.ScenarioInputPolicy inputPolicy() {
+        return policy;
+    }
 
     @Override
     public ValidationOutcome validate(ScenarioInput in) {
@@ -48,7 +60,7 @@ public final class BasicScenarioValidator implements ScenarioValidator {
         String name = trim(in.programName()), desc = trim(in.description());
         len(fmt, "program_name", name, 1, 100);
         if(optionalDailyInput && desc==null)desc="";
-        len(fmt, "description", desc, optionalDailyInput?0:1, 5000);
+        len(fmt, "description", desc, optionalDailyInput?0:1, inputPolicy().descriptionMaxLength());
         len(fmt, "facility_id", trim(in.facilityId()), 1, 100);
         EventType type = enumOf(fmt, "event_type", in.eventType(), EventType.class);
         LocalDate start = date(fmt, "start_date", in.startDate()), end = date(fmt, "end_date", in.endDate());

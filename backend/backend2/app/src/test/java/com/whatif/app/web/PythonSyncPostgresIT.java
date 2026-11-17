@@ -154,6 +154,24 @@ class PythonSyncPostgresIT {
     void noResult(String id){assertEquals(0,db.queryForObject("select count(*) from simulation_result where simulation_id=?",Integer.class,id));}
     void keep(String name,String id)throws Exception{evidence.add(Map.of("case",name,"simulation_id",id,"state",state(id),"send_state",sendState(id),"p07",status(id).body(),"p08_http",result(id).status(),"post_count",ai.calls.get()));}
 
+    @Test void ordinaryRealInputContractRemainsStrict()throws Exception{
+        var policy=http("/api/v1/planner/input-policy",null,null);
+        assertEquals(200,policy.status());assertEquals("STANDARD_PYTHON_SYNC",policy.body().get("mode").asString());
+        assertEquals(1000,policy.body().get("description_max_length").asInt());
+        assertTrue(policy.body().get("description_required").asBoolean());assertTrue(policy.body().get("operating_time_required").asBoolean());
+        assertEquals(200,http("/api/v1/simulations/validate",input(),"POLICY_VALID").status());
+        var missingTime=input();((ObjectNode)missingTime.get("operating_schedule")).remove("start_time");((ObjectNode)missingTime.get("operating_schedule")).remove("end_time");
+        for(String route:List.of("/api/v1/simulations/validate","/api/v1/simulations")){
+            assertEquals(400,http(route,missingTime,"POLICY_"+UUID.randomUUID()).status());
+            var missingDescription=input();missingDescription.remove("description");
+            assertEquals(400,http(route,missingDescription,"POLICY_"+UUID.randomUUID()).status());
+        }
+        assertEquals(400,http("/api/v1/plans/structure",JSON.createObjectNode().put("program_name","이름").put("event_type","EXHIBITION"),"POLICY_STRUCTURE").status());
+        var tooLong=input();tooLong.put("description","가".repeat(1001));
+        assertEquals(400,http("/api/v1/simulations/validate",tooLong,"POLICY_LONG_VALIDATE").status());
+        assertEquals(400,http("/api/v1/simulations",tooLong,"POLICY_LONG_CREATE").status());
+        assertEquals(400,http("/api/v1/plans/structure",JSON.createObjectNode().put("program_name","이름").put("event_type","EXHIBITION").put("description","가".repeat(1001)),"POLICY_LONG_STRUCTURE").status());
+    }
     @Test void p06WorkerP07P08AndNoAiJobId()throws Exception{
         String id=submit();assertEquals("QUEUED",state(id));assertEquals("NOT_SENT",sendState(id));assertEquals(0,ai.calls.get());
         assertEquals(409,result(id).status());tick(id);assertEquals("COMPLETED",state(id));assertEquals(1,ai.calls.get());
