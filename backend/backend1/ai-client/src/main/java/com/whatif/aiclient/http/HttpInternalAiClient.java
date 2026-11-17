@@ -39,12 +39,23 @@ public final class HttpInternalAiClient implements InternalAiClient {
     private final OpenApiResponseValidator validator;
     private final HttpClient http;
     private final String base;
+    private final boolean bai11;
 
     public HttpInternalAiClient(AiClientSettings settings) {
         this(settings, OpenApiResponseValidator.fromClasspath());
     }
 
     public HttpInternalAiClient(AiClientSettings settings, OpenApiResponseValidator validator) {
+        this(settings, validator, false);
+    }
+
+    /** BAI-1.1 adapter; never retries HTTP automatically. Worker resend gate remains separate. */
+    public static HttpInternalAiClient bai11(AiClientSettings settings) {
+        return new HttpInternalAiClient(settings, OpenApiResponseValidator.bai11(), true);
+    }
+
+    private HttpInternalAiClient(AiClientSettings settings, OpenApiResponseValidator validator, boolean bai11) {
+        this.bai11 = bai11;
         this.settings = Objects.requireNonNull(settings);
         this.validator = Objects.requireNonNull(validator);
         this.http = HttpClient.newBuilder()
@@ -61,11 +72,21 @@ public final class HttpInternalAiClient implements InternalAiClient {
     }
 
     @Override public AiDtos.ValidateResponse validate(AiDtos.ValidateRequest request, String requestId) {
-        return call(AiOperation.I02, null, Objects.requireNonNull(request), requestId, AiDtos.ValidateResponse.class);
+        if (bai11) validateRequest(AiOperation.I02, "AIValidateRequest", Objects.requireNonNull(request));
+        AiDtos.ValidateResponse response = call(AiOperation.I02, null, Objects.requireNonNull(request), requestId, AiDtos.ValidateResponse.class);
+        if (bai11) Bai11ClientPolicy.precheck(request, response);
+        return response;
     }
 
     @Override public AiDtos.JobAccepted createJob(AiDtos.JobRequest request, String requestId) {
-        return call(AiOperation.I03, null, Objects.requireNonNull(request), requestId, AiDtos.JobAccepted.class);
+        Objects.requireNonNull(request);
+        if (bai11) {
+            Bai11ClientPolicy.job(request);
+            validateRequest(AiOperation.I03, "AIJobRequest", request);
+        }
+        AiDtos.JobAccepted accepted = call(AiOperation.I03, null, request, requestId, AiDtos.JobAccepted.class);
+        if (bai11) Bai11ClientPolicy.accepted(request, accepted);
+        return accepted;
     }
 
     @Override public AiDtos.JobStatus getJobStatus(String aiJobId, String requestId) {
@@ -78,6 +99,11 @@ public final class HttpInternalAiClient implements InternalAiClient {
 
     @Override public AiDtos.Health health() {
         return call(AiOperation.H01, null, null, null, AiDtos.Health.class);
+    }
+
+    private void validateRequest(AiOperation op, String schema, Object request) {
+        if (!validator.validate(schema, AiJson.MAPPER.valueToTree(request)).isEmpty())
+            throw AiErrorMapper.invalid(op, "outgoing request does not match " + schema, null);
     }
 
     private <T> T call(AiOperation op, String aiJobId, Object body, String requestId, Class<T> type) {
@@ -124,16 +150,16 @@ public final class HttpInternalAiClient implements InternalAiClient {
             return f.get(settings.connectTimeout().plus(read).toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             f.cancel(true);
-            throw AiErrorMapper.timeout(op, e);
+            throw AiErrorMapper.timeout(op, e, bai11);
         } catch (InterruptedException e) {
             f.cancel(true);
             Thread.currentThread().interrupt();
             throw AiErrorMapper.unavailable(op, "interrupted", e);
         } catch (ExecutionException e) {
             Throwable c = e.getCause();
-            if (c instanceof HttpConnectTimeoutException) throw AiErrorMapper.unavailable(op, "connect timeout", c);
-            if (c instanceof HttpTimeoutException) throw AiErrorMapper.timeout(op, c);
-            if (c instanceof IOException) throw AiErrorMapper.unavailable(op, "connection failed", c);
+            if (c instanceof HttpConnectTimeoutException) throw AiErrorMapper.unavailable(op, "connect timeout", c, bai11);
+            if (c instanceof HttpTimeoutException) throw AiErrorMapper.timeout(op, c, bai11);
+            if (c instanceof IOException) throw AiErrorMapper.unavailable(op, "connection failed", c, bai11);
             throw AiErrorMapper.unavailable(op, "request failed", c);
         }
     }
@@ -152,16 +178,16 @@ public final class HttpInternalAiClient implements InternalAiClient {
     }
 
     private AiClientException statusError(AiOperation op, int status, String body) {
-        if (status >= 200 && status < 300) return AiErrorMapper.status(op, status, null, false);
+        if (status >= 200 && status < 300) return AiErrorMapper.status(op, status, null, false, bai11);
         JsonNode tree;
         try {
             tree = readTree(op, body);
         } catch (AiClientException notJson) {
-            return AiErrorMapper.status(op, status, null, false);
+            return AiErrorMapper.status(op, status, null, false, bai11);
         }
         boolean apiError = validator.validate("ApiError", tree).isEmpty();
         String aiCode = apiError ? tree.get("error").get("code").stringValue() : null;
-        return AiErrorMapper.status(op, status, aiCode, apiError);
+        return AiErrorMapper.status(op, status, aiCode, apiError, bai11);
     }
 
     private static JsonNode readTree(AiOperation op, String body) {

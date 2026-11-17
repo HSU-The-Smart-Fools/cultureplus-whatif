@@ -38,13 +38,38 @@ public final class BasicScenarioValidator implements ScenarioValidator {
     private static final List<String> AGE_ORDER = List.of("UNDER_10", "10S", "20S", "30S", "40S", "50S", "60S", "70_PLUS");
     private static final Set<String> GENDERS = Set.of("F", "M", "ALL", "UNSPECIFIED");
 
+    private final boolean optionalDailyInput;
+    private final com.whatif.scenario.api.ScenarioInputPolicy policy;
+    public BasicScenarioValidator(){this(false);}
+    public BasicScenarioValidator(boolean optionalDailyInput){
+        this(optionalDailyInput ? com.whatif.scenario.api.ScenarioInputPolicy.dailyPythonDemo()
+                : com.whatif.scenario.api.ScenarioInputPolicy.standard());
+    }
+    public BasicScenarioValidator(com.whatif.scenario.api.ScenarioInputPolicy policy){
+        this.policy=java.util.Objects.requireNonNull(policy);
+        this.optionalDailyInput=!policy.descriptionRequired();
+    }
+
+    @Override public com.whatif.scenario.api.ScenarioInputPolicy inputPolicy() {
+        return policy;
+    }
+
     @Override
     public ValidationOutcome validate(ScenarioInput in) {
         List<Issue> fmt = new ArrayList<>(), biz = new ArrayList<>(), warn = new ArrayList<>();
         String name = trim(in.programName()), desc = trim(in.description());
         len(fmt, "program_name", name, 1, 100);
-        len(fmt, "description", desc, 1, 5000);
+        if(optionalDailyInput && desc==null)desc="";
+        len(fmt, "description", desc, optionalDailyInput?0:1, inputPolicy().descriptionMaxLength());
         len(fmt, "facility_id", trim(in.facilityId()), 1, 100);
+        var options=in.aiOptions();
+        if(options!=null){
+            if(inputPolicy().mode().equals("STANDARD"))fmt.add(err("ai_options","이 실행 경로는 Python 확장 입력을 지원하지 않습니다."));
+            boolean enabled=Boolean.TRUE.equals(options.interview());
+            if(options.nPersonas()!=null&&(!enabled||options.nPersonas()<4||options.nPersonas()>24))fmt.add(err("ai_options.n_personas","인터뷰 사용 시 4~24명"));
+            if(options.goalVisitors()!=null&&(options.goalVisitors()<1||options.goalVisitors()>1_000_000_000L))fmt.add(err("ai_options.goal_visitors","1~1,000,000,000명"));
+            options=new com.whatif.scenario.model.AiOptions(enabled,enabled?(options.nPersonas()==null?8:options.nPersonas()):null,options.goalVisitors());
+        }
         EventType type = enumOf(fmt, "event_type", in.eventType(), EventType.class);
         LocalDate start = date(fmt, "start_date", in.startDate()), end = date(fmt, "end_date", in.endDate());
         if ((in.planId() == null) != (in.planVersion() == null)) fmt.add(err("plan_id", "plan_id와 plan_version은 함께 보내거나 함께 생략"));
@@ -67,8 +92,10 @@ public final class BasicScenarioValidator implements ScenarioValidator {
                 }
                 days.addAll(set); // EnumSet 순서 = MON~SUN 정렬
             }
-            st = time(fmt, "operating_schedule.start_time", s.startTime());
-            et = time(fmt, "operating_schedule.end_time", s.endTime());
+            if(!optionalDailyInput || s.startTime()!=null || s.endTime()!=null){
+                st = time(fmt, "operating_schedule.start_time", s.startTime());
+                et = time(fmt, "operating_schedule.end_time", s.endTime());
+            }
             if (s.closedDates() != null) {
                 if (new HashSet<>(s.closedDates()).size() != s.closedDates().size()) fmt.add(err("operating_schedule.closed_dates", "중복 금지"));
                 for (String c : s.closedDates()) {
@@ -110,7 +137,7 @@ public final class BasicScenarioValidator implements ScenarioValidator {
 
         // ---- 업무 규칙 (형식 통과 후)
         if (start.isAfter(end)) biz.add(Issue.of("INVALID_DATE_RANGE", "시작일이 종료일보다 늦습니다.", "start_date"));
-        if (!st.isBefore(et)) biz.add(Issue.of("INVALID_TIME_RANGE", "시작 시각은 종료 시각보다 빨라야 합니다(자정 넘김 미지원).", "operating_schedule.start_time"));
+        if (st!=null && et!=null && !st.isBefore(et)) biz.add(Issue.of("INVALID_TIME_RANGE", "시작 시각은 종료 시각보다 빨라야 합니다(자정 넘김 미지원).", "operating_schedule.start_time"));
         TreeSet<LocalDate> closed = new TreeSet<>();
         for (LocalDate d : closedRaw) {
             if (d.isBefore(start) || d.isAfter(end)) biz.add(Issue.of("CLOSED_DATE_OUT_OF_PERIOD", "휴무일 " + d + "이 운영 기간 밖입니다.", "operating_schedule.closed_dates"));
@@ -136,7 +163,7 @@ public final class BasicScenarioValidator implements ScenarioValidator {
 
         NormalizedScenario n = new NormalizedScenario(name, type, desc, trim(in.facilityId()), start, end,
                 new Schedule(List.copyOf(days), st, et, List.copyOf(closed)), fee, io, ta,
-                attrs.stream().sorted().toList());
+                attrs.stream().sorted().toList(),options);
         return new ValidationOutcome(n, List.of(), biz, warn, op);
     }
 

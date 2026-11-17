@@ -1,0 +1,48 @@
+# Explicit opt-in. Python/DB stay network=none; only an isolated relay can CONNECT to api.openai.com:443.
+services:
+  backend:
+    image: cultureplus-demo-backend:openai-pilot
+    environment:
+      DEMO_OPENAI_INTERVIEW_ENABLED: "true"
+      DEMO_OPENAI_API_KEY_FILE: /run/private/openai_api_key
+      DEMO_OPENAI_MODEL: ${DEMO_OPENAI_MODEL:-gpt-6-luna}
+      DEMO_OPENAI_MAX_CALLS: "3"
+      DEMO_OPENAI_MAX_COST_USD: "0.05"
+      DEMO_OPENAI_TIMEOUT_MS: "90000"
+      DEMO_OPENAI_PROXY_PORT: "8011"
+    volumes:
+      - ${DEMO_OPENAI_SECRET_FILE:?set private secret file}:/run/private/openai_api_key:ro
+  openai-bridge:
+    image: cultureplus-demo-edge:local
+    network_mode: service:ai
+    depends_on: [openai-egress]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 32m
+    pids_limit: 32
+    volumes: [openai-sockets:/run/openai:ro]
+    entrypoint: [socat]
+    command: ["TCP-LISTEN:8011,bind=127.0.0.1,fork,reuseaddr", "UNIX-CONNECT:/run/openai/proxy.sock"]
+  openai-egress:
+    image: cultureplus-demo-ai:3.2
+    networks: [openai-egress]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    cpus: 1
+    pids_limit: 32
+    user: "0:0"
+    volumes:
+      - ./openai-egress/proxy.py:/relay.py:ro
+      - openai-sockets:/run/openai
+    tmpfs: [/tmp]
+    entrypoint: [python, -B, /relay.py]
+    # No API key, Python artifacts or LG data are mounted in the egress service.
+volumes:
+  openai-sockets:
+    name: cp_demo_${DEMO_INSTANCE_ID}_openai_sockets
+networks:
+  openai-egress:
+    name: cp_demo_${DEMO_INSTANCE_ID}_openai_egress

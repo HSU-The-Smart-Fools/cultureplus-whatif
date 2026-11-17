@@ -1,0 +1,72 @@
+# OpenAI 가상인터뷰 — 최소 정보 전송 모드
+
+## 기존 동작과 차이
+
+기존 Python v3.2 `VirtualInterview`는 LG 구성비 기반 인물과 개별 서울서베이 응답을 프롬프트에 넣는다. 그 자료의 외부 전송 허가는 이 구현에서 가정하지 않는다. Python 방문객 예측은 변경하지 않고 항상 `interview=false`로 실행한다. 선택 인터뷰는 Backend 소유 `OpenAiInterviewGateway`에서 생성하며, 기존 Python 인터뷰의 검토된 JSON 부분집합으로 변환해 같은 Worker/JSONB/P08/화면을 사용한다.
+
+외부로 보내는 동적 값은 **프로그램 유형 enum, 기간 일수, 운영요일 enum, 요금 종류 enum, 요청 인원**뿐이다. 프로그램명·설명 원문·시설명/ID·실제 날짜·목표층·예측 결과·LG 원본/집계·개별 설문·twin·페르소나 원자료는 보내지 않는다. 따라서 결과는 시설의 실제 관객을 재현한 인터뷰가 아니라 **일반 합성 인물의 최소 프로그램 조건에 대한 참고 의견**이다. 인터뷰는 방문객 예측에 반영하지 않는다.
+
+실제 LLM 결과에는 `provider=openai:gpt-6-luna` 또는 `openai:gpt-6.1-terra`, `data_basis=SYNTHETIC_PERSONAS_MINIMAL_PROGRAM`이 필수다. mock을 성공 결과로 대체하지 않는다. 기존 local provider와 저장 결과는 계속 허용한다. `decision_card` 공개 차단은 유지한다.
+
+## API와 모델
+
+- 고정 공식 목적지: `https://api.openai.com/v1/chat/completions` (Base URL `/v1`). 키를 임의 URL로 전달하는 설정은 제공하지 않는다.
+- 기본 `gpt-6-luna`, 명시적으로 선택할 수 있는 대안 `gpt-6.1-terra`. 자동 fallback 없음.
+- Chat Completions 유지: `reasoning_effort=none`, `response_format={type:json_object}`, `store=false`.
+- temperature/top_p/legacy max_tokens 미전송. `max_completion_tokens=min(16384, 1024+512*n)`.
+- 한 작업당 정확히 한 번의 batch 요청으로 n=4~24개의 답변을 요구한다. 서버 재시도 없음. 비용이 들 수 있는 불확실한 요청을 자동 재전송하지 않는다.
+- 기본 제한60초, 최대120초. 로컬 pilot은90초. Worker deadline의 남은 시간과 저장 여유를 넘지 않는다. 기존 Python 보조 프로세스 경로의20초/최대30초 정책과 별도다.
+
+공식 근거(2026-11-17 확인): [GPT-6 호환성](https://developers.openai.com/api/docs/guides/latest-model), [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra), [Chat API](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create). 두 후보는 Chat Completions와 reasoning none을 지원한다. 현재 표준 요금 추정에 사용하는 100만 토큰당 입력/출력 단가는 Luna $0.10/$0.50, Terra $1.00/$5.00이다. 실제 청구서·캐시·리전·처리 등급에 따른 비용은 별도 확인한다.
+
+## 설정
+
+일반 Spring Boot Python-sync 경로에서 기존 REAL/출력 승인 조건을 충족한 후:
+
+```properties
+whatif.ai.openai-interview-enabled=true
+whatif.ai.openai-interview.api-key-file=<repository 밖의 비밀 파일>
+whatif.ai.openai-interview.model=gpt-6-luna
+whatif.ai.openai-interview.timeout-ms=90000
+whatif.ai.openai-interview.max-calls=3
+whatif.ai.openai-interview.max-cost-usd=0.05
+```
+
+`api-key` 환경변수 주입도 지원하지만 파일/Secret 주입을 권장한다. `api-key-file`은 키 한 개만 담은 UTF-8 파일이다. 파일 경로나 키를 Git 설정에 넣지 않는다. `whatif.ai.interview-base-url`과 동시 설정하면 시작을 거부한다. Fixture·기본 MOCK/Manifest 승인을 대체하지 않는다.
+
+`max-calls`는 같은 PostgreSQL의 **영속 시연 예산**으로 적용한다. 새 마이그레이션 `V202611170001__b2_openai_interview_ledger.sql`이 필요하다. 초기 상한은 전체3회/표준 요금 예상 비용$0.05이며 서버·클라이언트를 재생성해도 사용량은 유지된다. 환경 설정은 저장된 상한을 낮출 수만 있고 자동 증액·일별 초기화·예약 만료는 없다. 별도 DB는 별도 장부이므로 여러 DB/프로젝트 전체 결제 한도는 OpenAI 측에서도 관리해야 한다.
+
+호출 전에 독립 트랜잭션으로 예약을 확정한다. 동일 simulation_id와 요청 해시의 완료 결과는 재사용하고, 다른 입력이나 미확정 호출은 재전송하지 않는다. 하나의 SENT/UNCERTAIN 인터뷰가 남으면 다른 인터뷰도 보류한다. DB/장부 오류 시 메모리 카운터로 대체하지 않고 외부 호출을 막되 기본 방문객 예측은 유지한다. 키가 없거나 인터뷰 OFF이면 예약·네트워크 호출0회다.
+
+기존 P08 OpenAI 완료 결과도 마이그레이션에서 소급 계산한다. 과거 토큰 정보는 P08에 없으므로 각 건에 보수적인$0.05를 예약하고 LEGACY/usage_unknown으로 기록한다. 실제 과거 청구액을$0.05라고 주장하는 것이 아니다. 이전3회 결과가 있는 DB를 업그레이드하면 한도가 소진된 상태로 시작한다. 임의 삭제나 초기화 대신 담당자가 기존 usage/청구 기록을 확인하고 명시적으로 예산을 조정해야 한다. 이 코드에는 자동 해제/초기화 API가 없다.
+
+입력 정책의 configured는 키 설정 여부일 뿐 권한·잔액·건강성 검증이 아니다. `openai_interview_budget`은 횟수·예상 비용을, `openai_interview_attempt`는 작업별 예약/결과/usage를 저장한다. committed_usd는 알려진 표준 예상 비용과 미확인 예약의 합계이며 실제 청구액이 아니다. 출력 토큰 한도와 입력 바이트 수+여유를 사용해 호출 전 비용을 예약하고, usage 확인 후에만 실제 보고 토큰 기준의 표준 예상 비용으로 정산한다. timeout/응답 유실은0원으로 처리하지 않는다.
+
+로컬 격리 시연은 `deploy/local-ai-demo/compose.openai.yml`을 명시적으로 추가한다. 기본 Compose는 외부에 연결하지 않는다. API 키는 Backend에만 읽기 전용 마운트된다. Python/DB의 network=none을 유지한다. 새 relay는 api.openai.com:443 CONNECT만 허용하고 JVM이 TLS 인증서를 끝까지 검증한다. relay에는 키/모델/LG 자료를 마운트하지 않는다. `DEMO_OPENAI_SECRET_FILE`에는 Git 밖의 Secret 파일 경로, `DEMO_OPENAI_MODEL`에는 모델명을 설정한다. 별도 시험 인스턴스에서 실행한다.
+
+## 검증·실패·기록
+
+- 답변 수/연속 index/관심도1~5/방문 의향 enum/필수 문자열·허용 길이·민감 패턴을 검증한다. 부분 답변·반올림한 인원·부족한 인원을 채워 반환하지 않는다.
+- AUTH_FAILED(401/403), BILLING_LIMIT(한도429), RATE_LIMIT(일반429), PROVIDER_SERVER_ERROR(5xx), INTERVIEW_TIMEOUT, INVALID_INTERVIEW_RESULT, INTERVIEW_COUNT_MISMATCH, BUDGET_LIMIT을 구분한다.
+- 인증/결제 한도/불확실한 timeout은 현재 프로세스의 후속 인터뷰를 차단한다. 별도 방문객 예측은 보존한다. 429/5xx도 자동 재시도하지 않는다.
+- 시간 초과로 응답을 못 받으면 토큰/청구 비용은 알 수 없다. 0원이라고 기록하지 않는다.
+- 로그에는 모델·시도 번호·인원·소요 시간·성공/오류 코드·토큰 사용량·표준 단가 예상 비용만 기록한다. 프롬프트·답변·키·HTTP 오류 본문은 기록하지 않는다. DISPATCHING은 시도 기록이며 공급자 수신/과금 확정 증거가 아니다.
+- 추정 비용은 usage가 존재할 때만 계산한다. 캐시 할인을 반영하지 않은 표준 요금 추정이며 청구서 대체가 아니다.
+- UI와 P08은 다음 안내를 유지한다: “본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.”
+
+새로운 외부 API를 활성화하기 전에는 실제로 전송되는 필드 허용 목록과 비밀 로그 검사를 다시 수행한다. 시설별 LG 기반/설문 기반 인터뷰로 확장하려면 데이터 외부 전송 허용 범위를 먼저 확정해야 한다.
+
+## 출력 품질 안정화
+
+새 외부 응답은 필수 텍스트1~80자, NFKC 기준 URL/연락처/키/HTML/제어문자, 정보 미제공을 미공개 사실로 단정하는 표현, LG/실제 설문/검증 성능 주장, 과도한 동일 댓글 반복을 검사한다. 적어도 절반의 댓글 문자열이 달라야 한다. 이는 실제 인물 다양성이나 정확도를 검증하는 통계 기준이 아니다. 실패하면 INTERVIEW_QUALITY_REJECTED로 보류하며 답변을 고쳐 쓰거나 유료 재생성을 하지 않는다. 기존 저장 결과는 변경하지 않는다.
+
+추가 상태: BUDGET_UNAVAILABLE(장부 확인 실패), INTERVIEW_ALREADY_DISPATCHED(같은 작업의 미확정 예약), INTERVIEW_REQUEST_CONFLICT(같은 작업·다른 입력), INTERVIEW_BUSY(다른 미확정 작업), INTERVIEW_QUALITY_REJECTED. 모두 기존 방문객 예측을 유지하는 선택 인터뷰 상태다.
+
+운영 확인은 조회만으로 수행한다:
+
+```sql
+SELECT max_calls, used_calls, max_cost_usd, committed_usd FROM openai_interview_budget WHERE budget_id=1;
+SELECT state, outcome, usage_known, count(*) FROM openai_interview_attempt GROUP BY state,outcome,usage_known;
+```
+
+금액은 표준 단가 추정이다. 가격·리전·실제 청구 차이와 과거 누락 기록이 있을 수 있으므로 OpenAI 프로젝트 사용량/청구서를 별도 대조한다. 시연 중에는 SENT/UNCERTAIN 작업을 임의로 삭제하거나 새 DB를 만들어 한도를 우회하지 않는다.

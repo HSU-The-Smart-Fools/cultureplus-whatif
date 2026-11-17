@@ -1,0 +1,137 @@
+name: cp-demo-${DEMO_INSTANCE_ID:?prepare a private instance first}
+services:
+  ai:
+    image: cultureplus-demo-ai:3.2
+    build: ./images/ai
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+    network_mode: none
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 3g
+    cpus: 4
+    pids_limit: 160
+    environment:
+      PYTHONPATH: /ai/src
+      WHATIF_RUNTIME_DIR: /runtime
+      WHATIF_ENV_FILE: /disabled/no.env
+      WHATIF_LLM_URL: ""
+      WHATIF_LLM_PROVIDER: mock
+      GEMINI_API_KEY: ""
+      OPENAI_API_KEY: ""
+      OMP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "4"
+      LOKY_MAX_CPU_COUNT: "4"
+    volumes:
+      - ${DEMO_ARTIFACT_DIR:?}:/ai:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m,uid=10001
+      - /runtime:rw,noexec,nosuid,size=256m,uid=10001
+    healthcheck:
+      test: [CMD, python, -c, "import json,urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=10))['ok']"]
+      interval: 20s
+      timeout: 15s
+      start_period: 60s
+      retries: 4
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  db:
+    image: postgres:16
+    network_mode: service:ai
+    depends_on: {ai: {condition: service_healthy}}
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1
+    environment:
+      POSTGRES_DB: cp_demo_${DEMO_INSTANCE_ID}
+      POSTGRES_USER: cp_demo
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    command: [postgres, -c, listen_addresses=127.0.0.1, -c, shared_buffers=128MB, -c, max_connections=40]
+    volumes:
+      - demo-db:/var/lib/postgresql/data
+      - ${DEMO_PRIVATE_DIR:?}/db_password:/run/secrets/db_password:ro
+      - ${DEMO_PRIVATE_DIR:?}/init-guard.sql:/docker-entrypoint-initdb.d/010-demo-guard.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U cp_demo -d cp_demo_${DEMO_INSTANCE_ID}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  backend:
+    image: cultureplus-demo-backend:local
+    build:
+      context: ../../backend/backend2/app/build/local-demo
+      dockerfile: Dockerfile.backend
+    network_mode: service:ai
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 192
+    environment:
+      DEMO_ACK: UNVERIFIED_DEMO_ONLY
+      DEMO_DB_NAME: cp_demo_${DEMO_INSTANCE_ID}
+      DEMO_INSTANCE_ID: ${DEMO_INSTANCE_ID}
+      DEMO_AI_TIMEOUT_MS: ${DEMO_AI_TIMEOUT_MS:-75000}
+    volumes:
+      - ${DEMO_ARTIFACT_DIR}:/ai:ro
+      - ${DEMO_PRIVATE_DIR}/inventory.json:/run/private/inventory.json:ro
+      - ${DEMO_PRIVATE_DIR}/policy.json:/run/private/policy.json:ro
+      - ${DEMO_PRIVATE_DIR}/db_password:/run/private/db_password:ro
+      - ${DEMO_PRIVATE_DIR}/db_marker:/run/private/db_marker:ro
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=128m,uid=10001"]
+    healthcheck:
+      test: [CMD, java, -cp, "/app/classes:/app/lib/*", localdemo.DemoHealthcheck]
+      interval: 15s
+      timeout: 10s
+      start_period: 60s
+      retries: 4
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  bridge:
+    image: cultureplus-demo-edge:local
+    build: ./images/edge
+    network_mode: service:ai
+    depends_on: {backend: {condition: service_healthy}}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    pids_limit: 64
+    volumes: [demo-sockets:/run/demo]
+    entrypoint: [socat]
+    command: ["UNIX-LISTEN:/run/demo/api.sock,fork,unlink-early,mode=0666", "TCP:127.0.0.1:8080"]
+  gateway:
+    image: cultureplus-demo-edge:local
+    depends_on: [bridge]
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 64
+    ports: ["127.0.0.1:${DEMO_HTTP_PORT:-18080}:8080"]
+    volumes:
+      - demo-sockets:/run/demo:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${DEMO_PRIVATE_DIR}/htpasswd:/run/secrets/htpasswd:ro
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,uid=10001"]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/gateway-health]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    entrypoint: [nginx, -g, "daemon off;"]
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+volumes:
+  demo-db:
+    name: cp_demo_${DEMO_INSTANCE_ID}_pgdata
+  demo-sockets:
+    name: cp_demo_${DEMO_INSTANCE_ID}_sockets

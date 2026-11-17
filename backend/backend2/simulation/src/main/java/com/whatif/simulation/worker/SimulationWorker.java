@@ -33,14 +33,25 @@ public final class SimulationWorker implements AutoCloseable {
 
     private final SimulationRepository simulations;
     private final SimulationJobProcessor processor;
+    private final SynchronousJobProcessor synchronous;
     private final WorkerSettings settings;
     private final ExecutorService executor;
     private final AtomicBoolean ticking = new AtomicBoolean(false);
 
     public SimulationWorker(WorkerDependencies deps, WorkerSettings settings, Clock clock) {
+        this(deps,settings,clock,false);
+    }
+
+    /** Enables creation only. Persisted result reads never depend on this switch. */
+    public SimulationWorker(WorkerDependencies deps, WorkerSettings settings, Clock clock, boolean publicV14Enabled) {
+        this(deps,settings,clock,publicV14Enabled,null);
+    }
+
+    public SimulationWorker(WorkerDependencies deps,WorkerSettings settings,Clock clock,boolean publicV14Enabled,SyncExecutionStore syncStore) {
         this.simulations = deps.simulations();
         this.settings = settings;
-        this.processor = new SimulationJobProcessor(deps, new AiJson(), settings, clock);
+        this.processor = new SimulationJobProcessor(deps, new AiJson(), settings, clock, publicV14Enabled);
+        this.synchronous=syncStore!=null&&deps.ai() instanceof com.whatif.aiclient.api.SynchronousAiClient?new SynchronousJobProcessor(deps,syncStore,settings,publicV14Enabled):null;
         this.executor = Executors.newFixedThreadPool(settings.maxConcurrentJobs(), new WorkerThreads());
     }
 
@@ -60,7 +71,10 @@ public final class SimulationWorker implements AutoCloseable {
             }
             List<Future<TickResult.JobResult>> running = new ArrayList<>(claimed.size());
             for (SimulationRow row : claimed) {
-                running.add(executor.submit(() -> new TickResult.JobResult(row.simulationId(), processor.process(row))));
+                running.add(executor.submit(() -> new TickResult.JobResult(row.simulationId(),
+                        SyncExecutionSnapshot.matches(row.aiRequestJson())
+                                ? synchronous==null?processor.rejectSync(row):synchronous.process(row)
+                                : processor.process(row))));
             }
             List<TickResult.JobResult> results = new ArrayList<>(running.size());
             for (int i = 0; i < running.size(); i++) {

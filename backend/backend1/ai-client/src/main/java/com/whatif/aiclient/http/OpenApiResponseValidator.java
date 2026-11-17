@@ -51,11 +51,19 @@ public final class OpenApiResponseValidator {
 
     /** jar의 contract/openapi_v1.3.json (ai-client build.gradle processResources가 docs/contract에서 넣는다). */
     public static OpenApiResponseValidator fromClasspath() {
-        try (InputStream in = OpenApiResponseValidator.class.getClassLoader().getResourceAsStream(CLASSPATH_SPEC)) {
-            if (in == null) throw new IllegalStateException(CLASSPATH_SPEC + " 없음");
+        return fromClasspath(CLASSPATH_SPEC);
+    }
+
+    public static OpenApiResponseValidator bai11() {
+        return fromClasspath("contract/ai-bai-1.1.json");
+    }
+
+    private static OpenApiResponseValidator fromClasspath(String resource) {
+        try (InputStream in = OpenApiResponseValidator.class.getClassLoader().getResourceAsStream(resource)) {
+            if (in == null) throw new IllegalStateException(resource + " 없음");
             return new OpenApiResponseValidator(JsonMapper.builder().build().readTree(in));
         } catch (java.io.IOException e) {
-            throw new IllegalStateException(CLASSPATH_SPEC + " 읽기 실패", e);
+            throw new IllegalStateException(resource + " 읽기 실패", e);
         }
     }
 

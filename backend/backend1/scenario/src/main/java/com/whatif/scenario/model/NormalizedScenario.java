@@ -26,7 +26,12 @@ public record NormalizedScenario(
         Fee fee,
         IndoorOutdoor indoorOutdoor,
         TargetAudience targetAudience,
-        List<String> confirmedAttributes) {
+        List<String> confirmedAttributes,
+        AiOptions aiOptions) {
+    public NormalizedScenario(String programName,EventType eventType,String description,String facilityId,LocalDate startDate,LocalDate endDate,
+                              Schedule operatingSchedule,Fee fee,IndoorOutdoor indoorOutdoor,TargetAudience targetAudience,List<String> confirmedAttributes){
+        this(programName,eventType,description,facilityId,startDate,endDate,operatingSchedule,fee,indoorOutdoor,targetAudience,confirmedAttributes,null);
+    }
 
     public enum EventType { EXHIBITION, EXPERIENCE, EDUCATION, PERFORMANCE }
     public enum FeeType { FREE, PAID, PARTIAL, UNDECIDED }
@@ -56,8 +61,8 @@ public record NormalizedScenario(
         List<String> days = new ArrayList<>();
         for (DayOfWeek d : operatingSchedule.daysOfWeek()) days.add(DOW[d.getValue() - 1]);
         s.put("days_of_week", days);
-        s.put("start_time", operatingSchedule.startTime().format(HM));
-        s.put("end_time", operatingSchedule.endTime().format(HM));
+        s.put("start_time", operatingSchedule.startTime()==null?null:operatingSchedule.startTime().format(HM));
+        s.put("end_time", operatingSchedule.endTime()==null?null:operatingSchedule.endTime().format(HM));
         List<String> closed = new ArrayList<>();
         for (LocalDate d : operatingSchedule.closedDates()) closed.add(d.toString());
         s.put("closed_dates", closed);
@@ -78,6 +83,12 @@ public record NormalizedScenario(
             m.put("target_audience", t);
         }
         m.put("confirmed_attributes", new ArrayList<>(confirmedAttributes));
+        if(aiOptions!=null){
+            Map<String,Object> options=new LinkedHashMap<>();options.put("interview",Boolean.TRUE.equals(aiOptions.interview()));
+            if(aiOptions.nPersonas()!=null)options.put("n_personas",aiOptions.nPersonas());
+            if(aiOptions.goalVisitors()!=null)options.put("goal_visitors",aiOptions.goalVisitors());
+            m.put("ai_options",options);
+        }
         return m;
     }
 }

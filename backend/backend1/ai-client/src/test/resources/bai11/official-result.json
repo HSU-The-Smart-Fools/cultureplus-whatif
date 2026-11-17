@@ -1,0 +1,274 @@
+{
+  "ai_job_id": "aij_test_official",
+  "simulation_id": "sim_test_official",
+  "status": "COMPLETED",
+  "data_mode": "REAL",
+  "forecast_origin": "2026-11-15",
+  "prediction": {
+    "target_definition": {
+      "target": "OFFICIAL_ATTENDANCE",
+      "unit": "PERSONS",
+      "aggregation_unit": "REQUEST_RELATIVE_7_DAY_OPERATING_DAYS",
+      "is_unique_persons": null,
+      "period_aggregation": "SUM_OF_WEEKLY_METRICS",
+      "point_estimate_type": "UNSPECIFIED"
+    },
+    "data_snapshot_id": "contract_test_snapshot",
+    "source_cutoffs": [
+      {
+        "source": "SYNTHETIC_CONTRACT_TEST_ONLY",
+        "observed_through": "2026-11-14",
+        "available_at": "2026-11-15T00:00:00+09:00",
+        "snapshot_id": "contract_test_snapshot",
+        "reason_code": null
+      }
+    ],
+    "model_version": "contract_test_composite",
+    "executed_model_version": "contract_test_composite",
+    "scenario_runs": [
+      {
+        "scenario": "WITH_PROGRAM",
+        "run_status": "EXECUTED",
+        "model_version": "contract_test_composite",
+        "data_snapshot_id": "contract_test_snapshot",
+        "forecast_origin": "2026-11-15",
+        "feature_set_version": "contract_test_composite_features",
+        "target_week_start_dates": [
+          "2026-11-16",
+          "2026-11-23"
+        ],
+        "excluded_feature_groups": [],
+        "reason_code": null
+      },
+      {
+        "scenario": "WITHOUT_PROGRAM",
+        "run_status": "EXECUTED",
+        "model_version": "contract_test_composite",
+        "data_snapshot_id": "contract_test_snapshot",
+        "forecast_origin": "2026-11-15",
+        "feature_set_version": "contract_test_composite_features",
+        "target_week_start_dates": [
+          "2026-11-16",
+          "2026-11-23"
+        ],
+        "excluded_feature_groups": [
+          "NEW_PROGRAM"
+        ],
+        "reason_code": null
+      }
+    ],
+    "baseline": {
+      "method": "BASELINE_FORECAST_X_EFFECT_RATIO",
+      "is_counterfactual": true,
+      "counterfactual_basis": "MODEL_CONDITIONAL",
+      "selection_rule": "EXCLUDE_NEW_PROGRAM",
+      "period_total": 300,
+      "validation_status": "REFERENCE_ONLY",
+      "provenance": "MODEL",
+      "reason_code": "MODEL_VALIDATION_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    "weekly_predictions": [
+      {
+        "week": {
+          "year": null,
+          "month": null,
+          "week_of_month": null,
+          "window_index": 1,
+          "start_date": "2026-11-16",
+          "end_date": "2026-11-22",
+          "overlap_start_date": "2026-11-16",
+          "overlap_end_date": "2026-11-22",
+          "program_operating_days": [
+            "2026-11-21",
+            "2026-11-22"
+          ]
+        },
+        "baseline": 100,
+        "with_program": {
+          "estimate": 110,
+          "lower": null,
+          "upper": null,
+          "interval_reason_code": "WEEKLY_INTERVAL_UNAVAILABLE"
+        },
+        "comparison": {
+          "absolute_change": 10,
+          "percent_change": 10,
+          "comparison_type": "MODEL_SCENARIO_DIFFERENCE",
+          "is_causal_effect": false,
+          "reason_code": null
+        },
+        "provenance": "MODEL"
+      },
+      {
+        "week": {
+          "year": null,
+          "month": null,
+          "week_of_month": null,
+          "window_index": 2,
+          "start_date": "2026-11-23",
+          "end_date": "2026-11-29",
+          "overlap_start_date": "2026-11-23",
+          "overlap_end_date": "2026-11-29",
+          "program_operating_days": [
+            "2026-11-28",
+            "2026-11-29"
+          ]
+        },
+        "baseline": 200,
+        "with_program": {
+          "estimate": 220,
+          "lower": null,
+          "upper": null,
+          "interval_reason_code": "WEEKLY_INTERVAL_UNAVAILABLE"
+        },
+        "comparison": {
+          "absolute_change": 20,
+          "percent_change": 10,
+          "comparison_type": "MODEL_SCENARIO_DIFFERENCE",
+          "is_causal_effect": false,
+          "reason_code": null
+        },
+        "provenance": "MODEL"
+      }
+    ],
+    "period_summary": {
+      "baseline_total": 300,
+      "with_program_total": 330,
+      "lower": null,
+      "upper": null,
+      "interval_reason_code": "INTERVAL_NOT_VALIDATED_FOR_SCHEDULE",
+      "aggregation_note_code": "REQUEST_OPERATING_DAYS_ONLY",
+      "requested_start_date": "2026-11-16",
+      "requested_end_date": "2026-11-29",
+      "aggregated_start_date": "2026-11-21",
+      "aggregated_end_date": "2026-11-29",
+      "week_count": 2
+    },
+    "comparison": {
+      "absolute_change": 30,
+      "percent_change": 10,
+      "comparison_type": "MODEL_SCENARIO_DIFFERENCE",
+      "is_causal_effect": false,
+      "reason_code": null
+    },
+    "audience": null,
+    "dwell": null,
+    "historical_analogs": [],
+    "applied_features": [
+      {
+        "name": "test_program_schedule",
+        "purpose": "PREDICTION",
+        "provenance": "MODEL",
+        "feature_group": "NEW_PROGRAM"
+      }
+    ],
+    "omitted_features_with_reasons": [],
+    "input_application": [
+      {
+        "field": "facility_id",
+        "status": "APPLIED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "start_date",
+        "status": "APPLIED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "end_date",
+        "status": "APPLIED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "event_type",
+        "status": "APPLIED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "operating_schedule",
+        "status": "PARTIALLY_APPLIED",
+        "reason_code": "DAILY_GRAIN_ONLY"
+      },
+      {
+        "field": "program_name",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "description",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "fee",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "target_audience",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "indoor_outdoor",
+        "status": "STORED",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      },
+      {
+        "field": "confirmed_attributes",
+        "status": "NOT_APPLICABLE",
+        "reason_code": "NOT_MODEL_VALIDATED"
+      }
+    ],
+    "data_quality": {
+      "sufficiency": "UNKNOWN",
+      "analog_count": 0,
+      "training_row_count": null,
+      "rare_conditions": [],
+      "out_of_range_inputs": [],
+      "reason_codes": [
+        "SYNTHETIC_CONTRACT_TEST_ONLY"
+      ]
+    },
+    "validation_metrics": null,
+    "limitations": [
+      {
+        "code": "NOT_CAUSAL",
+        "message": "Synthetic contract test; not an actual model output.",
+        "field": null
+      },
+      {
+        "code": "MODEL_CONDITIONAL_DIFFERENCE",
+        "message": "Synthetic contract test; not an actual model output.",
+        "field": null
+      },
+      {
+        "code": "MODEL_VALIDATION_NOT_INDEPENDENTLY_VERIFIED",
+        "message": "Synthetic contract test; not an actual model output.",
+        "field": null
+      },
+      {
+        "code": "DAILY_GRAIN_ONLY",
+        "message": "Synthetic contract test; not an actual model output.",
+        "field": null
+      },
+      {
+        "code": "OFFICIAL_ATTENDANCE_NOT_CULTUREPLUS",
+        "message": "Synthetic contract test; not an actual model output.",
+        "field": null
+      },
+      {
+        "code": "BACKGROUND_SCHEDULE_ASSUMPTION",
+        "message": "Synthetic contract test; not an actual model output.",
+        "field": null
+      }
+    ],
+    "unavailable_metrics": [
+      {
+        "metric": "weekly_interval",
+        "reason_code": "WEEKLY_INTERVAL_UNAVAILABLE"
+      }
+    ],
+    "fallback_reason_code": null
+  }
+}

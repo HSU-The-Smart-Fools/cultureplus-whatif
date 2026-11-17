@@ -31,6 +31,8 @@ public final class AiPrecheck {
     public AiPrecheck(InternalAiClient ai) {
         this.ai = Objects.requireNonNull(ai, "ai");
     }
+    public boolean synchronous(){return ai instanceof com.whatif.aiclient.api.SynchronousAiClient;}
+    public String synchronousContract(){return ai instanceof com.whatif.aiclient.api.SynchronousAiClient sync?sync.outputContract():null;}
 
     public ValidateResponse validate(PreparedScenario prepared, LocalDate forecastOrigin, DataMode dataMode,
                                      String requestId) {

@@ -64,3 +64,8 @@ whatif:
     retry-max: 10s
     # AI의 I03 멱등 보장(같은 simulation_id·payload → 같은 ai_job_id)이 구현·시험된 뒤에만 true (CONTRACT 4장 I03 멱등 항목)
     i03-resend-allowed: false
+
+# Public 1.4 creation only; stored versions are restored independently.
+whatif.simulation.public-result-v14-enabled: ${WHATIF_PUBLIC_RESULT_V14_ENABLED:false}
+# python-sync compatibility also requires this creation opt-in; stored versions remain readable with it off.
+# Sync execution: advisory global gate + durable uncertainty fencing + lease/3 heartbeat; no I03 resend.

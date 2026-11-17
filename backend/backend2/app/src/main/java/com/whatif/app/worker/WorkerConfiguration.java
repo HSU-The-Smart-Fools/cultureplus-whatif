@@ -9,6 +9,7 @@ import com.whatif.simulation.persistence.SimulationResultRepository;
 import com.whatif.simulation.worker.SimulationWorker;
 import com.whatif.simulation.worker.WorkerDependencies;
 import com.whatif.simulation.worker.WorkerSettings;
+import com.whatif.simulation.worker.SyncExecutionStore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -20,6 +21,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
+import org.springframework.beans.factory.annotation.Value;
 
 /**
  * DB worker 조립. whatif.worker.enabled=true일 때만 Bean과 스케줄이 생긴다(기본 꺼짐).
@@ -38,13 +40,15 @@ public class WorkerConfiguration implements SchedulingConfigurer {
 
     public WorkerConfiguration(WorkerProperties properties, SimulationRepository simulations, PlanRepository plans,
                                SimulationResultRepository results, InternalAiClient ai, AiResultValidator validator,
-                               PlatformTransactionManager transactionManager) {
+                               PlatformTransactionManager transactionManager,
+                               SyncExecutionStore syncStore,
+                               @Value("${whatif.simulation.public-result-v14-enabled:false}") boolean publicV14Enabled) {
         this.properties = properties;
         this.worker = new SimulationWorker(
                 new WorkerDependencies(simulations, plans, results, ai, validator, new TransactionTemplate(transactionManager)),
                 new WorkerSettings(properties.maxConcurrentJobs(), properties.lease(), properties.pollInterval(),
                         new RetryBackoff(properties.retryInitial(), properties.retryMax()), properties.i03ResendAllowed()),
-                Clock.systemUTC());
+                Clock.systemUTC(), publicV14Enabled,syncStore);
     }
 
     @Bean(destroyMethod = "close")

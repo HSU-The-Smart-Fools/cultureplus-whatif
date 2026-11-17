@@ -2,7 +2,9 @@
    core.js — 여러 화면이 같이 쓰는 도구와 입력 상태(S)
    ========================================================= */
 
+import { inputPolicyIssues, aiOptionsIssues } from './input-policy.js';
 export const $ = id => document.getElementById(id);
+export const INPUT = { policy: null };
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const pad = n => String(n).padStart(2, '0');
 export const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -26,6 +28,7 @@ export const fmtT = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;   // 분(0
 
 /* ---------- 입력 상태: 사용자가 고른 값은 전부 여기 ---------- */
 export const S = {
+  interview:false, nPersonas:8, goalVisitors:'',
   place: null,                       // {facility_id, name, facility_type, region, address, ...} (P02 응답 그대로)
   placeDetail: null,                 // P03 응답 (supported · data_coverage) 또는 { error }
   etype: null,                       // 프로그램 유형 코드 1개 (EXHIBITION · EXPERIENCE · EDUCATION · PERFORMANCE)
@@ -34,10 +37,11 @@ export const S = {
   offD: new Set(),                   // 특정 휴무일 'YYYY-MM-DD' (기간 안, 원래 여는 날만)
   calMode: 'range',                  // 달력 누르기: 'range' 기간 고르기 · 'off' 특정 휴무일 지정
   view: { y: TODAY.getFullYear(), m: TODAY.getMonth() },
-  t0: 600, t1: 1200,                 // 운영 시작·종료 시각 (자정부터 분, 30분 단위 · 00:00~23:30 · 자정 넘김 없음)
+  t0: null, t1: null,                // No hidden defaults: standard mode requires explicit user choices.
   kws: [],                           // (키워드 입력은 화면에서 뺐음 · 요청에도 보내지 않음)
   /* 선택 항목 — 비워 두면 요청에서 키 자체를 뺍니다 (null로 보내면 400) */
-  fee: { adult: '', youth: '', child: '' },   // 직접 입력한 1인 요금 (원)
+  feeType: 'NONE',                   // 요금 선택: NONE(미정·보내지 않음) · FREE · PAID
+  fee: { adult: '', youth: '', child: '' },   // 직접 입력한 1인 요금 (원) · 청소년은 화면에서 뺌 (B안 미지원)
   io: new Set(),                     // 실내 · 야외 (둘 다 고르면 MIXED)
   ages: new Set(),                   // 화면 연령 칸: ALL · U20 · 20S … 70_PLUS
   gender: new Set()                  // F · M (둘 다 고르면 ALL)
@@ -75,10 +79,11 @@ export function offText() {
 
 /* 설명 글 = 사용자가 쓴 설명 (+ 키워드 한 줄). 키워드는 계약에 자리가 없어 여기에 붙입니다. */
 export function descriptionText() {
+  /* 설명은 선택 입력. 비어 있으면 빈 문자열 그대로 보냄 (프로젝트명으로 대체하지 않음 · 백엔드 11/17 확정) */
   const d = ($('pdesc')?.value || '').trim(), extra = [];
   /* 청소년 요금은 계약 v1.3에 자리가 없어 설명 끝에 붙여 보냄 (예측 미반영) */
   if (S.fee.youth !== '' && S.fee.youth != null) extra.push(`청소년 요금: ${Math.max(0, Math.round(+S.fee.youth)).toLocaleString()}원`);
-  return extra.length ? `${d}\n\n${extra.join('\n')}` : d;
+  return extra.length ? [d, extra.join('\n')].filter(Boolean).join('\n\n') : d;
 }
 
 /* 화면 연령 칸 → 계약 연령 코드 (UNDER_10 · 10S · 20S … 70_PLUS) */
@@ -93,6 +98,8 @@ export function ageCodes() {
 }
 /* 요금 입력 → 계약 fee (모두 비우면 키 자체를 뺌) */
 export function feeBody() {
+  if (S.feeType === 'NONE') return null;
+  if (S.feeType === 'FREE') return { fee_type: 'FREE', adult_fee_krw: 0, child_fee_krw: null, fee_basis: 'PER_PERSON' };
   const v = k => (S.fee[k] === '' || S.fee[k] == null) ? null : Math.max(0, Math.round(+S.fee[k]));
   const a = v('adult'), y = v('youth'), c = v('child'), all = [a, y, c].filter(x => x !== null);
   if (!all.length) return null;
@@ -105,6 +112,8 @@ export function feeBody() {
    ※ 계약서에 없는 키를 하나라도 넣으면 서버가 400으로 거절합니다. */
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];   // 계약서 요일 순서 MON~SUN
 export function toScenarioInput() {
+  const issues = scenarioInputIssues();
+  if (issues.length) throw new Error(issues.join(' '));
   const e = S.end || S.start;
   const body = {
     program_name: $('pname').value.trim(),
@@ -114,19 +123,31 @@ export function toScenarioInput() {
     start_date: dkey(S.start),
     end_date: dkey(e),
     operating_schedule: {
-      days_of_week: MON_FIRST.filter(i => !S.offW.has(i)).map(i => DAY_CODES[i]),   // 쉬는 요일 → 여는 요일
-      start_time: fmtT(S.t0),
-      end_time: fmtT(S.t1)
+      days_of_week: MON_FIRST.filter(i => !S.offW.has(i)).map(i => DAY_CODES[i])   // 쉬는 요일 → 여는 요일
+      /* Times are added only for the standard contract, from explicit user choices. */
     },
     confirmed_attributes: []
   };
   cleanOffD();
+  if(INPUT.policy.ai_options_supported){
+    body.ai_options={interview:S.interview};
+    if(S.interview)body.ai_options.n_personas=Number(S.nPersonas);
+    if(S.goalVisitors!==''&&S.goalVisitors!=null)body.ai_options.goal_visitors=Number(S.goalVisitors);
+  }
+  if (INPUT.policy.operating_time_required) {
+    body.operating_schedule.start_time = fmtT(S.t0);
+    body.operating_schedule.end_time = fmtT(S.t1);
+  }
   if (S.offD.size) body.operating_schedule[OFF_DATES_KEY] = [...S.offD].sort();   // 특정 휴무일 (YYYY-MM-DD)
   const fee = feeBody(); if (fee) body.fee = fee;
   if (S.io.size) body.indoor_outdoor = S.io.size === 2 ? 'MIXED' : [...S.io][0];
   const ages = ageCodes(), gender = S.gender.size === 2 ? 'ALL' : S.gender.size ? [...S.gender][0] : null;
   if (ages.length || gender) body.target_audience = { age_groups: ages, gender };
   return body;
+}
+
+export function scenarioInputIssues() {
+  return [...inputPolicyIssues(INPUT.policy, descriptionText(), S.t0 == null ? null : fmtT(S.t0), S.t1 == null ? null : fmtT(S.t1)),...aiOptionsIssues(INPUT.policy,S)];
 }
 
 /* ---------- 새로고침 복원: 실행 중·완료된 검증을 브라우저에 보관 (계약서 8장) ---------- */

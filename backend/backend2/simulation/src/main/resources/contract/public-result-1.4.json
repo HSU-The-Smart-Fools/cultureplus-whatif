@@ -1,0 +1,1442 @@
+{
+  "components": {
+    "schemas": {
+      "Analog": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "event_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "facility_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "period": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "start_date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "end_date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "required": [
+              "start_date",
+              "end_date"
+            ]
+          },
+          "actual_weekly_visits_avg": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "matched_conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "different_conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "MOCK",
+              "DATA"
+            ]
+          }
+        },
+        "required": [
+          "event_id",
+          "event_name",
+          "facility_id",
+          "period",
+          "actual_weekly_visits_avg",
+          "matched_conditions",
+          "different_conditions",
+          "provenance"
+        ]
+      },
+      "AppliedFeature": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "PREDICTION",
+              "BASELINE",
+              "ANALOG",
+              "REFERENCE_STATS"
+            ]
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "MOCK",
+              "DATA",
+              "MODEL"
+            ]
+          },
+          "feature_group": {
+            "type": "string",
+            "enum": [
+              "FACILITY_PROFILE",
+              "CALENDAR",
+              "HORIZON",
+              "KNOWN_CONCURRENT_EVENTS",
+              "NEW_PROGRAM",
+              "MOCK_FIXTURE"
+            ],
+            "description": "NEW_PROGRAM 그룹만 Before 계산에서 제외된다."
+          }
+        },
+        "required": [
+          "name",
+          "purpose",
+          "provenance",
+          "feature_group"
+        ]
+      },
+      "Baseline": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "같은 미래 운영일의 신규 프로그램 미포함 모델 조건. 공식 관람객 모델은 별도 F baseline과 G 효과비율을 결합하는 composite pipeline이며 MODEL_WITHOUT_PROGRAM 단일모델 실행으로 가장하지 않는다.",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "BASELINE_FORECAST_X_EFFECT_RATIO"
+            ]
+          },
+          "is_counterfactual": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "모델 입력상 가상 조건이라는 뜻. 검증된 인과적 반사실이 아니다(counterfactual_basis 참조)."
+          },
+          "counterfactual_basis": {
+            "type": "string",
+            "enum": [
+              "MODEL_CONDITIONAL"
+            ]
+          },
+          "selection_rule": {
+            "type": "string",
+            "enum": [
+              "EXCLUDE_NEW_PROGRAM"
+            ]
+          },
+          "period_total": {
+            "type": "number",
+            "nullable": false,
+            "minimum": 0
+          },
+          "validation_status": {
+            "type": "string",
+            "enum": [
+              "REFERENCE_ONLY"
+            ],
+            "description": "기존 REAL FACILITY_INFLOW는 VALIDATED 규칙 유지. 새 OFFICIAL_ATTENDANCE 참고 시뮬레이션은 REFERENCE_ONLY와 한계 고지를 사용한다. MOCK은 NOT_EVALUATED."
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "MODEL"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "method",
+          "is_counterfactual",
+          "counterfactual_basis",
+          "selection_rule",
+          "period_total",
+          "validation_status",
+          "provenance",
+          "reason_code"
+        ]
+      },
+      "Comparison": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "absolute_change": {
+            "type": "number",
+            "nullable": true
+          },
+          "percent_change": {
+            "type": "number",
+            "nullable": true
+          },
+          "comparison_type": {
+            "type": "string",
+            "enum": [
+              "MODEL_SCENARIO_DIFFERENCE"
+            ]
+          },
+          "is_causal_effect": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "absolute_change",
+          "percent_change",
+          "comparison_type",
+          "is_causal_effect",
+          "reason_code"
+        ],
+        "description": "동일 모델에서 프로그램 조건 유무에 따른 예측 차이. 순증 방문객·인과효과가 아니다."
+      },
+      "DataQuality": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sufficiency": {
+            "type": "string",
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW",
+              "UNKNOWN"
+            ]
+          },
+          "analog_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "training_row_count": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "rare_conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "out_of_range_inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        },
+        "required": [
+          "sufficiency",
+          "analog_count",
+          "training_row_count",
+          "rare_conditions",
+          "out_of_range_inputs",
+          "reason_codes"
+        ]
+      },
+      "Facility": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "facility_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "facility_type": {
+            "type": "string",
+            "enum": [
+              "ART_MUSEUM",
+              "MUSEUM",
+              "SCIENCE_MUSEUM",
+              "EXHIBITION_HALL",
+              "OTHER"
+            ]
+          },
+          "region": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true,
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "type": "number",
+            "nullable": true,
+            "minimum": -180,
+            "maximum": 180
+          },
+          "indoor_outdoor": {
+            "type": "string",
+            "enum": [
+              "INDOOR",
+              "OUTDOOR",
+              "MIXED",
+              null
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "facility_id",
+          "name",
+          "facility_type",
+          "region",
+          "address",
+          "lat",
+          "lon",
+          "indoor_outdoor"
+        ]
+      },
+      "Fee": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fee_type": {
+            "type": "string",
+            "enum": [
+              "FREE",
+              "PAID",
+              "PARTIAL",
+              "UNDECIDED"
+            ]
+          },
+          "adult_fee_krw": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "child_fee_krw": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "fee_basis": {
+            "type": "string",
+            "enum": [
+              "PER_PERSON",
+              "PER_SESSION",
+              "PACKAGE",
+              "UNKNOWN"
+            ]
+          }
+        },
+        "required": [
+          "fee_type"
+        ]
+      },
+      "InputApplication": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "STORED",
+              "NOT_APPLICABLE",
+              "PARTIALLY_APPLIED"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "field",
+          "status",
+          "reason_code"
+        ]
+      },
+      "Issue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "field": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "field"
+        ]
+      },
+      "NormalizedScenario": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "program_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "EXHIBITION"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          },
+          "facility_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "operating_schedule": {
+            "$ref": "#/components/schemas/NormalizedSchedule"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/Fee"
+          },
+          "indoor_outdoor": {
+            "type": "string",
+            "enum": [
+              "INDOOR",
+              "OUTDOOR",
+              "MIXED",
+              null
+            ],
+            "nullable": true
+          },
+          "target_audience": {
+            "$ref": "#/components/schemas/TargetAudience"
+          },
+          "confirmed_attributes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "uniqueItems": true,
+            "maxItems": 0
+          }
+        },
+        "required": [
+          "program_name",
+          "event_type",
+          "description",
+          "facility_id",
+          "start_date",
+          "end_date",
+          "operating_schedule",
+          "confirmed_attributes"
+        ]
+      },
+      "NormalizedSchedule": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "days_of_week": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MON",
+                "TUE",
+                "WED",
+                "THU",
+                "FRI",
+                "SAT",
+                "SUN"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "start_time": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "end_time": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "closed_dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "uniqueItems": true,
+            "maxItems": 366,
+            "description": "정규화된 휴무일: 오름차순, 중복 없음, 기간 안의 날짜만."
+          }
+        },
+        "required": [
+          "days_of_week",
+          "start_time",
+          "end_time",
+          "closed_dates"
+        ]
+      },
+      "OmittedFeature": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "feature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "reason_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "feature",
+          "reason_code"
+        ]
+      },
+      "PeriodSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "baseline_total": {
+            "type": "number",
+            "nullable": false,
+            "minimum": 0
+          },
+          "with_program_total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "lower": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "upper": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "interval_reason_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "aggregation_note_code": {
+            "type": "string",
+            "enum": [
+              "REQUEST_OPERATING_DAYS_ONLY"
+            ]
+          },
+          "requested_start_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "requested_end_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "aggregated_start_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "aggregated_end_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "week_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "baseline_total",
+          "with_program_total",
+          "lower",
+          "upper",
+          "interval_reason_code",
+          "aggregation_note_code",
+          "requested_start_date",
+          "requested_end_date",
+          "aggregated_start_date",
+          "aggregated_end_date",
+          "week_count"
+        ]
+      },
+      "PlanSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "plan_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "facility": {
+            "$ref": "#/components/schemas/Facility"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/NormalizedScenario"
+          }
+        },
+        "required": [
+          "plan_id",
+          "plan_version",
+          "facility",
+          "scenario"
+        ]
+      },
+      "ScenarioRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "WITH_PROGRAM",
+              "WITHOUT_PROGRAM"
+            ]
+          },
+          "run_status": {
+            "type": "string",
+            "enum": [
+              "EXECUTED"
+            ]
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "nullable": false
+          },
+          "data_snapshot_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "nullable": false
+          },
+          "forecast_origin": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "nullable": false
+          },
+          "feature_set_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "nullable": false
+          },
+          "target_week_start_dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "excluded_feature_groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NEW_PROGRAM"
+              ]
+            },
+            "maxItems": 1
+          },
+          "reason_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "scenario",
+          "run_status",
+          "model_version",
+          "data_snapshot_id",
+          "forecast_origin",
+          "feature_set_version",
+          "target_week_start_dates",
+          "excluded_feature_groups",
+          "reason_code"
+        ]
+      },
+      "Share": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "share": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "reason_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code",
+          "share",
+          "reason_code"
+        ]
+      },
+      "SimulationResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract_version": {
+            "type": "string",
+            "enum": [
+              "1.4.0"
+            ]
+          },
+          "simulation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETED"
+            ]
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "REAL"
+            ]
+          },
+          "forecast_origin": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanSnapshot"
+          },
+          "target_definition": {
+            "$ref": "#/components/schemas/TargetDefinition"
+          },
+          "data_snapshot_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "source_cutoffs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceCutoff"
+            },
+            "minItems": 1
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "접수 시 I02로 고정한 선택 모델 버전"
+          },
+          "executed_model_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "실제 실행 모델 버전. COMPLETED는 model_version과 같고, FALLBACK은 I02가 허용한 fallback_model_versions 중 하나."
+          },
+          "scenario_runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioRun"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/Baseline"
+          },
+          "weekly_predictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeeklyPrediction"
+            },
+            "minItems": 1
+          },
+          "period_summary": {
+            "$ref": "#/components/schemas/PeriodSummary"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/Comparison"
+          },
+          "audience": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "REFERENCE_STATS"
+                ]
+              },
+              "provenance": {
+                "type": "string",
+                "enum": [
+                  "MOCK",
+                  "DATA"
+                ]
+              },
+              "reference_period": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "start_date",
+                  "end_date"
+                ]
+              },
+              "source_snapshot_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "age_share": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              },
+              "gender_share": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              },
+              "target_comparison": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0,
+                "maximum": 1
+              },
+              "reason_code": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "basis",
+              "provenance",
+              "reference_period",
+              "source_snapshot_id",
+              "age_share",
+              "gender_share",
+              "target_comparison",
+              "reason_code"
+            ],
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "dwell": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "REFERENCE_STATS"
+                ]
+              },
+              "provenance": {
+                "type": "string",
+                "enum": [
+                  "MOCK",
+                  "DATA"
+                ]
+              },
+              "reference_period": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "start_date",
+                  "end_date"
+                ]
+              },
+              "source_snapshot_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "bucket_definition_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "bucket_share": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              },
+              "reason_code": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "basis",
+              "provenance",
+              "reference_period",
+              "source_snapshot_id",
+              "bucket_definition_id",
+              "bucket_share",
+              "reason_code"
+            ],
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "historical_analogs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Analog"
+            },
+            "maxItems": 0
+          },
+          "applied_features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppliedFeature"
+            }
+          },
+          "omitted_features_with_reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OmittedFeature"
+            }
+          },
+          "input_application": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InputApplication"
+            }
+          },
+          "data_quality": {
+            "$ref": "#/components/schemas/DataQuality"
+          },
+          "validation_metrics": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "wape": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0
+              },
+              "interval_target_coverage": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0,
+                "maximum": 1
+              },
+              "interval_observed_coverage": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0,
+                "maximum": 1
+              },
+              "evaluated_on": {
+                "type": "string",
+                "nullable": true
+              },
+              "reason_code": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "wape",
+              "interval_target_coverage",
+              "interval_observed_coverage",
+              "evaluated_on",
+              "reason_code"
+            ],
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          },
+          "unavailable_metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnavailableMetric"
+            }
+          },
+          "fallback_reason_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "contract_version",
+          "simulation_id",
+          "status",
+          "data_mode",
+          "forecast_origin",
+          "plan",
+          "target_definition",
+          "data_snapshot_id",
+          "source_cutoffs",
+          "model_version",
+          "executed_model_version",
+          "scenario_runs",
+          "baseline",
+          "weekly_predictions",
+          "period_summary",
+          "comparison",
+          "audience",
+          "dwell",
+          "historical_analogs",
+          "applied_features",
+          "omitted_features_with_reasons",
+          "input_application",
+          "data_quality",
+          "validation_metrics",
+          "limitations",
+          "unavailable_metrics",
+          "fallback_reason_code"
+        ]
+      },
+      "SourceCutoff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "observed_through": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "nullable": true
+          },
+          "available_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?\\+09:00$",
+            "nullable": true
+          },
+          "snapshot_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "reason_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "source",
+          "observed_through",
+          "available_at",
+          "snapshot_id",
+          "reason_code"
+        ]
+      },
+      "TargetAudience": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "age_groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "UNDER_10",
+                "10S",
+                "20S",
+                "30S",
+                "40S",
+                "50S",
+                "60S",
+                "70_PLUS"
+              ]
+            },
+            "maxItems": 8,
+            "uniqueItems": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "F",
+              "M",
+              "ALL",
+              "UNSPECIFIED",
+              null
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "age_groups"
+        ]
+      },
+      "TargetDefinition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "OFFICIAL_ATTENDANCE"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "PERSONS"
+            ]
+          },
+          "aggregation_unit": {
+            "type": "string",
+            "enum": [
+              "REQUEST_RELATIVE_7_DAY_OPERATING_DAYS"
+            ]
+          },
+          "is_unique_persons": {
+            "type": "boolean",
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "period_aggregation": {
+            "type": "string",
+            "enum": [
+              "SUM_OF_WEEKLY_METRICS"
+            ]
+          },
+          "point_estimate_type": {
+            "type": "string",
+            "enum": [
+              "UNSPECIFIED"
+            ],
+            "description": "with_program.estimate와 baseline이 어떤 점추정인지. 모델 manifest가 정한다. MEDIAN으로 검증되지 않았으면 중앙값이라고 표시하지 않는다."
+          }
+        },
+        "required": [
+          "target",
+          "unit",
+          "aggregation_unit",
+          "is_unique_persons",
+          "period_aggregation",
+          "point_estimate_type"
+        ]
+      },
+      "UnavailableMetric": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metric": {
+            "type": "string",
+            "enum": [
+              "audience",
+              "dwell",
+              "weekly_interval",
+              "period_interval",
+              "baseline",
+              "validation_metrics"
+            ]
+          },
+          "reason_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "metric",
+          "reason_code"
+        ]
+      },
+      "Week": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": 2000,
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "week_of_month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "nullable": true,
+            "enum": [
+              null
+            ]
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "overlap_start_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "overlap_end_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "program_operating_days": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true
+          },
+          "window_index": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "OFFICIAL_ATTENDANCE에서는 필수. 요청 시작일부터7일 창의1기준 index. legacy MOCK에서는 생략."
+          }
+        },
+        "required": [
+          "year",
+          "month",
+          "week_of_month",
+          "start_date",
+          "end_date",
+          "overlap_start_date",
+          "overlap_end_date",
+          "program_operating_days",
+          "window_index"
+        ]
+      },
+      "WeeklyPrediction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/Week"
+          },
+          "baseline": {
+            "type": "number",
+            "nullable": false,
+            "minimum": 0,
+            "description": "Before 점추정. 구간 없음."
+          },
+          "with_program": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "estimate": {
+                "type": "number",
+                "minimum": 0,
+                "description": "After 점추정(point_estimate_type 참조)."
+              },
+              "lower": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0,
+                "enum": [
+                  null
+                ]
+              },
+              "upper": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0,
+                "enum": [
+                  null
+                ]
+              },
+              "interval_reason_code": {
+                "type": "string",
+                "enum": [
+                  "WEEKLY_INTERVAL_UNAVAILABLE"
+                ]
+              }
+            },
+            "required": [
+              "estimate",
+              "lower",
+              "upper",
+              "interval_reason_code"
+            ]
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/Comparison"
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "MODEL"
+            ]
+          }
+        },
+        "required": [
+          "week",
+          "baseline",
+          "with_program",
+          "comparison",
+          "provenance"
+        ]
+      }
+    }
+  }
+}

@@ -13,9 +13,10 @@
    계약서: IF/contract_v1.3 (openapi_v1.3.json · CONTRACT.md · FRONTEND_INTEGRATION.md)
    ========================================================= */
 import * as mock from './mock/mockServer.js';
+import { STANDARD_INPUT_POLICY } from './input-policy.js';
 
 const ENV = import.meta.env;
-const USE_MOCK = ENV.VITE_USE_MOCK !== 'false';
+export const USE_MOCK = ENV.VITE_USE_MOCK !== 'false';
 const BASE = (ENV.VITE_API_BASE || '').trim().replace(/\/+$/, '');           // '' = 같은 출처(개발 프록시)
 const SAME_ORIGIN_OK = !!(ENV.VITE_DEV_PROXY_TARGET || '').trim() || ENV.VITE_SAME_ORIGIN_API === 'true';
 const TIMEOUT_GET = 15000, TIMEOUT_POST = 30000;   // P04~P06은 서버가 AI를 부르므로 더 길게 (서버가 502/504를 먼저 줌)
@@ -97,6 +98,10 @@ const viaMock = async fn => {
     @returns {Promise<import('./types.js').PlannerOptions>} */
 export const getOptions = () =>
   USE_MOCK ? viaMock(mock.getOptions) : request('GET', '/api/v1/planner/options');
+
+/** Explicit input capability; existing P01 response is unchanged. Failure must block submission. */
+export const getInputPolicy = () => USE_MOCK ? Promise.resolve(STANDARD_INPUT_POLICY)
+  : request('GET', '/api/v1/planner/input-policy');
 
 /** P02 지원 시설 검색 → { facilities: [...], data_mode }  (keyword 최대 100자)
     @param {string} [keyword] @returns {Promise<import('./types.js').FacilitiesResponse>} */

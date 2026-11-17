@@ -24,10 +24,10 @@ class B1MigrationNamingTest {
     private static final List<String> ADDED_ORDER = List.of("facility", "coverage_2025");
 
     @Test
-    void namesVersionsAndOrder() {
+    void namesVersionsAndOrder() throws java.net.URISyntaxException {
         URL dir = getClass().getClassLoader().getResource("db/migration/b1");
         assertNotNull(dir, "db/migration/b1 not on classpath");
-        String[] files = new File(dir.getPath()).list();
+        String[] files = new File(dir.toURI()).list();
         assertNotNull(files);
         Arrays.sort(files);
 
