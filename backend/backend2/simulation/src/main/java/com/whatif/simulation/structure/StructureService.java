@@ -66,7 +66,7 @@ public final class StructureService {
     }
 
     public StructureResponse structure(StructureRequest input, String requestId) {
-        StructureRequest normalized = normalize(input);
+        StructureRequest normalized = normalize(input, ai instanceof com.whatif.aiclient.api.SynchronousAiClient sync && sync.optionalDailyInput());
 
         AttributeCandidates candidates;
         try {
@@ -90,12 +90,14 @@ public final class StructureService {
     }
 
     /** CONTRACT 1장 문자열 정규화 항목: 양끝 공백 제거·CRLF→LF 후 길이·enum 검사. B1 BasicScenarioValidator와 같은 규칙이어야 P05·P06 원문 비교가 맞는다. */
-    static StructureRequest normalize(StructureRequest input) {
+    static StructureRequest normalize(StructureRequest input) {return normalize(input,false);}
+    static StructureRequest normalize(StructureRequest input,boolean optionalDailyInput) {
         String name = input == null ? null : clean(input.programName());
         String type = input == null ? null : input.eventType();
         String description = input == null ? null : clean(input.description());
         List<Map<String, Object>> errors = new ArrayList<>();
-        length(errors, "description", description, 5000);
+        if(optionalDailyInput && description==null)description="";
+        if(!optionalDailyInput || !description.isEmpty())length(errors, "description", description, 5000);
         if (type == null) {
             errors.add(error("event_type", "필수"));
         } else {

@@ -57,6 +57,17 @@ class PythonAiInsightsTest {
             case "scope"->((ObjectNode)i.at("/blocks/uncertainty")).put("scope","DAILY");
         }assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(i));
     }));}
+    @Test void dateNoticesAreForwardedButPrivateFreeTextIsNot(){
+        var r=source();r.putArray("notices").add("지정 휴관일: 2026-12-12");var i=PythonAiInsights.extract(r,"2026-12-07","2026-12-20");PythonAiInsights.validateStored(i);assertEquals("지정 휴관일: 2026-12-12",i.at("/blocks/notices/0").asString());
+        r.putArray("notices").add("private@example.com PRIVATE_SENTINEL");i=PythonAiInsights.extract(r,"2026-12-07","2026-12-20");assertFalse(i.get("blocks").has("notices"));assertEquals("WITHHELD_UNREVIEWED_FREE_TEXT",i.at("/availability/notices").asString());PythonAiInsights.validateStored(i);
+    }
+    @Test void referenceStringsAreAllowlistedNotUnrestrictedProse(){
+        var r=source();var d=r.putObject("duration_options");d.put("what","총 관람객");d.putObject("current").put("end_date","2026-12-20").put("operating_days",12).put("visitors",120).put("daily_avg",10);
+        var row=d.putArray("options").addObject();row.put("end_date","2027-01-03");for(String key:List.of("change_days","operating_days","visitors","change_pct","proportional_rule_pct","added_days_per_day","added_days_vs_current_avg"))row.put(key,10);
+        row.put("reliability","우세 가능성(검증 적중 83%)");row.put("reading","늘어나는 기간이 현재 평균보다 붐빔 → 연장 효율 좋음 (하루 1,000명 vs 현재 평균 900명)");
+        var i=PythonAiInsights.extract(r,"2026-12-07","2026-12-20");assertTrue(i.at("/blocks/duration_options/options/0").has("reading"));PythonAiInsights.validateStored(i);
+        row.put("reading","PRIVATE_SENTINEL");i=PythonAiInsights.extract(r,"2026-12-07","2026-12-20");assertFalse(i.get("blocks").has("duration_options"));
+    }
     @Test void actualHttpTransportOptInReturnsOnlySanitizedProjection(){
         try(var server=new FakeAiServer()){
             var root=PythonSimulateClientTest.response();root.set("result",source());server.handler=q->FakeAiServer.Reply.json(200,root.toString());

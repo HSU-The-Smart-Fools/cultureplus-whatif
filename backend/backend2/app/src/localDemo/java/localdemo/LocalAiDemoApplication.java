@@ -26,7 +26,7 @@ public class LocalAiDemoApplication {
  private static DemoBundle bundle;
  @Bean FacilityCatalog demoFacilityCatalog(){return ()->bundle.supports.keySet().stream().sorted().map(id->new FacilityRecord(new FacilitySnapshot(id,com.whatif.aiclient.model.OfficialFacilityMapping.NAMES.get(id),FacilityType.OTHER,null,null,null,null,null,true),List.of(),new Coverage(null,null,null,"UNVERIFIED_DEMO_ONLY"))).toList();}
  @Bean FacilityCatalogGateway demoFacilityGateway(FacilityCatalog c){return new InMemoryFacilityCatalogGateway(c);}
- @Bean ScenarioValidator demoScenarioValidator(){return new BasicScenarioValidator();}
+ @Bean ScenarioValidator demoScenarioValidator(){return new BasicScenarioValidator(true);}
  @Bean CanonicalHasher demoHasher(){return new Sha256CanonicalHasher();}
  @Bean AiResultValidator demoResultValidator(){return new EnvelopeAiResultValidator();}
  @Bean InternalAiClient demoAiClient(){return new DemoAiClient(bundle,Duration.ofMillis(Long.parseLong(System.getenv().getOrDefault("DEMO_AI_TIMEOUT_MS","75000"))));}

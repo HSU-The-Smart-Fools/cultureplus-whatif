@@ -9,23 +9,27 @@ import java.util.*;
 
 /** Separate opt-in wire contract. Canonical Public 1.4.0 validators are NOT relaxed. */
 public final class PythonSyncPublicContract {
-    private static final OpenApiResponseValidator SCHEMA=schema();
+    private static final OpenApiResponseValidator SCHEMA=schema(false);
+    private static final OpenApiResponseValidator DAILY_SCHEMA=schema(true);
     private PythonSyncPublicContract(){}
-    public static List<String> check(JsonNode r){
+    public static List<String> check(JsonNode r){return check(r,false);}
+    private static List<String> check(JsonNode r,boolean daily){
         try{
             if(com.whatif.aiclient.model.PythonAiInsights.PUBLIC_VERSION.equals(r.path("contract_version").asString())) {
                 var insight=r.get("ai_insights");com.whatif.aiclient.model.PythonAiInsights.validateStored(insight);
                 if(!r.at("/plan/scenario/start_date").equals(insight.get("requested_start_date"))
                         ||!r.at("/plan/scenario/end_date").equals(insight.get("requested_end_date")))bad();
                 var old=((tools.jackson.databind.node.ObjectNode)r).deepCopy();old.remove("ai_insights");
-                old.put("contract_version",PythonSyncCompatibility.VERSION);return check(old);
+                old.put("contract_version",PythonSyncCompatibility.VERSION);return check(old,true);
             }
-            var shape=SCHEMA.validate("SimulationResult",r);if(!shape.isEmpty())return shape;
+            var shape=(daily?DAILY_SCHEMA:SCHEMA).validate("SimulationResult",r);if(!shape.isEmpty())return shape;
             PythonSyncCompatibility.keys(r,"contract_version","simulation_id","status","data_mode","forecast_origin","plan","target_definition","prediction","deployment_declaration");
             if(!PythonSyncCompatibility.VERSION.equals(r.get("contract_version").asString())||!"COMPLETED".equals(r.get("status").asString())||!"REAL".equals(r.get("data_mode").asString()))bad();
             text(r.get("simulation_id"));var plan=r.get("plan");PythonSyncCompatibility.keys(plan,"plan_id","plan_version","facility","scenario");text(plan.get("plan_id"));
             if(!plan.get("plan_version").isIntegralNumber()||plan.get("plan_version").asInt()<1)bad();
-            var scenario=plan.get("scenario");if(!OpenApiResponseValidator.fromClasspath().validate("NormalizedScenario",scenario).isEmpty())bad();
+            var scenario=plan.get("scenario");if(!(daily?DAILY_SCHEMA:OpenApiResponseValidator.fromClasspath()).validate("NormalizedScenario",scenario).isEmpty())bad();
+            if(daily){var st=scenario.at("/operating_schedule/start_time");var et=scenario.at("/operating_schedule/end_time");
+                if(st.isNull()!=et.isNull()||(!st.isNull()&&!LocalTime.parse(st.asString()).isBefore(LocalTime.parse(et.asString()))))bad();}
             String facility=scenario.get("facility_id").asString();if(!OfficialFacilityMapping.KEYS.containsKey(facility)||!"EXHIBITION".equals(scenario.get("event_type").asString()))bad();
             var f=plan.get("facility");PythonSyncCompatibility.keys(f,"facility_id","name","facility_type","region","address","lat","lon","indoor_outdoor");
             if(!facility.equals(f.get("facility_id").asString())||!OfficialFacilityMapping.NAMES.get(facility).equals(f.get("name").asString()))bad();text(f.get("facility_type"));
@@ -51,10 +55,15 @@ public final class PythonSyncPublicContract {
     }
     private static void text(JsonNode n){if(n==null||!n.isString()||n.asString().isBlank()||n.asString().length()>100)bad();}
     private static void bad(){throw new IllegalArgumentException("Python sync compatibility contract");}
-    private static OpenApiResponseValidator schema(){
+    private static OpenApiResponseValidator schema(boolean daily){
         try(var in=PythonSyncPublicContract.class.getResourceAsStream("/contract/python-sync-compat-1.json")){
             if(in==null)throw new IllegalStateException("Missing Python compatibility schema");
-            return new OpenApiResponseValidator(tools.jackson.databind.json.JsonMapper.builder().build().readTree(in));
+            var document=tools.jackson.databind.json.JsonMapper.builder().build().readTree(in);
+            if(daily){
+                ((tools.jackson.databind.node.ObjectNode)document.at("/components/schemas/NormalizedScenario/properties/description")).put("minLength",0);
+                for(String key:List.of("start_time","end_time"))((tools.jackson.databind.node.ObjectNode)document.at("/components/schemas/NormalizedSchedule/properties/"+key)).put("nullable",true);
+            }
+            return new OpenApiResponseValidator(document);
         }catch(java.io.IOException e){throw new IllegalStateException("Invalid Python compatibility schema",e);}
     }
 }

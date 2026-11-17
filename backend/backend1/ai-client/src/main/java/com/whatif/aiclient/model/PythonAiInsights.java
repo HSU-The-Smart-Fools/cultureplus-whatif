@@ -15,7 +15,7 @@ public final class PythonAiInsights {
     public static final String INTERNAL_KEY = "_ai_insights";
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final List<String> BLOCKS = List.of("explain", "sensitivity", "checks", "weekday_contribution",
-            "best_windows", "duration_options", "uncertainty");
+            "best_windows", "duration_options", "uncertainty", "notices");
     private static final Set<String> CHECK_CODES = Set.of("OPERATING_DAYS", "SCHEDULE_OVERLAP", "SCHEDULE_GAP",
             "CROWDING", "HOLIDAYS", "SHORT_PERIOD", "FACILITY_EVENTS", "LAST_YEAR_BIG_EVENT", "DISTRICT_EVENTS");
     private PythonAiInsights() { }
@@ -48,20 +48,20 @@ public final class PythonAiInsights {
             JsonNode source = key.equals("uncertainty") ? result.path("simulation").path(key) : result.path(key);
             if (source.isMissingNode() || source.isNull()) { availability.put(key, "NOT_RETURNED"); continue; }
             try {
-                ObjectNode projected = project(key, source);
+                JsonNode projected = project(key, source);
                 blocks.set(key, projected);
                 availability.put(key, "PROVIDED_ALLOWLISTED_FIELDS_ONLY");
-            } catch (RuntimeException e) { availability.put(key, "WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE"); }
+            } catch (RuntimeException e) { availability.put(key, key.equals("notices")?"WITHHELD_UNREVIEWED_FREE_TEXT":"WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE"); }
         }
         for (String key : List.of("segments", "simulation.target_audience", "simulation.lgu_insights", "decision_card", "recommended_plan"))
             availability.put(key, "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE");
         availability.put("goal_probability", "WITHHELD_UNSUPPORTED_PUBLIC_GOAL_INPUT");
         availability.put("interview", "DISABLED_NO_EXTERNAL_LLM");
-        availability.put("notices", "WITHHELD_UNREVIEWED_FREE_TEXT");
         return out;
     }
 
-    private static ObjectNode project(String key, JsonNode n) {
+    private static JsonNode project(String key, JsonNode n) {
+        if(key.equals("notices"))return safeNotices(n);
         if (!n.isObject()) bad();
         var o = JSON.createObjectNode();
         switch (key) {
@@ -100,13 +100,15 @@ public final class PythonAiInsights {
                 status(n,o); choice(n,o,"objective",Set.of("with_program")); numbers(n,o,"n_candidates");
                 var current=o.putObject("current"); date(n.path("current"),current,"start_date"); numbers(n.path("current"),current,"value");
                 var rows=o.putArray("top");
-                for(var r:array(n,"top",10)) {var x=rows.addObject(); dates(r,x,"start_date","end_date"); numbers(r,x,"operating_days","baseline_visitors","with_program_visitors","delta_pct","objective_value","vs_current_pct");}
+                for(var r:array(n,"top",10)) {var x=rows.addObject(); dates(r,x,"start_date","end_date"); numbers(r,x,"operating_days","baseline_visitors","with_program_visitors","delta_pct","objective_value","vs_current_pct"); if(r.has("reliability"))choice(r,x,"reliability",Set.of("순위 신뢰 가능","우세 가능성","차이 불확실"));}
             }
             case "duration_options" -> {
                 choice(n,o,"what",Set.of("총 관람객"));
                 var current=o.putObject("current"); date(n.path("current"),current,"end_date"); numbers(n.path("current"),current,"operating_days","visitors","daily_avg");
                 var rows=o.putArray("options");
-                for(var r:array(n,"options",8)) {var x=rows.addObject(); date(r,x,"end_date"); numbers(r,x,"change_days","operating_days","visitors","change_pct","proportional_rule_pct","added_days_per_day","added_days_vs_current_avg");}
+                for(var r:array(n,"options",8)) {var x=rows.addObject(); date(r,x,"end_date"); numbers(r,x,"change_days","operating_days","visitors","change_pct","proportional_rule_pct","added_days_per_day","added_days_vs_current_avg");
+                    if(r.has("reliability"))patternText(r,x,"reliability","(?:판단 신뢰 높음|우세 가능성|약한 경향)\\(검증 적중 (?:100|[0-9]{1,2})%\\)|운영일 수에 거의 비례\\(효율 차이 판단 불가\\)");
+                    if(r.has("reading"))patternText(r,x,"reading","(?:늘어나는 기간|빠지는 기간)이 현재 평균보다 (?:붐빔|한산함|비슷함)(?: → (?:연장 효율 좋음|연장 효율 낮음|단축 손실 큼|단축 손실 작음))? \\(하루 -?[0-9,]{1,15}명 vs 현재 평균 [0-9,]{1,15}명\\)");}
                 // Nested probabilities, calibration claims and advisory prose are not forwarded.
             }
             case "uncertainty" -> {
@@ -148,12 +150,27 @@ public final class PythonAiInsights {
         for(String key:BLOCKS) {
             String reason=availability.path(key).asString();
             if(blocks.has(key)) {if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY")) bad();}
-            else if(!Set.of("NOT_RETURNED","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)) bad();
+            else if(!Set.of("NOT_RETURNED","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)
+                    && !(key.equals("notices")&&reason.equals("WITHHELD_UNREVIEWED_FREE_TEXT"))) bad();
             ((ObjectNode)expected.get("availability")).put(key,reason);
         }
         if(!equivalent(expected,insight)) bad();
         if(LocalDate.parse(text(insight,"requested_end_date")).isBefore(LocalDate.parse(text(insight,"requested_start_date")))) bad();
     }
+    private static JsonNode safeNotices(JsonNode n){
+        if(!n.isArray()||n.size()>20)bad();var out=JSON.createArrayNode();
+        for(var v:n){
+            if(!v.isString()||v.asString().length()>1000)bad();String text=v.asString();
+            if(text.startsWith("지정 휴관일: ")){
+                String dates=text.substring("지정 휴관일: ".length());
+                if(!dates.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}(?:, [0-9]{4}-[0-9]{2}-[0-9]{2})*"))bad();
+                for(String date:dates.split(", "))java.time.LocalDate.parse(date);
+            } else if(!Set.of("목표를 해석하지 못해 총 관람객 기준으로 계산합니다(예: '20대', '가족', '시니어', '전시 효과 극대화').",
+                    "비율 목표(예: 10% 증가)는 비교할 기준 실적이 필요해 반영하지 않았습니다 — 목표 인원(예: '3만 명')으로 입력하면 달성 확률을 계산합니다.").contains(text))bad();
+            out.add(text);
+        }return out;
+    }
+    private static void patternText(JsonNode n,ObjectNode o,String k,String pattern){String s=text(n,k);if(!s.matches(pattern))bad();o.put(k,s);}
     private static boolean equivalent(JsonNode a,JsonNode b){return JSON.readTree(a.toString()).equals(JSON.readTree(b.toString()));}
     private static void status(JsonNode n,ObjectNode o){choice(n,o,"status",Set.of("COMPLETED"));}
     private static String text(JsonNode n,String k){var v=n.path(k);if(!v.isString()||v.asString().length()>100)bad();return v.asString();}

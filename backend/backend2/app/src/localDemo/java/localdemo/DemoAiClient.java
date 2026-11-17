@@ -14,5 +14,6 @@ public final class DemoAiClient implements SynchronousAiClient {
  public JobAccepted createJob(JobRequest r,String id){return delegate.createJob(r,id);} public JobStatus getJobStatus(String job,String id){return delegate.getJobStatus(job,id);}
  public JobResult getJobResult(String job,String id){return delegate.getJobResult(job,id);} public Health health(){return delegate.health();}
  public Map<String,Object> simulate(ExpectedRun ex,String id,Duration budget){return delegate.simulate(ex,id,budget);} public void validatePrediction(ExpectedRun ex,Map<String,Object> p){delegate.validatePrediction(ex,p);}
+ public boolean optionalDailyInput(){return true;}
  public String outputContract(){return LocalPythonTestResult.INSIGHTS_VERSION;}
 }

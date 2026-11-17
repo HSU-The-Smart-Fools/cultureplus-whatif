@@ -45,7 +45,7 @@ local-test.2의 실제 경로는 **compatibility_result.ai_insights**다. 미승
 
 예시는 축약본이다. 실제 availability에는 아래 모든 블록의 사유가 포함된다. blocks의 개별 항목은 선택적이며 생략될 수 있다. 없는 값은0/추정/null 범위로 새로 만들지 않는다. 잘못된 선택 블록은 보류하되 정상 core 예측을 실패시키지 않는다. DB에 보관된 확장이 임의 변조된 경우는 P08 오류로 차단한다.
 
-고정 공통 필드의 검증 상태는 항상 false다. 날짜는 공개 plan.scenario와 일치해야 한다. 문자열 자유서술·모델 경로·원시 레코드·calibration 원문은 전달하지 않는다. 알려진 라벨·코드·날짜·숫자 필드만 PythonAiInsights가 추출한다. 이는 구조/전달 검증이며 예측 정확도·인과성 검증이 아니다.
+고정 공통 필드의 검증 상태는 항상 false다. 날짜는 공개 plan.scenario와 일치해야 한다. 임의 자유서술·모델 경로·원시 레코드·calibration 원문은 전달하지 않는다. 알려진 라벨·코드·날짜·숫자 필드만 PythonAiInsights가 추출한다. 이는 구조/전달 검증이며 예측 정확도·인과성 검증이 아니다.
 
 ## 3. 허용 필드
 
@@ -55,8 +55,8 @@ local-test.2의 실제 경로는 **compatibility_result.ai_insights**다. 미승
 |sensitivity|status, robustness(높음/보통/낮음), max_min_spread_pct, scenarios[{scenario:검토한 날씨/효과 라벨,baseline,with_program,delta_pct,vs_base_pct}]|reading/모델 오차 원문 제외. 대안 계산을 공식 범위로 사용 금지|
 |checks|status, items[{level:OK/INFO/WARN,code:알려진 운영/행사 코드}]|행사 제목·관측 임계값 등이 섞인 message 제외. 화면 문구는 코드별로 작성|
 |weekday_contribution|rows[{weekday:월~일,days,visitors,share_pct,per_day}], least_loss_weekday, least_loss_per_closure_day, weekend_vs_weekday_per_day|LG 목표층 target_per_day/validation 제외|
-|best_windows|status, objective=with_program, n_candidates, current{start_date,value}, top[{start_date,end_date,operating_days,baseline_visitors,with_program_visitors,delta_pct,objective_value,vs_current_pct}]|target/delta objective는 이 버전에서 보류. rule/validation/reliability 제외|
-|duration_options|what=총 관람객, current{end_date,operating_days,visitors,daily_avg}, options[{change_days,end_date,operating_days,visitors,change_pct,proportional_rule_pct,added_days_per_day,added_days_vs_current_avg}]|목표층 범위는 보류. goal/확률/조언/validation/change_pct_80 제외|
+|best_windows|status, objective=with_program, n_candidates, current{start_date,value}, top[{start_date,end_date,operating_days,baseline_visitors,with_program_visitors,delta_pct,objective_value,vs_current_pct,reliability?}]|target/delta objective는 이 버전에서 보류. rule/validation 제외|
+|duration_options|what=총 관람객, current{end_date,operating_days,visitors,daily_avg}, options[{change_days,end_date,operating_days,visitors,change_pct,proportional_rule_pct,added_days_per_day,added_days_vs_current_avg,reliability?,reading?}]|목표층 범위는 보류. 미검토 조언/goal/확률/validation/change_pct_80 제외|
 |uncertainty|baseline_80/with_program_80:숫자2개 배열(0이상,순서), nominal_level_reported=실제 calibration.nominal 0.8, scope/unit|calibration method/level을 검사하되 공개하지 않음. empirical_coverage/n_test/effect_error_reference 등 제외|
 
 best_windows/duration_options는 AI가 이미 반환한 참고 계산만 전달한다. 자동 일정 변경·새 최적화 엔진을 구현한 것이 아니다. 반환된 다른 일정이 현재 시연 허용 창 밖일 수도 있다. P06 허용 여부와 검증 정확도를 보장하지 않으며 클릭만으로 자동 채택해서는 안 된다.
@@ -71,7 +71,7 @@ availability 사유:
 - WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE: segments, simulation.target_audience, simulation.lgu_insights, decision_card, recommended_plan. LG 구성비·배후지·목표층 인원/조언이 직접 또는 혼합 포함돼 있으므로 권한 확인 전 공개하지 않음.
 - WITHHELD_UNSUPPORTED_PUBLIC_GOAL_INPUT: goal_probability. Python은 숫자 goal을 지원하지만 현재 공개 입력 DTO에는 목표 인원 필드가 없음. 임의 목표를 만들어 계산하지 않음.
 - DISABLED_NO_EXTERNAL_LLM: interview. 현재 mapper가 항상 false, 외부 LLM 차단 유지.
-- WITHHELD_UNREVIEWED_FREE_TEXT: notices. 이번 실제 응답은 빈 배열이지만 미래 자유문구까지 허용하지 않음.
+- WITHHELD_UNREVIEWED_FREE_TEXT: notices 중 미검토 문구. 현재는 날짜만 포함하는 지정 휴관일 안내와 코드에서 확인한 고정 입력 해석 문구만 blocks.notices:string[]로 전달한다. 빈 배열도 정상이다. 이메일/경로/LG 파생 설명 등 임의 문구는 보류한다.
 
 AI 원본 응답은 로컬 비공개 조사 파일에만 보관했고 전체를 DB/P08로 새로 노출하지 않았다. DB checkpoint와 ai_result_jsonb에도 허용목록 결과만 추가된다. 승인 없이 LG 분석을 공개하는 flag는 없다.
 
@@ -110,3 +110,12 @@ P05/P06 요청 규격은 이번에 확장하지 않았다. 미지원 입력을 �
 7. 접속 주소127.0.0.1은 서버 PC 전용이다. 비밀번호는 별도 비공개 경로로 관리하고 로컬 주소가 원격 접속 주소라고 안내하지 않는다.
 
 GitHub 공유용 [합성 계약 예시](examples/python-insights-v1/README.md)를 제공한다. 예시의 숫자·식별자·모델 해시는 합성값이며 실제 AI 응답이나 성능 증거가 아니다. 실제 호출 원문과 로컬 증거는 비공개로 보관하며 저장소에 올리지 않는다. 승인된 REAL compat 직접 호출 성공으로 위장하지 않는다. 현재 정상 서버는 미승인 local-test.2다.
+
+
+## 8. 일별 시연 입력 확장 (2026-11-17)
+
+기존 Fixture·A안·일반 REAL 입력 및 Manifest 승인 규칙은 그대로다. 명시적으로 optionalDailyInput capability를 제공하는 로컬 시연 Client에서만 P04/P05/P06 description 생략·null·빈 문자열을 정규화된 빈 문자열로 허용한다. 운영 시간은 양쪽 생략/null을 허용하고 정규화된 schedule의 start_time/end_time을 둘 다 null로 저장한다. 한쪽만 제공하면400, 둘 다 제공하면 기존 HH:mm·순서 검증을 한다. 시간을 임의로 채우지 않고 Python 요청에도 보내지 않는다.
+
+compat.2의 normalized scenario 검증만 빈 설명/시간 null 쌍을 허용한다. 예측 수치·공식 구간·기존 .1 결과 검증은 변경하지 않았다. 이는 해당 시연 입력의 추가 허용 범위이며 일반 v1.3의 필수 필드를 전역 제거한 것이 아니다. Frontend는 현행 시간/설명 전송을 유지해도 동작한다. UI에서 제거하려면 core.js의 기본 시간 전송과 description 프로젝트명 대체를 함께 제거해야 한다.
+
+reliability/reading은 검토한 Python 코드 형식만 허용하며 AI 보고 참고문구다. 검증 적중률 표기는 독립 검증된 서비스 성능이 아니므로 상세 팝업에도 이 사실을 표시해야 한다. best_windows의 과거 날짜/시연 창 밖 후보는 신청 가능한 일정으로 해석하지 않는다.
