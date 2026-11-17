@@ -86,7 +86,7 @@ def _dur_reliability(sep: float) -> str:
 
 
 def duration_options(eng, plan: dict, cur: dict, goal: float | None = None, use_target: bool = False,
-                     changes=(-28, -14, 14, 28)) -> dict | None:
+                     changes=(-28, -14, 14, 28), max_end=None, max_days=None) -> dict | None:
     """Same start date, shorter/longer end date -> period visitors, daily average, marginal efficiency of the added
     (or removed) days, optional goal probability.  Validated (baseline part) in exp_duration.py: gain error 10.8pp vs
     19.5pp for the 'proportional to days' rule; 'are the added days busier than now?' hit 80% (95% when the model
@@ -104,6 +104,8 @@ def duration_options(eng, plan: dict, cur: dict, goal: float | None = None, use_
     opts = []
     for d in changes:
         e1 = e0 + pd.Timedelta(days=d)
+        if (max_end is not None and e1 > pd.Timestamp(max_end)) or (max_days is not None and (e1-s0).days+1 > max_days):
+            continue
         if (e1 - s0).days + 1 < 14 or (e1 - s0).days > 366:
             continue
         q = dict(plan, end_date=str(e1.date()), closed_dates=[x for x in plan.get("closed_dates", []) if pd.Timestamp(x) <= e1])
@@ -142,13 +144,14 @@ def duration_options(eng, plan: dict, cur: dict, goal: float | None = None, use_
            "note": "기준 관람 흐름(계절·요일·연휴) 검증값입니다. 프로그램 효과의 기간별 감소는 개막 22건 기반이라 방향만 참고하세요."}
     if goal:
         gp0 = goal_probability(plan["facility"], v0, goal, plan["start_date"], plan["end_date"], what)
+        out["goal"] = int(goal)
         out["current"]["goal_probability_pct"] = gp0["probability_pct"] if gp0 else None
         cand = [(0, plan["end_date"], out["current"]["goal_probability_pct"] or 0)] + \
                [(r["change_days"], r["end_date"], r.get("goal_probability_pct") or 0) for r in opts]
         ok = sorted([c for c in cand if c[2] >= 70], key=lambda c: c[0])
         out["goal_advice"] = (f"목표 {int(goal):,}명: 현재 기간으로 달성 확률 {cand[0][2]}%"
                               + ("" if cand[0][2] >= 70 else
-                                 (f" → {ok[0][1]}까지({ok[0][0]:+d}일) 운영하면 {ok[0][2]}%" if ok else " → 4주 연장으로도 70%에 못 미침(목표 조정 또는 홍보 강화 검토)"))
+                                 (f" → {ok[0][1]}까지({ok[0][0]:+d}일) 운영하면 {ok[0][2]}%" if ok else " → 제공된 기간 대안으로도 70%에 못 미침(목표 조정 또는 홍보 강화 검토)"))
                               + ("" if cand[0][2] < 70 or not [c for c in ok if c[0] < 0] else
                                  f" (참고: {[c for c in ok if c[0] < 0][0][0]:+d}일 단축해도 {[c for c in ok if c[0] < 0][0][2]}%)"))
     return out

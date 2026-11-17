@@ -10,6 +10,15 @@ export function parseInputPolicy(value) {
 export const STANDARD_INPUT_POLICY = Object.freeze({contract_version:'input-policy.1',mode:'STANDARD',
   description_required:true,description_max_length:5000,operating_time_required:true});
 
+export function planningIssues(policy,start,end) {
+ const w=policy?.forecast_window;if(!w||!start||!end)return [];
+ const issues=[];
+ if(start<w.first_date||end>w.last_date)issues.push(`예측 가능 기간은 ${w.first_date} ~ ${w.last_date}입니다.`);
+ const days=(Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000+1;
+ if(days>w.max_program_days)issues.push(`한 프로그램의 운영 기간은 최대 ${w.max_program_days}일입니다. 예측 가능 미래 범위와는 다릅니다.`);
+ return issues;
+}
+
 export function inputPolicyIssues(policy, description, startTime, endTime) {
   if (!policy) return ['백엔드 입력 정책을 확인하지 못했습니다. 다시 불러온 뒤 진행해 주세요.'];
   const issues = [], text = String(description ?? '').trim().replace(/\r\n/g, '\n');

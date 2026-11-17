@@ -72,10 +72,38 @@ class OpenAiLedgerPostgresIT {
         assertEquals(3,upgraded.queryForObject("select used_calls from openai_interview_budget",Integer.class));assertEquals(0,upgraded.queryForObject("select count(*) from openai_interview_attempt where usage_known",Integer.class));assertEquals(3,upgraded.queryForObject("select count(*) from simulation_result",Integer.class));
         var ledger=new JdbcInterviewCallLedger(upgradeSource,new DataSourceTransactionManager(upgradeSource));assertEquals(InterviewCallLedger.Decision.BUDGET_LIMIT,reserve(ledger,"SIM_AFTER_UPGRADE",3).decision());
     }
-    /* F4 reproduction (synthetic server only): one timed-out interview leaves an UNCERTAIN row, and the shared DB ledger then
-       answers BUSY to every other interview. A backend restart (new gateway = cleared in-process fence, new ledger client) does
-       NOT clear it, because the block lives in PostgreSQL. The visitor prediction path is unaffected. Documents current policy. */
-    @Test void timeoutBlocksOtherInterviewsEvenAfterRestart()throws Exception{
+    @Test void expiredTimeoutAllowsAnotherInterviewWithoutRefundOrResend()throws Exception{
+        try(var server=new FakeAiServer()){
+            server.handler=r->FakeAiServer.Reply.delayed(200,OpenAiInterviewGatewayTest.response(4).toString(),1500);
+            var a=OpenAiInterviewGatewayTest.expected(true,4);var g=new OpenAiInterviewGateway(server.baseUrl(),"synthetic","gpt-6-luna",Duration.ofMillis(500),3,r->{}).withLedger(store());
+            assertEquals("INTERVIEW_TIMEOUT",g.obtain(a,Duration.ofSeconds(6)).path("reason_code").asString());
+            var held=db.queryForObject("select committed_usd from openai_interview_attempt where simulation_id=?",BigDecimal.class,a.simulationId());
+            var b=new com.whatif.aiclient.api.ExpectedRun("SIM_B",a.aiJobId(),a.forecastOrigin(),a.dataMode(),a.modelVersion(),a.dataSnapshotId(),a.fallbackModelVersions(),a.scenario());
+            assertEquals("INTERVIEW_BUSY",gateway(store(),server).obtain(b,Duration.ofSeconds(10)).path("reason_code").asString());
+            db.update("update openai_interview_attempt set created_at=now()-interval '6 minutes' where simulation_id=?",a.simulationId());
+            server.handler=r->FakeAiServer.Reply.json(200,OpenAiInterviewGatewayTest.response(4).toString());
+            assertEquals("COMPLETED",gateway(store(),server).obtain(b,Duration.ofSeconds(10)).path("status").asString());
+            assertEquals("INTERVIEW_TIMEOUT",gateway(store(),server).obtain(a,Duration.ofSeconds(10)).path("reason_code").asString());
+            assertEquals(2,server.calls());assertEquals(held,db.queryForObject("select committed_usd from openai_interview_attempt where simulation_id=?",BigDecimal.class,a.simulationId()));
+            assertEquals("UNCERTAIN",db.queryForObject("select state from openai_interview_attempt where simulation_id=?",String.class,a.simulationId()));
+        }
+    }
+    @Test void staleSentKeepsBudgetAndLateAccountingSettlesExactlyOnce(){
+        var old=store();reserve(old,"SIM_LATE",3);db.update("update openai_interview_attempt set created_at=now()-interval '6 minutes'");
+        assertEquals(InterviewCallLedger.Decision.SEND,reserve(store(),"SIM_NEW",3).decision());
+        assertEquals(InterviewCallLedger.Decision.ALREADY_SENT,reserve(store(),"SIM_LATE",3).decision());
+        finish(old,"SIM_LATE");var settled=db.queryForObject("select committed_usd from openai_interview_budget",BigDecimal.class);finish(old,"SIM_LATE");
+        assertEquals(settled,db.queryForObject("select committed_usd from openai_interview_budget",BigDecimal.class));assertEquals(new BigDecimal("0.01011000"),settled);
+        assertEquals("COMPLETED",db.queryForObject("select state from openai_interview_attempt where simulation_id='SIM_LATE'",String.class));
+    }
+    @Test void staleReservationCannotResetCostOrCallLimit(){
+        reserve(store(),"SIM_OLD",1);db.update("update openai_interview_attempt set created_at=now()-interval '6 minutes'");
+        assertEquals(InterviewCallLedger.Decision.BUDGET_LIMIT,reserve(store(),"SIM_OTHER",1).decision());
+        assertEquals(1,db.queryForObject("select used_calls from openai_interview_budget",Integer.class));assertEquals(new BigDecimal("0.01000000"),db.queryForObject("select committed_usd from openai_interview_budget",BigDecimal.class));
+    }
+    /* A fresh uncertain call stays quarantined across restart; expiration is tested above.
+       No restart or caller-supplied flag bypasses the cooldown or refunds its unknown cost. */
+    @Test void recentTimeoutQuarantinesOtherInterviewsAfterRestart()throws Exception{
         try(var server=new FakeAiServer()){
             server.handler=r->FakeAiServer.Reply.delayed(200,OpenAiInterviewGatewayTest.response(4).toString(),1500);
             var a=OpenAiInterviewGatewayTest.expected(true,4);

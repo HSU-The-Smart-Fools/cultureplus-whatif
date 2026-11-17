@@ -5,7 +5,7 @@
    · 선택 범위: 오늘 ~ MAXD. 휴관일은 고른 기간 안, 원래 여는 날만 (core.cleanOffD).
    · 매주 휴관 요일은 S.offW (보낼 때 '여는 요일'로 뒤집음, core.toScenarioInput).
    ========================================================= */
-import { $, S, WD, TODAY, MAXD, dkey, fmtD, isOff, isOffD, isOffW, cleanOffD, parseD, rangeInfo, app, toast } from '../core.js';
+import { $, S, WD, TODAY, MIND, MAXD, dkey, fmtD, isOff, isOffD, isOffW, cleanOffD, parseD, rangeInfo, app, toast } from '../core.js';
 
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
 const firstMonth = () => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
@@ -18,7 +18,7 @@ function monthHTML(y, m) {
   for (let i = 0; i < lead; i++) h += '<span class="d blank" aria-hidden="true"></span>';
   const e = S.end || S.start || new Date(0), offMode = S.calMode === 'off';
   for (let d = 1; d <= days; d++) {
-    const dt = new Date(y, m, d), out = dt < TODAY || dt > MAXD;
+    const dt = new Date(y, m, d), out = dt < MIND || dt > MAXD;
     const inR = !!S.start && dt >= S.start && dt <= e, s = !!S.start && +dt === +S.start, en = !!S.start && +dt === +e;
     const offw = inR && isOffW(dt), offd = inR && isOffD(dt);
     let c = 'd'; if (inR) c += ' in'; if (s) c += ' s'; if (en) c += ' e'; if (offw) c += ' offw'; if (offd) c += ' offd';

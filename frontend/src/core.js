@@ -2,7 +2,7 @@
    core.js — 여러 화면이 같이 쓰는 도구와 입력 상태(S)
    ========================================================= */
 
-import { inputPolicyIssues, aiOptionsIssues } from './input-policy.js';
+import { inputPolicyIssues, aiOptionsIssues, planningIssues } from './input-policy.js';
 export const $ = id => document.getElementById(id);
 export const INPUT = { policy: null };
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,8 +19,10 @@ export const r2p = v => v * 100;                              // RATIO(0.12) →
 
 /* 날짜 */
 export const TODAY = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); })();
-/* 선택 가능한 마지막 날: 이번 달 + 13개월의 말일 (예: 2026-10-14 → 2027-11-30) */
-export const MAXD = new Date(TODAY.getFullYear(), TODAY.getMonth() + 14, 0);
+/* Server planning window wins. This is a horizon, not the maximum program duration. */
+export let MIND = TODAY;
+export let MAXD = new Date(TODAY.getFullYear()+1,TODAY.getMonth(),Math.min(TODAY.getDate(),new Date(TODAY.getFullYear()+1,TODAY.getMonth()+1,0).getDate()));
+export function applyPlanningWindow(policy){const w=policy?.forecast_window;if(!w)return;MIND=parseD(w.first_date);MAXD=parseD(w.last_date);}
 export const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // API용 YYYY-MM-DD
 export const fmtD = d => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 export const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -147,7 +149,7 @@ export function toScenarioInput() {
 }
 
 export function scenarioInputIssues() {
-  return [...inputPolicyIssues(INPUT.policy, descriptionText(), S.t0 == null ? null : fmtT(S.t0), S.t1 == null ? null : fmtT(S.t1)),...aiOptionsIssues(INPUT.policy,S)];
+  return [...inputPolicyIssues(INPUT.policy, descriptionText(), S.t0 == null ? null : fmtT(S.t0), S.t1 == null ? null : fmtT(S.t1)),...aiOptionsIssues(INPUT.policy,S),...planningIssues(INPUT.policy,S.start?dkey(S.start):null,S.end?dkey(S.end):null)];
 }
 
 /* ---------- 새로고침 복원: 실행 중·완료된 검증을 브라우저에 보관 (계약서 8장) ---------- */

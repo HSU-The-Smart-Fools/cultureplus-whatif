@@ -74,6 +74,12 @@ SELECT state, outcome, usage_known, count(*) FROM openai_interview_attempt GROUP
 
 ## 타임아웃 뒤 상태와 운영자 해제
 
+### 현재 개발 정책: 유한 격리와 예약 보존
+
+Backend2는 예약 생성 시점부터 5분까지 SENT/UNCERTAIN을 격리한다. HTTP 상한 120초보다 긴 안전 여유이며 공급자 계산 종료를 보장하는 시간은 아니다. 5분 지난 SENT는 예산 행 잠금 안에서 UNCERTAIN(STALE_SENT_RELEASED)으로 바꾼다. 이후 다른 simulation은 기존 횟수·예약 비용 상한 안에서 처리한다. 같은 simulation의 재전송은 계속 금지하며, 불확실 비용·used_calls를 줄이거나 행을 삭제하지 않는다.
+
+지연 정산은 SENT 또는 STALE_SENT_RELEASED 행만 같은 잠금 순서로 한 번 반영한다. 정상 timeout으로 기록된 결과와 정산 완료 결과는 다시 덮어쓰지 않는다. 5분 안에는 INTERVIEW_BUSY가 정상이며, 5분 후에도 예약 때문에 BUDGET_LIMIT일 수 있다. 여러 DB/계정 전체 비용은 별도 관리한다. 아래 표와 수동 해제 절차는 이 변경 전 배포본에 대한 비교·복구 참고이며 새 개발본의 자동 격리를 우회하는 절차가 아니다.
+
 타임아웃된 건(`INTERVIEW_TIMEOUT`, 장부 상태 UNCERTAIN)은 **그 simulation만** 정리한다: 예약 비용은 committed_usd에 남고, 같은 simulation을 다시 요청하면 저장된 INTERVIEW_TIMEOUT을 돌려주며 OpenAI로 재전송하지 않는다. Backend 프로세스는 timeout 때문에 차단되지 않는다(B1, 이 문서와 같은 PR).
 
 DB 장부(`JdbcInterviewCallLedger`, B2 소유)의 처리는 B2 반영 여부에 따라 다르다.

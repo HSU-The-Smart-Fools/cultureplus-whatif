@@ -5,7 +5,7 @@
 import { $, S, OPT, lab, pad, reduce, toast, rangeInfo, offText, timeTxt, themeLabels, toScenarioInput, fmtN, app, fmtT, AGE_UI, MAXD, fmtD, parseD, WD, DAY_CODES, OFF_DATES_KEY, store } from '../core.js';
 import { getFacilities, getFacility, getOptions, validateScenario, structurePlan, USE_PLAN_STRUCTURE, USE_MOCK } from '../api.js';
 import { errText, errCode } from '../errors.js';
-import { INPUT, scenarioInputIssues } from '../core.js';
+import { INPUT, scenarioInputIssues, applyPlanningWindow } from '../core.js';
 import { getInputPolicy } from '../api.js';
 import { parseInputPolicy } from '../input-policy.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -326,7 +326,7 @@ export async function initInput() {
     $('placeCard').innerHTML = `<div class="load-err" role="alert"><b>선택값을 불러오지 못했습니다 · ${errText(e)[0]}</b><span>${errText(e)[1]} <small>${esc(errCode(e))}</small></span><button type="button" class="outbtn" id="optRetry">다시 시도</button></div>`;
     $('optRetry').onclick = initInput; renderPlace(); app.renderCal(); renderSum(); return;
   }
-  try { INPUT.policy = parseInputPolicy(await getInputPolicy()); }
+  try { INPUT.policy = parseInputPolicy(await getInputPolicy()); applyPlanningWindow(INPUT.policy); }
   catch { INPUT.policy = null; }
   /* 시연용 예시 입력 = 계약서 Mock 공통 시나리오 (examples/06). 실서비스에서는 빈 칸으로 시작
      FAC_DEMO_001 · 전시 · 2026-11-16~29 · 토·일 · 14~20시 · 유료 성인 5,000원 · 실내 · 20·30대 */
