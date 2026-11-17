@@ -78,6 +78,35 @@ final class AiErrorMapper {
         return new AiClientException(code, aiCode, false, msg, null);
     }
 
+    static AiClientException timeout(AiOperation op, Throwable cause, boolean bai11) {
+        if (bai11 && op == AiOperation.I03)
+            return new AiClientException(ApiErrorCode.AI_TIMEOUT, null, true, op + " read timeout", cause);
+        return timeout(op, cause);
+    }
+
+    static AiClientException unavailable(AiOperation op, String why, Throwable cause, boolean bai11) {
+        if (bai11 && op == AiOperation.I03)
+            return new AiClientException(ApiErrorCode.AI_UNAVAILABLE, null, true, op + " " + why, cause);
+        return unavailable(op, why, cause);
+    }
+
+    /** Retry eligibility is not authorization: the Worker must also have i03-resend-allowed=true. */
+    static AiClientException status(AiOperation op, int status, String aiCode, boolean body, boolean bai11) {
+        // BAI-1.1 calculation failures are permanent for polling/result retrieval too.
+        // Preserve the legacy 1.3 policy; gateway failures still use the existing transient path.
+        if (bai11 && status == 500)
+            return new AiClientException(ApiErrorCode.AI_UNAVAILABLE, aiCode, false, op + " HTTP " + status, null);
+        if (bai11 && status == 429 && body && "AI_BUSY".equals(aiCode))
+            return new AiClientException(ApiErrorCode.AI_UNAVAILABLE, aiCode, true, op + " HTTP " + status, null);
+        if (bai11 && op == AiOperation.I03) {
+            if (status == 502 || status == 503 || status == 504 || (status == 429 && body && "AI_BUSY".equals(aiCode)))
+                return new AiClientException(ApiErrorCode.AI_UNAVAILABLE, aiCode, true, op + " HTTP " + status, null);
+            if (status >= 500)
+                return new AiClientException(ApiErrorCode.AI_UNAVAILABLE, aiCode, false, op + " HTTP " + status, null);
+        }
+        return status(op, status, aiCode, body);
+    }
+
     private static ApiErrorCode as422(String aiCode) {
         for (ApiErrorCode c : ApiErrorCode.values()) {
             if (c.name().equals(aiCode) && c.httpStatus() == 422) return c;

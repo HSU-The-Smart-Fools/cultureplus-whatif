@@ -9,4 +9,5 @@ import com.whatif.scenario.model.ScenarioInput;
  */
 public interface ScenarioValidator {
     ValidationOutcome validate(ScenarioInput input);
+    default ScenarioInputPolicy inputPolicy() { return ScenarioInputPolicy.standard(); }
 }

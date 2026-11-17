@@ -17,16 +17,22 @@ dependencies {
 
     // appIntegrationTest(@Tag("app-it")) 전용: 실제 앱(B1 wiring 포함)을 임의 포트로 띄워 HTTP로 시험한다.
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Synthetic Manifest builder is test-only; never enters the application JAR.
+    testImplementation files(project(':wiring').sourceSets.test.output)
+    testImplementation files(project(':ai-client').sourceSets.test.output)
 }
 
 // 기본 test(=build)는 DB가 필요한 앱 통합 테스트를 돌리지 않는다.
 tasks.named('test') {
     useJUnitPlatform { excludeTags 'app-it' }
+    systemProperty 'contract.examples', rootProject.file('docs/contract/examples').absolutePath
+    systemProperty 'public14.example', project(':simulation').file('src/test/resources/public14/result.json').absolutePath
 }
 
 // 실제 Spring Boot HTTP 통합 테스트. 일회용 PostgreSQL에서만 실행한다(simulation/run-jdbc-it.ps1이 함께 실행).
 // 응답 본문은 build/contract-responses/에 남겨 OpenAPI 스키마 검사에 쓴다.
 tasks.register('appIntegrationTest', Test) {
+    dependsOn ':wiring:testClasses', ':ai-client:testClasses'
     group = 'verification'
     description = '일회용 PostgreSQL에서 앱 HTTP 통합 테스트를 실행한다(@Tag app-it).'
     testClassesDirs = sourceSets.test.output.classesDirs
@@ -67,3 +73,35 @@ def verifyB2MigrationCopies = tasks.register('verifyB2MigrationCopies') {
     }
 }
 tasks.named('check') { dependsOn verifyB2MigrationCopies }
+
+// Unapproved demo runtime: deliberately excluded from the normal bootJar.
+sourceSets {
+    localDemo {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    localDemoImplementation.extendsFrom implementation
+    localDemoRuntimeOnly.extendsFrom runtimeOnly
+}
+dependencies { testImplementation files(sourceSets.localDemo.output) }
+tasks.named('compileTestJava') { dependsOn tasks.named('localDemoClasses') }
+tasks.register('localDemoDistribution', Sync) {
+    dependsOn tasks.named('localDemoClasses'), sourceSets.localDemo.runtimeClasspath
+    into layout.buildDirectory.dir('local-demo')
+    from(sourceSets.main.output) { into 'classes' }
+    from(sourceSets.localDemo.output) { into 'classes' }
+    from(sourceSets.localDemo.runtimeClasspath.filter { it.name.endsWith('.jar') }) { into 'lib' }
+    from(rootProject.file('../deploy/local-ai-demo/Dockerfile.backend'))
+}
+
+tasks.register('verifyDemoIsolation') {
+    dependsOn tasks.named('bootJar'), tasks.named('localDemoClasses')
+    doLast {
+        def archive=tasks.named('bootJar').get().archiveFile.get().asFile
+        def leaked=zipTree(archive).matching { include '**/localdemo/**', '**/localintegration/**', '**/ManifestSample.class' }.files
+        if(!leaked.isEmpty()) throw new GradleException('Demo/test code leaked into production bootJar')
+    }
+}
+tasks.named('check') { dependsOn tasks.named('verifyDemoIsolation') }

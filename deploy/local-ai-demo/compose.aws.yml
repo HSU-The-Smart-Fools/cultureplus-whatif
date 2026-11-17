@@ -1,0 +1,21 @@
+# PREPARATION ONLY: never upload AI/data before written transfer authorization is reviewed.
+services:
+  caddy:
+    image: caddy:2-alpine
+    profiles: [aws]
+    restart: unless-stopped
+    depends_on: [gateway]
+    ports: ["80:80", "443:443"]
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN:?set an owned DNS name}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 128m
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+volumes:
+  caddy-data:
+    name: cp_demo_${DEMO_INSTANCE_ID}_tls
+  caddy-config:
+    name: cp_demo_${DEMO_INSTANCE_ID}_caddy_config

@@ -27,6 +27,8 @@ $backendDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $name = 'cp-b2-jdbcit-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
 $password = [guid]::NewGuid().ToString('N')
 $exitCode = 1
+$previousManagementPort = $env:MANAGEMENT_PORT
+$previousIsolated = $env:WHATIF_PHASE4A_ISOLATED
 try {
     docker run -d --rm --name $name --label cultureplus.backend2.jdbcit=true `
         -e POSTGRES_DB=whatif_it -e POSTGRES_USER=whatif_it -e "POSTGRES_PASSWORD=$password" `
@@ -48,6 +50,8 @@ try {
     $env:WHATIF_IT_DB_URL = "jdbc:postgresql://127.0.0.1:$port/whatif_it"
     $env:WHATIF_IT_DB_USER = 'whatif_it'
     $env:WHATIF_IT_DB_PASSWORD = $password
+    $env:WHATIF_PHASE4A_ISOLATED = 'true'
+    $env:MANAGEMENT_PORT = '0'
     Push-Location $backendDir
     try {
         & .\gradlew.bat @Tasks --continue --console=plain
@@ -59,6 +63,8 @@ try {
 }
 finally {
     Remove-Item Env:WHATIF_IT_DB_URL, Env:WHATIF_IT_DB_USER, Env:WHATIF_IT_DB_PASSWORD -ErrorAction SilentlyContinue
+    $env:WHATIF_PHASE4A_ISOLATED = $previousIsolated
+    $env:MANAGEMENT_PORT = $previousManagementPort
     docker rm -f $name 2>$null | Out-Null
     $left = docker ps -a -q --filter "name=$name"
     if ($left) { Write-Host "cleanup FAILED: container $name still exists"; $exitCode = 1 }

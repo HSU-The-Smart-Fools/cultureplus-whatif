@@ -30,14 +30,31 @@ import java.util.Set;
 public final class EnvelopeAiResultValidator implements AiResultValidator {
     /** 안전망 violation 접두. 테스트가 이 문자열이 없음을 단언한다. */
     public static final String SAFETY_NET = "prediction: 검증 중 예외 ";
+    private final OfficialPredictionValidator official;
+
+    /** Legacy/default wiring deliberately has no approved REAL bundle. */
+    public EnvelopeAiResultValidator() { this(List.of()); }
+    public EnvelopeAiResultValidator(List<com.whatif.aiclient.model.OfficialFacilityMapping.Support> supports) {
+        this.official = new OfficialPredictionValidator(supports);
+    }
+
     private static final BigDecimal TOL = new BigDecimal("0.01");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    /** Same official numeric/identity rules, without inventing a Job envelope. */
+    public ResultCheck checkSynchronous(ExpectedRun expected,Map<String,Object> prediction) {
+        var errors=new ArrayList<String>();
+        try{official.checkSynchronous(expected,prediction,errors);}catch(RuntimeException e){errors.add(SAFETY_NET+e.getClass().getSimpleName());}
+        return new ResultCheck(List.copyOf(errors));
+    }
 
     @Override
     public ResultCheck check(ExpectedRun ex, JobResult r) {
         List<String> v = new ArrayList<>();
         try {
-            run(ex, r, v);
+            if (r != null && com.whatif.aiclient.model.PredictionSemantics.official(r.prediction()))
+                official.check(ex, r, v);
+            else run(ex, r, v);
         } catch (RuntimeException e) {
             v.add(SAFETY_NET + e.getClass().getSimpleName());
         }

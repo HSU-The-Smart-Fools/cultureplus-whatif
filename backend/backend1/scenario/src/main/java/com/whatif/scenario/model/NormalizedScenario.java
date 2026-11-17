@@ -56,8 +56,8 @@ public record NormalizedScenario(
         List<String> days = new ArrayList<>();
         for (DayOfWeek d : operatingSchedule.daysOfWeek()) days.add(DOW[d.getValue() - 1]);
         s.put("days_of_week", days);
-        s.put("start_time", operatingSchedule.startTime().format(HM));
-        s.put("end_time", operatingSchedule.endTime().format(HM));
+        s.put("start_time", operatingSchedule.startTime()==null?null:operatingSchedule.startTime().format(HM));
+        s.put("end_time", operatingSchedule.endTime()==null?null:operatingSchedule.endTime().format(HM));
         List<String> closed = new ArrayList<>();
         for (LocalDate d : operatingSchedule.closedDates()) closed.add(d.toString());
         s.put("closed_dates", closed);

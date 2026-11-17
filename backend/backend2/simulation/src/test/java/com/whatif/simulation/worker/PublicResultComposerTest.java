@@ -30,6 +30,42 @@ class PublicResultComposerTest {
     private final AiJson json = new AiJson();
     private final PublicResultComposer composer = new PublicResultComposer();
 
+    @Test
+    void officialMetricCannotLeakThroughLegacyPublicContract() throws IOException {
+        JsonNode expected = public14Example();
+        JobResult result = officialResult();
+        assertThrows(PublicResultComposer.InvalidAiResultException.class,
+                () -> composer.compose(simulation(expected), plan(expected), result));
+    }
+
+    @Test
+    void explicitOfficialComposerProducesVersion14WithoutInventingNumbers() throws IOException {
+        JsonNode expected = public14Example();
+        JobResult result = officialResult();
+        var stored = simulation(expected);
+        var real = new SimulationRow(result.simulationId(),stored.planId(),stored.idempotencyKey(),stored.publicRequestHash(),
+                stored.requestId(),stored.normalizedRequestJson(),stored.facilitySnapshotJson(),stored.acceptedResponseJson(),
+                stored.aiRequestJson(),"[]",result.aiJobId(),DataMode.REAL,result.forecastOrigin(),
+                (String)result.prediction().get("data_snapshot_id"),(String)result.prediction().get("model_version"),stored.status(),
+                stored.progress(),stored.currentStep(),stored.failedStep(),stored.errorJson(),stored.createdAt(),stored.updatedAt(),
+                stored.deadlineAt(),stored.dispatchState(),stored.attempts(),stored.nextAttemptAt(),stored.leaseUntil(),stored.version());
+        var versioned = plain.readTree(new PublicResultComposer(true).compose(real, plan(expected), result));
+        assertEquals("1.4.0", versioned.get("contract_version").asString());
+        assertEquals(plain.valueToTree(result.prediction().get("weekly_predictions")),versioned.get("weekly_predictions"));
+        assertEquals(plain.valueToTree(result.prediction().get("period_summary")),versioned.get("period_summary"));
+    }
+
+    private JsonNode public14Example() throws IOException {
+        try(var in=getClass().getResourceAsStream("/public14/result.json")) { return plain.readTree(in); }
+    }
+
+    private JobResult officialResult() throws IOException {
+        // Share the explicit synthetic BAI fixture; do not relabel MOCK predictions as REAL.
+        var resource = java.nio.file.Path.of(System.getProperty("contract.examples"))
+                .resolve("../../../backend1/ai-client/src/test/resources/bai11/official-result.json").normalize();
+        return json.readJobResult(java.nio.file.Files.readString(resource));
+    }
+
     /** examples/11의 plan.facility·plan.scenario를 접수 때 저장했다고 보고 행을 만든다. 시설 snapshot에는 Facility 외 키도 둔다. */
     private SimulationRow simulation(JsonNode expected) {
         ObjectNode facility = ((ObjectNode) expected.get("plan").get("facility")).deepCopy();
@@ -56,6 +92,13 @@ class PublicResultComposerTest {
 
         String composed = composer.compose(simulation(expected), plan(expected), result);
         assertEquals(expected, plain.readTree(composed));
+    }
+
+    @Test
+    void enabled14DoesNotUpgradeExistingFixtureToReal() throws IOException {
+        JsonNode expected=plain.readTree(example("11_simulation_result_response.json"));
+        JobResult result=json.readJobResult(example("17_internal_job_result.json"));
+        assertEquals(expected,plain.readTree(new PublicResultComposer(true).compose(simulation(expected),plan(expected),result)));
     }
 
     @Test
