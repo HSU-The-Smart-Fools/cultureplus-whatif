@@ -72,4 +72,24 @@ class OpenAiLedgerPostgresIT {
         assertEquals(3,upgraded.queryForObject("select used_calls from openai_interview_budget",Integer.class));assertEquals(0,upgraded.queryForObject("select count(*) from openai_interview_attempt where usage_known",Integer.class));assertEquals(3,upgraded.queryForObject("select count(*) from simulation_result",Integer.class));
         var ledger=new JdbcInterviewCallLedger(upgradeSource,new DataSourceTransactionManager(upgradeSource));assertEquals(InterviewCallLedger.Decision.BUDGET_LIMIT,reserve(ledger,"SIM_AFTER_UPGRADE",3).decision());
     }
+    /* F4 reproduction (synthetic server only): one timed-out interview leaves an UNCERTAIN row, and the shared DB ledger then
+       answers BUSY to every other interview. A backend restart (new gateway = cleared in-process fence, new ledger client) does
+       NOT clear it, because the block lives in PostgreSQL. The visitor prediction path is unaffected. Documents current policy. */
+    @Test void timeoutBlocksOtherInterviewsEvenAfterRestart()throws Exception{
+        try(var server=new FakeAiServer()){
+            server.handler=r->FakeAiServer.Reply.delayed(200,OpenAiInterviewGatewayTest.response(4).toString(),1500);
+            var a=OpenAiInterviewGatewayTest.expected(true,4);
+            var beforeRestart=new OpenAiInterviewGateway(server.baseUrl(),"synthetic-only","gpt-6-luna",Duration.ofMillis(500),3,r->{}).withLedger(store());
+            assertEquals("INTERVIEW_TIMEOUT",beforeRestart.obtain(a,Duration.ofSeconds(6)).path("reason_code").asString());
+            assertEquals("UNCERTAIN",db.queryForObject("select state from openai_interview_attempt where simulation_id=?",String.class,a.simulationId()));
+            // "restart": brand-new gateway and ledger client, a different simulation, a now-healthy provider
+            server.handler=r->FakeAiServer.Reply.json(200,OpenAiInterviewGatewayTest.response(4).toString());
+            var b=new com.whatif.aiclient.api.ExpectedRun("SIM_AFTER_RESTART",a.aiJobId(),a.forecastOrigin(),a.dataMode(),a.modelVersion(),a.dataSnapshotId(),a.fallbackModelVersions(),a.scenario());
+            var afterRestart=gateway(store(),server).obtain(b,Duration.ofSeconds(10));
+            assertEquals("UNAVAILABLE",afterRestart.path("status").asString());
+            assertEquals("INTERVIEW_BUSY",afterRestart.path("reason_code").asString());
+            assertEquals(1,server.calls(),"no second paid dispatch");
+            assertEquals(1,db.queryForObject("select used_calls from openai_interview_budget",Integer.class));
+        }
+    }
 }
