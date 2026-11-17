@@ -73,11 +73,16 @@ public class ValidationConfiguration {
         return new SimulationStatusQueryService(simulations, new PollAfterPolicy(pollAfterMs));
     }
 
-    /** P08. 읽기 전용 결과 조회. */
+    /**
+     * P08. 읽기 전용 결과 조회. whatif.ai.lg-insights.public-release(기본 false)가 false면 LG U+ 기반 참고 분석을
+     * 응답에서 빼고 "공개 승인 전 보류" 사유로 표시한다. 저장된 결과는 그대로 두므로 true로 바꾸면 바로 다시 보인다.
+     */
     @Bean
     SimulationResultQueryService simulationResultQueryService(SimulationRepository simulations,
-                                                              SimulationResultRepository results) {
-        return new SimulationResultQueryService(simulations, results);
+                                                              SimulationResultRepository results,
+                                                              @Value("${whatif.ai.lg-insights.public-release:false}") boolean lgPublicRelease) {
+        return new SimulationResultQueryService(simulations, results,
+                new com.whatif.simulation.result.LgInsightPublication(lgPublicRelease));
     }
 
     /** P06. 접수 트랜잭션은 Repository와 같은 DataSource의 트랜잭션 매니저로 만든다. */
