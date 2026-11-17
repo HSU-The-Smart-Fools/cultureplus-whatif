@@ -1,4 +1,4 @@
-# v1.3 → v1.3.1 변경 (2026-10-24 작성, 2026-10-25 B2 결정 반영)
+# v1.3 → v1.3.1 변경 (2026-10-24 작성, 2026-10-25 B2 결정·#16 구현 반영)
 
 B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 공통 오류 코드를 정리했다. 결과(P08) 형태는 바뀌지 않는다.
 
@@ -34,8 +34,8 @@ B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 �
 
 | ID | 내용 | CONTRACT 위치 |
 |---|---|---|
-| O-02 | UNSUPPORTED는 원인 error 필수. UNSUPPORTED_TARGET_WEEK(422)를 공개 코드로 추가. failed_step은 AI가 준 단계, 없으면 PREDICT(**확정, B2 구현 대기**). steps는 failed_step이 있는 FAILED와 같은 계산(B2 현재 구현) | 5장 53행, 8장 표 |
-| O-02 정책 | I04 UNSUPPORTED인데 원인 코드가 없거나 허용 목록 밖 → Public FAILED + AI_RESPONSE_INVALID, P08 500 SIMULATION_FAILED. 임의로 UNSUPPORTED_FACILITY 등으로 바꾸지 않음. 이때 failed_step도 O-02와 같음(확정, B2 구현 대기) | 5장 53행, 8장 표 AI_RESPONSE_INVALID |
+| O-02 | UNSUPPORTED는 원인 error 필수. UNSUPPORTED_TARGET_WEEK(422)를 공개 코드로 추가. failed_step은 AI가 준 단계, 없으면 PREDICT(**확정, 구현 완료 #16**). steps는 failed_step이 있는 FAILED와 같은 계산(구현 완료 #16) | 5장 53행, 8장 표 |
+| O-02 정책 | I04 UNSUPPORTED인데 원인 코드가 없거나 허용 목록 밖 → Public FAILED + AI_RESPONSE_INVALID, P08 500 SIMULATION_FAILED. 임의로 UNSUPPORTED_FACILITY 등으로 바꾸지 않음. 이때 failed_step도 O-02와 같음(확정, 구현 완료 #16) | 5장 53행, 8장 표 AI_RESPONSE_INVALID |
 | O-05 | P08 UNSUPPORTED 422의 error.code = status.error.code(UNSUPPORTED_FACILITY 기본값 없음). FAILED 500 = SIMULATION_FAILED | 5장 56행 |
 | O-05 기존 행 | 1.3.1 이전에 error 없이 저장된 UNSUPPORTED 행 → 조회 시 P07 FAILED + AI_RESPONSE_INVALID(failed_step PREDICT), P08 500 SIMULATION_FAILED. DB 행은 바꾸지 않고 조회 시 변환. 다른 코드로 대체 금지(2026-10-25 B1·B2 합의) | 5장 56행 |
 | 허용 목록 | UNSUPPORTED 원인 = UNSUPPORTED_FACILITY, OUT_OF_SUPPORTED_RANGE, UNSUPPORTED_MOCK_SCENARIO, UNSUPPORTED_TARGET_WEEK. INVALID_SCENARIO·UNCONFIRMED_ATTRIBUTES 제외(접수 전 검증 코드) | 5장 53행, 8장 표 머리말·의미 칸 |
@@ -48,21 +48,58 @@ B2 구현(C1~C5, 2026-10-15 B1·B2 합의)보다 뒤처진 계약을 맞추고 �
 | ID | 잠정 규칙 | 남은 것 |
 |---|---|---|
 | O-09 | I03 409 → IDEMPOTENCY_CONFLICT, 재전송 없이 FAILED(DISPATCH). I03 422 → 공개 422 코드면 그 코드, 아니면 AI_RESPONSE_INVALID | AI가 넣는 error.code |
-| O-10 | I05 409 RESULT_NOT_READY → B1 클라이언트 code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true. B2는 일반 재시도(attempts 증가)가 아니라 polling으로 처리(현재 `schedulePoll` 경로, B2 코드 변경 없음), 횟수 제한 없이 deadline까지, 넘기면 FAILED + AI_TIMEOUT(5장과 같음). RESULT_NOT_READY는 공개하지 않음. I05 422 → 코드와 관계없이 FAILED + AI_RESPONSE_INVALID(failed_step SAVE_RESULT, B1 클라이언트는 aiCode에 원래 코드 보존). UNSUPPORTED는 I04만 판정. I04·I05 404 AI_JOB_NOT_FOUND → B1 클라이언트 code=AI_UNAVAILABLE, aiCode=AI_JOB_NOT_FOUND, retryable=false라 새 Job 없이 즉시 FAILED. P07 status.error.code=AI_UNAVAILABLE(B1 클라이언트 전달값 그대로 저장), P08=SIMULATION_FAILED | AI 코드 확인. I05 422 failed_step SAVE_RESULT는 확정(B2 `fetchAndSaveResult`와 같음). I05 409 polling 경로는 공동 브랜치에서 테스트로 검증. |
+| O-10 | I05 409 RESULT_NOT_READY → B1 클라이언트 code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true. B2는 일반 재시도(attempts 증가)가 아니라 polling으로 처리(현재 `schedulePoll` 경로, B2 코드 변경 없음), 횟수 제한 없이 deadline까지, 넘기면 FAILED + AI_TIMEOUT(5장과 같음). RESULT_NOT_READY는 공개하지 않음. I05 422 → 코드와 관계없이 FAILED + AI_RESPONSE_INVALID(failed_step SAVE_RESULT, B1 클라이언트는 aiCode에 원래 코드 보존). UNSUPPORTED는 I04만 판정. I04·I05 404 AI_JOB_NOT_FOUND → B1 클라이언트 code=AI_UNAVAILABLE, aiCode=AI_JOB_NOT_FOUND, retryable=false라 새 Job 없이 즉시 FAILED. P07 status.error.code=AI_UNAVAILABLE(B1 클라이언트 전달값 그대로 저장), P08=SIMULATION_FAILED | AI 코드 확인. I05 422 failed_step SAVE_RESULT는 확정(B2 `fetchAndSaveResult`와 같음). I05 409 polling 경로는 #16에서 검증됨(`SimulationWorkerResultIT.resultNotReadyPollsUntilDeadline`·`otherI05ConflictFails`). |
 | O-11 | X-Internal-Api-Key 실패(401·403)와 그 밖의 4xx → AI_UNAVAILABLE, 재시도 안 함. 키는 `AI_INTERNAL_API_KEY` | AI가 주는 상태(401/403)와 openapi 응답 목록 추가 여부 |
 
 CONTRACT 8장 O-11 아래에 I04 UNSUPPORTED(허용 원인·원인 없음/목록 밖)·I05 422·I04/I05 404 AI_JOB_NOT_FOUND·I05 409·1.3.1 이전 error null 행의 최종 status·공개 error.code·failed_step·재시도·B1 클라이언트 전달값을 한 표로 정리했다(새 규칙 없음, 위 결정·잠정 규칙 요약).
 
 그 밖의 AI 확인 사항(본문에 "AI 확인"으로 표시): O-03 AI RUNNING 단계 제공 여부, X-Request-Id 응답 헤더 반환 여부. 출처: `deploy/backend2/CONTRACT_OPEN_ITEMS.md`.
 
+## 구현 완료 (#16, main `1c842f0`, 2026-10-25)
+
+1.3.1 "반영 대기"였던 코드 항목은 모두 #16(`feature/b1-api-error-codes`)으로 main에 들어갔다. 공개 동작은 위 계약 문장과 같다.
+
+| 항목 | 담당 | 구현·검증 |
+|---|---|---|
+| `ApiErrorCode` 4개 + UNSUPPORTED_TARGET_WEEK 추가, DATA_SNAPSHOT_UNAVAILABLE 삭제, ApiExceptionHandler 404/405/406/415 | B1 | `ApiErrorCodeContractTest`·`SpringErrorMappingTest`, bootRun curl로 404·405(Allow)·406·415 확인 |
+| `AiErrorMapper` I05 422 → AI_RESPONSE_INVALID, I05 409 RESULT_NOT_READY → code=AI_UNAVAILABLE·aiCode=RESULT_NOT_READY·retryable=true(O-10 잠정) | B1 | `HttpInternalAiClientTest` |
+| I05 409 polling(attempts 그대로, deadline 뒤 FAILED+AI_TIMEOUT·SAVE_RESULT) | B2 | `SimulationWorkerResultIT.resultNotReadyPollsUntilDeadline`, `otherI05ConflictFails` |
+| `jobNotFoundFails` 가짜 클라이언트 값 → AI_UNAVAILABLE | B2 | `SimulationWorkerIT.jobNotFoundFails` |
+| O-02·허용 목록: 원인 4개만 UNSUPPORTED, 원인 없음·목록 밖 → FAILED+AI_RESPONSE_INVALID, failed_step 없으면 PREDICT | B2 | `UnsupportedCause`, `AiStatusMapperTest.unsupportedCauseAndStep`·`unsupportedWithoutAllowedCauseFails`, `SimulationWorkerUnsupportedIT.targetWeekCauseIsPreserved`·`nonPublicCauseIsNotFabricated`·`queuedToUnsupportedWithoutCause` |
+| O-05: P08 UNSUPPORTED_FACILITY 기본값 제거, 기존 error null 행 조회 시 변환 | B2 | `SimulationWorkerUnsupportedIT.legacyUnsupportedWithoutErrorConvertedOnRead`·`legacyUnsupportedWithStoredStepShownAsPredict`·`statusAndResultQueries` |
+| UNSUPPORTED steps(FAILED와 같은 모양, CONFIRMED) | B2 | `StepsCalculatorTest.unsupportedLikeFailed` |
+| deadline 뒤 도착한 UNSUPPORTED(정상·원인 없음) → FAILED+AI_TIMEOUT | B2 | `SimulationWorkerUnsupportedIT.unsupportedAfterDeadlineFailsWithTimeout`·`invalidUnsupportedAfterDeadlineFailsWithTimeout` |
+| `FRONTEND_INTEGRATION.md` 1.3.1 반영(DATA_SNAPSHOT_UNAVAILABLE 삭제 포함) | B2 | #16 |
+
 ## 반영 대기
 
 - 통합설계서(Word/PDF) DB 절과 부록 D: 1.3.1 미반영.
-- B1 코드(`feature/b1-api-error-codes`, 이 계약 머지 뒤): `ApiErrorCode`에 ROUTE_NOT_FOUND·METHOD_NOT_ALLOWED·NOT_ACCEPTABLE·UNSUPPORTED_MEDIA_TYPE·UNSUPPORTED_TARGET_WEEK 추가, DATA_SNAPSHOT_UNAVAILABLE 삭제, ApiExceptionHandler 404/405/406/415, `AiErrorMapper` I05 422 → AI_RESPONSE_INVALID(O-10 잠정. enum 추가와 같은 PR이어야 I05 422 UNSUPPORTED_TARGET_WEEK가 FAILED의 원인 코드로 새지 않는다).
-- B1·B2 공동 브랜치: `AiErrorMapper` I05 409 retryable 변경(RESULT_NOT_READY → code=AI_UNAVAILABLE, aiCode=RESULT_NOT_READY, retryable=true, O-10 잠정). B2 코드 변경 없음, `schedulePoll` 경로 유지, 공동 브랜치에서 테스트로 검증(attempts 그대로, deadline 뒤 FAILED + AI_TIMEOUT).
-- 공동 브랜치 B2 작업: `SimulationWorkerIT.jobNotFoundFails`의 가짜 클라이언트 값 `SIMULATION_FAILED` → `AI_UNAVAILABLE`(실제 B1 클라이언트 전달값과 맞춤. B2 운영 코드는 변경 없음, `e.code()` 그대로 저장).
-- B2 코드: O-02·O-05·허용 목록·O-05 기존 행 반영(AiStatusMapper, SimulationJobProcessor, StepsCalculator, SimulationResultQueryService, P07 조회). UNSUPPORTED_TARGET_WEEK는 위 B1 PR이 먼저 있어야 `ApiErrorCode`로 쓸 수 있다. enum만 먼저 머지되면 `AiStatusMapperTest`가 실패하므로 B1 PR과 이어서(또는 함께) 머지한다.
-- B2 문서: `deploy/backend2/FRONTEND_INTEGRATION.md` 500 행의 DATA_SNAPSHOT_UNAVAILABLE.
+
+## 배포 전 DB 확인 (B1·B2 합의, B2 배포 체크리스트에 넣을 문장)
+
+공유 DB(Lightsail 포함)에 1.3.1 코드를 올리기 전에 실행한다. 컬럼은 `V202610150137__b2_create_simulation.sql` 기준(status, error_jsonb).
+
+```sql
+-- (a) DATA_SNAPSHOT_UNAVAILABLE이 저장된 행 수 (0이어야 enum 삭제가 안전)
+SELECT count(*) FROM simulation WHERE error_jsonb->>'code' = 'DATA_SNAPSHOT_UNAVAILABLE';
+
+-- (b) UNSUPPORTED이고 error 없는 행 수 (O-05 조회 시 변환 대상)
+SELECT count(*) FROM simulation
+WHERE status = 'UNSUPPORTED' AND (error_jsonb IS NULL OR jsonb_typeof(error_jsonb) = 'null');
+
+-- (c) 추가 확인: Flyway 적용 이력(b1 2개 + b2 3개가 버전 순, 모두 success = true)
+SELECT installed_rank, version, script, success FROM flyway_schema_history ORDER BY installed_rank;
+```
+
+- 결과 기록: 배포 기록에 (a)·(b) 행 수와 (c) 결과를 적는다.
+- (a)·(b)가 0이 아니면 배포를 보류하고 B1·B2가 확인한 뒤 진행한다. DB 행은 고치지 않는다(8장, 적용된 데이터는 조회 시 변환).
+
+## 1.3.2 결정 대기 (B1·B2 합의, 아직 계약·코드 미반영)
+
+| ID | 내용 | 담당 |
+|---|---|---|
+| D-1 | deadline 종료 정책 통일. deadline 전에 확정된 상태는 그대로 둔다. deadline 뒤(DB 시계) 새로 도착한 응답 — AI FAILED, AI_JOB_NOT_FOUND, I05 422 — 은 원래 코드가 아니라 FAILED+AI_TIMEOUT으로 끝낸다(UNSUPPORTED·결과 저장과 같은 규칙). 판정은 지금처럼 DB 시계 `now() < deadline_at`, 소유권(lease)·version 조건을 유지한다. 지금은 이 세 경우가 deadline 조건 없는 `fail()` 경로라 원래 코드로 저장될 수 있다(status는 어느 쪽이든 FAILED, 차이는 error.code) | 계약 문장 B1, 코드 B2 |
+| D-2 | I05 404 AI_JOB_NOT_FOUND 테스트 추가(FAILED + AI_UNAVAILABLE, failed_step SAVE_RESULT, 새 Job 없음). 코드는 8장 표와 이미 같다 | B2 |
 
 # v1.2 → v1.3 변경 비교
 
