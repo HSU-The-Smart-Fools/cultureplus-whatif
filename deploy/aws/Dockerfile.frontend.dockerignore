@@ -1,0 +1,7 @@
+# build context = frontend/. 로컬 산출물·개인 설정을 빌드에 넣지 않는다.
+# 특히 .env(VITE_USE_MOCK=true 등)가 들어가면 배포 빌드 설정이 바뀌므로 반드시 제외한다.
+node_modules
+dist
+.env
+.env.*
+**/.DS_Store

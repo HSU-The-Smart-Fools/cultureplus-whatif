@@ -1,0 +1,98 @@
+# What-if Simulator — AWS 1차 배포(MOCK). Lightsail 등 Linux 서버 한 대에서 docker compose 하나로 실행한다.
+#
+#   cd deploy/aws
+#   cp .env.example .env        # DB_PASSWORD, PUBLIC_ORIGIN 등을 직접 채운다(.env는 Git 제외)
+#   docker compose up -d --build --wait
+#
+# 구성: db(PostgreSQL 16) ─ backend(Spring Boot, B1+B2 bootJar) ─ proxy(Caddy + 프론트 dist)
+#   외부에 열리는 포트는 proxy의 80/443뿐이다. db·backend는 compose 내부망에서만 접근한다.
+#   / → 프론트 정적 파일(SPA fallback), /api/* → backend:8080
+# AI: 백엔드 안의 Fixture 클라이언트(MOCK 고정 응답). 실제 AI 서버·LG 데이터는 이번 범위 밖.
+# 기존 파일은 수정하지 않는다. 백엔드 Dockerfile은 deploy/backend2/Dockerfile의 복사본(Dockerfile.backend)이다.
+
+name: whatif-aws
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-whatif}
+      POSTGRES_USER: ${DB_USER:-whatif}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 넣으세요}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # ports 없음: 호스트에 열지 않는다(backend가 내부망으로 접속)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../../backend
+      # 멀티스테이지(빌드 JDK 21 → 실행 JRE 21). deploy/backend2/Dockerfile과 같은 내용(Dockerfile.backend 머리말 참고)
+      dockerfile: ../deploy/aws/Dockerfile.backend
+    image: whatif-aws-backend:local
+    depends_on:
+      db:
+        condition: service_healthy   # DB가 접속을 받은 뒤에 시작(Flyway 마이그레이션)
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-whatif}
+      DB_USER: ${DB_USER:-whatif}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 넣으세요}
+      WHATIF_DATA_MODE: MOCK                                                 # 고정: 실제 AI·데이터 연동 없음
+      WHATIF_AI_CLIENT: fixture                                              # 고정: 앱 안 MOCK 응답
+      WHATIF_WORKER_ENABLED: "true"                                          # P06 접수 작업을 처리하는 DB worker
+      WHATIF_DEMO_FORECAST_ORIGIN: ${WHATIF_DEMO_FORECAST_ORIGIN:-2026-10-14} # 빠지면 MOCK 시뮬레이션이 FAILED
+      WHATIF_WORKER_MAX_CONCURRENT_JOBS: ${WHATIF_WORKER_MAX_CONCURRENT_JOBS:-4}
+      WHATIF_CORS_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost}
+      # Caddy가 보내는 X-Forwarded-Proto/Host로 원래 출처(https://도메인)를 인식한다. backend는 외부에 열리지 않으므로 안전
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=60}
+    # ports 없음: proxy만 내부망으로 8080에 접속. 관리 포트 8081(Actuator)도 공개하지 않는다
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8081/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 90s
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  proxy:
+    build:
+      context: ../../frontend
+      # 1단계 node로 dist 빌드 → 2단계 Caddy 이미지에 dist 복사. 제외 목록은 Dockerfile.frontend.dockerignore
+      dockerfile: ../deploy/aws/Dockerfile.frontend
+    image: whatif-aws-proxy:local
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # DOMAIN이 있으면 그 도메인으로 자동 HTTPS(80→443 리다이렉트), 비어 있으면 :80 HTTP만
+      SITE_ADDRESS: ${DOMAIN:-:80}
+      BASIC_AUTH_ENABLED: ${BASIC_AUTH_ENABLED:-false}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # 인증서(재발급 제한을 피하려면 지우지 않는다)
+      - caddy-config:/config
+    healthcheck:
+      # 내부 전용 포트 2080(호스트에 열지 않음)의 /healthz
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  db-data: {}
+  caddy-data: {}
+  caddy-config: {}

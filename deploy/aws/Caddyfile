@@ -1,0 +1,48 @@
+# What-if Simulator — AWS 1차 배포(MOCK) 프록시 설정.
+# 값은 compose.yml이 넘기는 환경변수({$이름})로 받는다. 이 파일에는 비밀값을 넣지 않는다.
+#   SITE_ADDRESS       DOMAIN이 있으면 그 도메인(자동 HTTPS, 80→443), 없으면 ":80"(HTTP만)
+#   BASIC_AUTH_*       기본 인증 켜기/끄기(기본 끔)
+
+{
+	# 관리 API는 컨테이너 안 localhost에서만(기본값과 같음, 명시)
+	admin localhost:2019
+}
+
+# 컨테이너 healthcheck 전용. compose가 호스트에 공개하지 않는 포트다.
+http://:2080 {
+	respond /healthz "ok" 200
+	respond 404
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# 기본 인증: BASIC_AUTH_ENABLED=true 일 때만 적용된다.
+	# 꺼져 있으면 아래 기본 계정은 쓰이지 않는다(기본 해시는 버린 임의 문자열의 해시라 아무도 로그인할 수 없다).
+	@auth expression `"{$BASIC_AUTH_ENABLED:false}" == "true"`
+	basic_auth @auth {
+		{$BASIC_AUTH_USER:disabled} {$BASIC_AUTH_HASH:$2a$14$nVilX.pbsK.v0tO2Bf2jMOry.pUgyCR2M2F2LwASvadyf76pE4SSG}
+	}
+
+	# 백엔드 공개 API(P01~P08). 경로를 바꾸지 않고 그대로 넘긴다(없는 경로는 백엔드가 404 ApiError).
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# 프론트 정적 파일. 없는 경로는 index.html로(SPA 새로고침 대비).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+		# index.html은 매번 새로 받게 하고, 해시가 붙은 assets는 오래 캐시한다.
+		@index path / /index.html
+		header @index Cache-Control "no-cache"
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
