@@ -3,11 +3,11 @@
 
    장면마다 글이 말하는 내용을 그대로 움직임으로 보여줍니다.
    about   기획안 → 검증 → 결과 화면 (계획을 넣고 결정 전에 근거를 확인)
-   check   입력 항목을 훑으며 '반영 / 저장만'을 표시
-   model   (with · without · compare 공용) 입력 3개 → 예측 모델 → 주차별 막대
+   check   입력 항목을 훑으며 '반영 / 저장만'을 표시 (시설·기간·휴관 반영 · 요금·목표·설명 저장만)
+   model   (with · without · compare 공용) 공식 관람객 · 달력·날씨 · 신규 프로그램 → 예측 모델 → 7일 구간 막대
            with: 신규 프로그램 켜짐 · 분홍 막대 / without: 꺼짐 · 보라 막대 /
            compare: 두 막대를 나란히 + 결과에 함께 나오는 항목
-   data    Culture+ · 서울시 행사 → 시설·기간으로 연결 → 과거 행사와 당시 방문
+   data    공식 일별 관람객 · 달력·날씨·전시 일정 → 날짜·시설로 연결 → 기간 관람객 학습
 
    ※ 막대 높이는 모양을 보여주는 예시입니다 (수치 없음)
    ========================================================= */
@@ -29,7 +29,7 @@ const card = (x, y, w, h, inner, d, cls = '') => `<g class="ap ${cls}" style="--
 
 /* ---------- 01 서비스 소개 ---------- */
 function about() {
-  const rows = [['프로그램', 214], ['운영 기간', 262], ['운영 시간', 310]]
+  const rows = [['프로그램', 214], ['운영 기간', 262], ['휴관일', 310]]
     .map(([t, y]) => `<text class="t-s" x="62" y="${y}">${t}</text><rect class="ln" x="62" y="${y + 10}" width="${y === 262 ? 120 : 150}" height="8" rx="4"/>`).join('');
   const bars = [[436, 54, 70], [496, 60, 84]].map(([x, b, a], i) =>
     `<rect class="br g gray" style="--d:${1.6 + i * .12}s" x="${x}" y="${262 - b}" width="20" height="${b}" rx="3"/>` +
@@ -51,7 +51,7 @@ function about() {
 
 /* ---------- 02 입력 확인 ---------- */
 function check() {
-  const items = [['시설', 1], ['운영 기간', 1], ['요일 · 시간', 1], ['프로그램 유형', 1], ['요금', 0], ['타깃', 0]];
+  const items = [['시설', 1], ['운영 기간', 1], ['휴관 요일 · 날짜', 1], ['신규 전시', 1], ['요금', 0], ['목표 · 설명', 0]];
   const rows = items.map(([t, ok], i) => {
     const y = 132 + i * 50;
     return `<text class="t-s" x="150" y="${y + 21}">${t}</text><rect class="ln" x="268" y="${y + 13}" width="${ok ? 120 : 96}" height="8" rx="4"/>` +
@@ -79,15 +79,15 @@ function model() {
   const side = (y, icon, t, s, d) => `<g class="cmpc" style="--d:${d}s"><rect class="k" x="26" y="${y}" width="200" height="72" rx="14"/>${ic(icon, 44, y + 24)}<text class="t-b" x="76" y="${y + 31}">${t}</text><text class="t-xs" x="76" y="${y + 52}">${s}</text></g>`;
   return `<svg viewBox="0 0 640 500" class="exsvg" role="presentation">
     <g class="inputs">
-      ${inp(104, ic('db', 44, 128), 'Culture+ 2025', '시설 방문 패턴', 0)}
-      ${inp(206, ic('cal', 44, 230), '달력', '계절 · 주말 · 공휴일', .12)}
+      ${inp(104, ic('db', 44, 128), '관람객 자료', '시설별 과거 기록', 0)}
+      ${inp(206, ic('cal', 44, 230), '달력 · 환경', '공휴일 · 방학 · 날씨', .12)}
       ${inp(308, tog(308), '신규 프로그램', '', .24, 'pcard')}
       <text class="t-xs pon" x="104" y="360">운영 조건 포함</text><text class="t-xs poff" x="104" y="360">조건에서 제외</text>
     </g>
     <g class="cmp-side">
       ${side(104, 'diff', '두 예측의 차이', '모델상 조건 차이', .05)}
-      ${side(206, 'past', '비슷한 과거 행사', '당시 시설 방문', .15)}
-      ${side(308, 'shield', '근거 충분성 · 한계', '검증된 범위만 표시', .25)}
+      ${side(206, 'past', '다른 시기 · 기간', '같은 조건으로 다시 계산', .15)}
+      ${side(308, 'shield', '범위 · 한계', '미검증 값은 참고 표시', .25)}
     </g>
     <g class="wires">
       <path class="fl" style="--d:.45s" d="M226 140 C262 140 252 262 288 262"/>
@@ -98,7 +98,7 @@ function model() {
     <g class="mnode"><g class="ap" style="--d:.65s"><rect class="node" x="288" y="225" width="74" height="74" rx="20"/>
       <g class="logo" transform="translate(307 244) scale(1.5)">${LOGO}</g><text class="t-s" x="325" y="322" text-anchor="middle">예측 모델</text></g></g>
     <g class="chartw">
-    ${card(392, 104, 226, 316, `<text class="t-b" x="414" y="138">주차별 시설 방문</text><line class="axis" x1="412" x2="600" y1="360" y2="360"/>${bars}
+    ${card(392, 104, 226, 316, `<text class="t-b" x="414" y="138">기간별 예상 관람객</text><line class="axis" x1="412" x2="600" y1="360" y2="360"/>${bars}
       <g class="lg"><g class="lg-a"><rect x="414" y="394" width="10" height="10" rx="2" class="sw-a"/><text class="t-xs" x="430" y="403">포함</text></g>
       <g class="lg-b"><rect x="480" y="394" width="10" height="10" rx="2" class="sw-b"/><text class="t-xs" x="496" y="403">미포함</text></g></g>`, .8)}
     <g class="gapchip">${'<rect x="430" y="440" width="158" height="28" rx="14"/><text x="509" y="458.5" text-anchor="middle">차이 = 모델상 조건 차이</text>'}</g></g>
@@ -116,21 +116,21 @@ function data() {
   }
   const row = (x, y, t) => `<text class="t-xs" x="${x}" y="${y}">${t}</text>`;
   return `<svg viewBox="0 0 640 500" class="exsvg" role="presentation">
-    ${card(22, 76, 236, 170, `${ic('db', 40, 96)}<text class="t-b" x="72" y="113">LG U+ Culture+</text>
-      ${row(42, 148, '· 주차별 시설 방문')}${row(42, 172, '· 성별 · 연령대 (참고)')}${row(42, 196, '· 체류시간 (참고)')}`, 0)}
-    ${chip(42, 206, 104, '2025.01~12', 'chip-gray', .9)}
-    ${card(22, 282, 236, 140, `${ic('cal', 40, 302)}<text class="t-b" x="72" y="319">서울시 문화행사 · 공휴일</text>
-      ${row(42, 354, '· 행사명 · 분야')}${row(42, 378, '· 기간 · 시설')}`, .15)}
+    ${card(22, 76, 236, 170, `${ic('db', 40, 96)}<text class="t-b" x="72" y="113">관람객 자료</text>
+      ${row(42, 148, '· 시설별 과거 관람객')}${row(42, 172, '· 하루 단위 기록')}`, 0)}
+    ${chip(42, 206, 104, '공식 자료', 'chip-gray', .9)}
+    ${card(22, 282, 236, 140, `${ic('cal', 40, 302)}<text class="t-b" x="72" y="319">달력 · 환경</text>
+      ${row(42, 354, '· 공휴일 · 방학')}${row(42, 378, '· 날씨 등')}`, .15)}
     <path class="fl" style="--d:.55s" d="M258 160 C290 160 282 252 312 252"/>
     <path class="fl" style="--d:.6s" d="M258 352 C290 352 282 252 312 252"/>
     <g class="ap" style="--d:.8s"><circle class="node" cx="338" cy="252" r="27"/><g class="logo" transform="translate(326 240) scale(1)">${IC.link}</g>
-      <text class="t-xs" x="338" y="300" text-anchor="middle">시설 · 기간</text><text class="t-xs" x="338" y="316" text-anchor="middle">으로 연결</text></g>
+      <text class="t-xs" x="338" y="300" text-anchor="middle">날짜 · 시설</text><text class="t-xs" x="338" y="316" text-anchor="middle">으로 연결</text></g>
     <path class="fl" style="--d:1.05s" d="M365 252 H384"/>
-    ${card(384, 112, 230, 270, `<text class="t-b" x="404" y="144">과거 행사와 당시 방문</text><text class="t-xs" x="404" y="164">Culture+ 주차 기준</text>
+    ${card(384, 112, 230, 270, `<text class="t-b" x="404" y="144">관람객 흐름 학습</text><text class="t-xs" x="404" y="164">기간마다 달라지는 조건 반영</text>
       <rect class="band ap" style="--d:2.2s" x="${bx + 16 * bw - 2}" y="182" width="${bw * 3 + 2}" height="150" rx="3"/>
       <line class="axis" x1="398" x2="596" y1="330" y2="330"/>${mb}
-      <text class="t-xs hotx ap" style="--d:2.3s" x="${bx + 17.5 * bw}" y="352" text-anchor="middle">행사 기간</text>`, 1.15)}
-    ${chip(384, 410, 104, '주 단위 집계', 'chip-gray', 2.5)}${chip(496, 410, 118, '개인 데이터 없음', 'chip-gray', 2.6)}
+      <text class="t-xs hotx ap" style="--d:2.3s" x="${bx + 17.5 * bw}" y="352" text-anchor="middle">전시 기간</text>`, 1.15)}
+    ${chip(384, 410, 104, '공공 데이터', 'chip-gray', 2.5)}${chip(496, 410, 118, '개인 데이터 없음', 'chip-gray', 2.6)}
   </svg>`;
 }
 

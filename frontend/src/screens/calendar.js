@@ -1,104 +1,140 @@
 /* =========================================================
-   calendar.js — 운영 기간 달력 (이번 달 ~ 13개월 뒤까지, 위아래 스크롤)
-   휴무는 '매주 쉬는 요일'만 받습니다. (계약 v1.3에 특정 휴무일 자리가 없음)
-   ========================================================= */
-import { $, S, WD, TODAY, MAXD, dkey, fmtD, isOff, isOffD, cleanOffD, parseD, rangeInfo, app } from '../core.js';
+   calendar.js — 운영 기간 · 특정 휴관일 (두 달 달력 팝업)
 
-const monthIdx = (y, m) => (y - TODAY.getFullYear()) * 12 + m - TODAY.getMonth();   // 이번 달 = 0
-const LAST = monthIdx(MAXD.getFullYear(), MAXD.getMonth());                          // 마지막 달 (예: 2027년 11월)
+   · '운영 기간' 칸을 누르면 기간 고르기 모드, '+ 날짜 선택' 칩을 누르면 휴관일 고르기 모드로 같은 팝업이 열립니다.
+   · 선택 범위: 오늘 ~ MAXD. 휴관일은 고른 기간 안, 원래 여는 날만 (core.cleanOffD).
+   · 매주 휴관 요일은 S.offW (보낼 때 '여는 요일'로 뒤집음, core.toScenarioInput).
+   ========================================================= */
+import { $, S, WD, TODAY, MAXD, dkey, fmtD, isOff, isOffD, isOffW, cleanOffD, parseD, rangeInfo, app, toast } from '../core.js';
+
+const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
+const firstMonth = () => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+const lastMonth = () => new Date(MAXD.getFullYear(), MAXD.getMonth(), 1);
+const mdTxt = d => `${d.getMonth() + 1}월 ${d.getDate()}일`;
 
 function monthHTML(y, m) {
-  const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
-  let h = `<div class="month" data-ym="${y}-${m}"><h3>${y}년 ${m + 1}월</h3><div class="grid7">` + WD.map((w, i) => `<div class="dw${i === 0 ? ' sun' : ''}" aria-hidden="true">${w}</div>`).join('');
-  for (let i = 0; i < first.getDay(); i++) h += '<div class="d blank" aria-hidden="true"></div>';
-  const e = S.end || S.start || new Date(0);
+  const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;   // 월요일 시작
+  let h = `<div class="month4"><h4>${y}년 ${m + 1}월</h4><div class="grid7">` + MON_FIRST.map(i => `<span class="dw" aria-hidden="true">${WD[i]}</span>`).join('');
+  for (let i = 0; i < lead; i++) h += '<span class="d blank" aria-hidden="true"></span>';
+  const e = S.end || S.start || new Date(0), offMode = S.calMode === 'off';
   for (let d = 1; d <= days; d++) {
     const dt = new Date(y, m, d), out = dt < TODAY || dt > MAXD;
-    const inR = !!S.start && dt >= S.start && dt <= e, s = !!S.start && +dt === +S.start, en = !!S.start && +dt === +e, off = inR && isOff(dt);
-    const offd = inR && isOffD(dt);
-    let c = 'd'; if (inR && !s && !en) c += ' in'; if (s) c += ' s'; if (en) c += ' e'; if (off) c += ' off'; if (offd) c += ' offd';
-    const st = s ? ', 시작일' : en ? ', 종료일' : offd ? ', 특정 휴무일' : off ? ', 휴무일' : inR ? ', 운영일' : '';
-    h += `<button type="button" class="${c}" data-k="${dkey(dt)}" ${out ? 'disabled' : ''} aria-label="${m + 1}월 ${d}일 ${WD[dt.getDay()]}요일${st}"><span>${d}</span></button>`;
+    const inR = !!S.start && dt >= S.start && dt <= e, s = !!S.start && +dt === +S.start, en = !!S.start && +dt === +e;
+    const offw = inR && isOffW(dt), offd = inR && isOffD(dt);
+    let c = 'd'; if (inR) c += ' in'; if (s) c += ' s'; if (en) c += ' e'; if (offw) c += ' offw'; if (offd) c += ' offd';
+    const dis = out || (offMode && (!inR || offw));
+    const st = s ? ', 시작일' : en ? ', 종료일' : offd ? ', 특정 휴관일' : offw ? ', 매주 휴관' : inR ? ', 운영일' : '';
+    h += `<button type="button" class="${c}" data-k="${dkey(dt)}" ${dis ? 'disabled' : ''} aria-label="${m + 1}월 ${d}일 ${WD[dt.getDay()]}요일${st}"${offd ? ' aria-pressed="true"' : ''}>${d}</button>`;
   }
   return h + '</div></div>';
 }
 
+/* 팝업 안 두 달 + 아래 요약 */
+function renderPop() {
+  const v = new Date(S.view.y, S.view.m, 1), n = new Date(S.view.y, S.view.m + 1, 1);
+  $('months').innerHTML = monthHTML(v.getFullYear(), v.getMonth()) + monthHTML(n.getFullYear(), n.getMonth());
+  $('calPrev').disabled = v <= firstMonth();
+  $('calNext').disabled = n >= lastMonth();
+  const r = rangeInfo(), offMode = S.calMode === 'off';
+  $('calTitle').textContent = offMode ? '휴관일 고르기' : '운영 기간 고르기';
+  $('calPop').classList.toggle('offmode', offMode);
+  $('rangeBox').innerHTML = offMode
+    ? `<b>${S.offD.size}일</b> 선택${S.offD.size ? ' · ' + [...S.offD].sort().map(k => mdTxt(parseD(k))).join(', ') : ''}`
+    : (S.start ? `${S.end ? r.text : fmtD(S.start) + ' ~ 종료일 선택'} · <b>운영 ${r.ops}일</b>` : '시작일을 눌러주세요');
+}
+
+/* 명절·공휴일 날짜표 (2026~2027, 대체공휴일 포함 · 인사혁신처 발표 기준) */
+const HOLI = {
+  설날: ['2026-02-16', '2026-02-17', '2026-02-18', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09'],
+  추석: ['2026-09-24', '2026-09-25', '2026-09-26', '2027-09-14', '2027-09-15', '2027-09-16'],
+  공휴일: ['2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-03-01', '2026-03-02', '2026-05-05', '2026-05-24', '2026-05-25', '2026-06-03', '2026-06-06', '2026-08-15', '2026-08-17', '2026-09-24', '2026-09-25', '2026-09-26', '2026-10-03', '2026-10-05', '2026-10-09', '2026-12-25',
+    '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-03-01', '2027-05-05', '2027-05-13', '2027-06-06', '2027-08-15', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-03', '2027-10-04', '2027-10-09', '2027-10-11', '2027-12-25', '2027-12-27']
+};
+
+/* 입력 칸 · 요일 · 휴관일 칩 */
 export function renderCal() {
-  /* 모든 달을 한 번에 그리고, 스크롤 위치는 그대로 유지 */
-  const box = $('months'), keep = box.scrollTop;
-  let h = '';
-  for (let i = 0; i <= LAST; i++) { const t = new Date(TODAY.getFullYear(), TODAY.getMonth() + i, 1); h += monthHTML(t.getFullYear(), t.getMonth()); }
-  box.innerHTML = h; box.scrollTop = keep;
-  posLabel();
-  const r = rangeInfo();
-  $('rangeBox').innerHTML = `<small>선택한 기간</small><b>${S.start && !S.end ? fmtD(S.start) + ' ~ 종료일 선택' : r.text}</b><div class="ops">총 ${r.tot}일 중 휴무 ${r.off}일, <em>운영 ${r.tot - r.off}일</em></div>`;
   cleanOffD();
+  const r = rangeInfo();
+  $('dateTxt').textContent = S.start ? (S.end ? `${fmtD(S.start)} ~ ${fmtD(S.end)}` : `${fmtD(S.start)} ~ 종료일 선택`) : '기간 선택';
+  $('dateBtn').classList.toggle('empty', !S.start);
+  $('dateOps').textContent = S.start && S.end ? `${r.ops}일` : '';
+  $('wd').innerHTML = MON_FIRST.map(i => `<button type="button" data-w="${i}" aria-pressed="${S.offW.has(i)}" aria-label="매주 ${WD[i]}요일 휴관">${WD[i]}</button>`).join('');
   const ks = [...S.offD].sort();
-  $('offList').innerHTML = ks.length
-    ? ks.map(k => { const d = parseD(k); return `<span>${d.getMonth() + 1}.${d.getDate()}(${WD[d.getDay()]})<button type="button" data-k="${k}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일 휴무 취소">✕</button></span>`; }).join('')
-    : '<span class="empty">지정한 휴무일이 없습니다</span>';
-  document.querySelectorAll('.calmode [data-m]').forEach(b => b.setAttribute('aria-checked', b.dataset.m === S.calMode));
-  $('months').classList.toggle('offmode', S.calMode === 'off');
-  $('wd').innerHTML = WD.map((w, i) => `<button type="button" data-w="${i}" aria-pressed="${S.offW.has(i)}" aria-label="매주 ${w}요일 휴무">${w}</button>`).join('') + `<button type="button" class="none" id="wdNone">휴무 없음</button>`;
+  $('offList').innerHTML = `<button type="button" class="chip4 add" id="offAdd"${S.start && S.end ? '' : ' disabled title="운영 기간을 먼저 고르세요"'}>+ 날짜 선택</button>`
+    + ks.map(k => `<span class="chip4 on">${mdTxt(parseD(k))}<button type="button" data-k="${k}" aria-label="${mdTxt(parseD(k))} 휴관 취소">✕</button></span>`).join('')
+    + Object.keys(HOLI).map(h => `<button type="button" class="chip4 dash" data-h="${h}"${S.start && S.end ? '' : ' disabled'}>+ ${h}</button>`).join('');
+  if (!$('calPop').hidden) renderPop();
 }
-/* 지금 보이는 맨 위 달 이름 · 위/아래 버튼 상태 */
-function posLabel() {
-  const box = $('months'), ms = [...box.querySelectorAll('.month')]; if (!ms.length) return;
-  const top = box.getBoundingClientRect().top; let cur = ms[0];
-  for (const m of ms) { if (m.getBoundingClientRect().top - top < 40) cur = m; }
-  const [y, mo] = cur.dataset.ym.split('-').map(Number);
-  $('calPos').textContent = `${y}년 ${mo + 1}월`;
-  $('calPrev').disabled = box.scrollTop < 4; $('calNext').disabled = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+
+/* 팝업 열고 닫기 */
+let lastF = null;
+function openPop(mode) {
+  S.calMode = mode;
+  const base = (mode === 'off' && S.start) ? S.start : (S.start || TODAY);
+  S.view = { y: base.getFullYear(), m: base.getMonth() };
+  if (new Date(S.view.y, S.view.m + 1, 1) > lastMonth()) { const p = new Date(S.view.y, S.view.m - 1, 1); S.view = { y: p.getFullYear(), m: p.getMonth() }; }
+  $('modeHint').textContent = mode === 'off' ? '운영 기간 안 날짜만 선택돼요' : '시작일과 종료일을 차례로 누르세요.';
+  lastF = document.activeElement;
+  $('calPop').hidden = false; renderPop();
+  $('dateBtn').setAttribute('aria-expanded', mode === 'range');
+  requestAnimationFrame(() => ($('months').querySelector('.d.s, .d:not([disabled])') || $('calDone')).focus());
 }
-/* 처음 열 때 / 미리 고른 기간이 있으면 그 달이 보이게 */
-export function scrollCalTo(d) {
-  const box = $('months'), el = d && box.querySelector(`[data-ym="${d.getFullYear()}-${d.getMonth()}"]`);
-  if (el) box.scrollTop = el.offsetTop - box.offsetTop - 4; posLabel();
+function closePop() {
+  if ($('calPop').hidden) return;
+  $('calPop').hidden = true; $('dateBtn').setAttribute('aria-expanded', 'false');
+  renderCal(); app.renderSum && app.renderSum();
+  lastF && lastF.focus && lastF.focus(); lastF = null;
 }
+export function scrollCalTo() { /* 예전 세로 스크롤 달력용 (호환) */ }
 app.scrollCalTo = scrollCalTo;
 app.renderCal = renderCal;
 
-/* 위/아래 버튼: 한 줄(두 달)씩 스크롤 · 위아래 스크롤만 사용 */
-function moveView(dir) {
-  const box = $('months'), m = box.querySelector('.month'); if (!m) return;
-  box.scrollBy({ top: dir * (m.offsetHeight + 24), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-}
-$('calPrev').onclick = () => moveView(-1); $('calNext').onclick = () => moveView(1);
-$('months').addEventListener('scroll', () => requestAnimationFrame(posLabel), { passive: true });
+$('dateBtn').onclick = () => ($('calPop').hidden || S.calMode !== 'range') ? openPop('range') : closePop();
+$('calDone').onclick = closePop;
+$('calPrev').onclick = () => { const p = new Date(S.view.y, S.view.m - 1, 1); if (p >= firstMonth()) { S.view = { y: p.getFullYear(), m: p.getMonth() }; renderPop(); } };
+$('calNext').onclick = () => { const p = new Date(S.view.y, S.view.m + 1, 1); if (new Date(p.getFullYear(), p.getMonth() + 1, 1) <= lastMonth()) { S.view = { y: p.getFullYear(), m: p.getMonth() }; renderPop(); } };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('calPop').hidden) closePop(); });
+document.addEventListener('pointerdown', e => {
+  if ($('calPop').hidden) return;
+  if (e.target.closest('#calPop, #dateBtn, #offAdd')) return;
+  closePop();
+});
 
 $('months').addEventListener('click', e => {
   const b = e.target.closest('.d'); if (!b || b.disabled) return;
-  const [y, mo, da] = b.dataset.k.split('-').map(Number), d = new Date(y, mo - 1, da), hint = $('modeHint');
-  /* 휴무일 지정 모드: 기간 안의 운영일만 켜고 끄기 */
+  const k = b.dataset.k, d = parseD(k), hint = $('modeHint');
   if (S.calMode === 'off') {
-    const e = S.end || S.start, k = b.dataset.k;
-    if (!S.start || d < S.start || d > e) { hint.textContent = '휴무일은 고른 기간 안에서만 지정할 수 있습니다.'; return; }
-    if (!S.offD.has(k) && isOff(d)) { hint.textContent = '이미 매주 쉬는 요일입니다.'; return; }
+    const e2 = S.end || S.start;
+    if (!S.start || d < S.start || d > e2) { hint.textContent = '휴관일은 고른 기간 안에서만 지정할 수 있습니다.'; return; }
+    if (!S.offD.has(k) && isOff(d)) { hint.textContent = '이미 매주 휴관하는 요일입니다.'; return; }
     S.offD.has(k) ? S.offD.delete(k) : S.offD.add(k);
-    hint.textContent = S.offD.has(k) ? `${mo}월 ${da}일을 휴무일로 지정했습니다.` : `${mo}월 ${da}일 휴무를 취소했습니다.`;
-    renderCal(); app.renderSum(); const nb = $('months').querySelector(`[data-k="${k}"]`); nb && nb.focus(); return;
+    hint.textContent = S.offD.has(k) ? `${mdTxt(d)}을 휴관일로 지정했습니다.` : `${mdTxt(d)} 휴관을 취소했습니다.`;
+  } else {
+    if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 눌러주세요.'; }
+    else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 눌러주세요.'; }
+    else if (d < S.start) { S.start = d; }
+    else { S.end = d; hint.textContent = '기간을 골랐습니다. 적용을 누르거나 다른 날을 눌러 다시 고르세요.'; }
   }
-  if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 눌러주세요. 시작일을 다시 누르면 선택이 취소됩니다.'; }
-  else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 눌러주세요.'; }
-  else if (d < S.start) { S.start = d; }
-  else { S.end = d; hint.textContent = '기간을 골랐습니다. 다른 날짜를 누르면 그 날부터 다시 선택합니다.'; }
-  renderCal(); app.renderSum();
-  const nb = $('months').querySelector(`[data-k="${b.dataset.k}"]`); nb && nb.focus();
+  renderCal(); renderPop(); app.renderSum && app.renderSum();
+  const nb = $('months').querySelector(`[data-k="${k}"]`); nb && nb.focus();
 });
 
 $('wd').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'wdNone') { S.offW.clear(); }
-  else { const w = +b.dataset.w; S.offW.has(w) ? S.offW.delete(w) : S.offW.add(w); }
-  renderCal(); app.renderSum();
+  const b = e.target.closest('button[data-w]'); if (!b) return;
+  const w = +b.dataset.w; S.offW.has(w) ? S.offW.delete(w) : S.offW.add(w);
+  if (S.offW.size === 7) { S.offW.delete(w); return; }   // 모든 요일 휴관은 막음
+  renderCal(); app.renderSum && app.renderSum();
+  $('wd').querySelector(`[data-w="${w}"]`)?.focus();
 });
-
-
-/* 달력 누르기 모드 · 특정 휴무일 지우기 */
-document.querySelector('.calmode').addEventListener('click', e => {
-  const b = e.target.closest('[data-m]'); if (!b) return;
-  S.calMode = b.dataset.m;
-  $('modeHint').textContent = S.calMode === 'off' ? '쉬는 날을 눌러주세요. 다시 누르면 취소됩니다.' : '시작일과 종료일을 차례로 눌러주세요. 달력은 위아래로 스크롤해서 넘깁니다.';
-  renderCal();
+$('offList').addEventListener('click', e => {
+  if (e.target.closest('#offAdd')) return openPop('off');
+  const h = e.target.closest('button[data-h]');
+  if (h) {   /* 명절·공휴일 → 기간 안의 실제 날짜로 바꿔 특정 휴관일에 추가 (백엔드는 날짜만 받음) */
+    const ds = HOLI[h.dataset.h].filter(k => { const d = parseD(k); return S.start && S.end && d >= S.start && d <= S.end && !isOffW(d); });
+    if (!ds.length) { toast(`운영 기간 안에 ${h.dataset.h} 운영일이 없어요`); return; }
+    ds.forEach(k => S.offD.add(k)); renderCal(); app.renderSum && app.renderSum();
+    toast(`${h.dataset.h} ${ds.length}일을 휴관일로 넣었어요`); return;
+  }
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  S.offD.delete(b.dataset.k); renderCal(); app.renderSum && app.renderSum();
 });
-$('offList').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; S.offD.delete(b.dataset.k); renderCal(); app.renderSum(); });

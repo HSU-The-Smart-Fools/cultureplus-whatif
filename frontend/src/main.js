@@ -6,6 +6,7 @@ import { THEME } from './core.js';
 import './theme-enterprise.css';
 import './theme-creative.css';
 import './theme-polish.css';
+import './theme-v4.css';   // 11/17 새 디자인 (입력·분석·결과)
 if (THEME === 'ent') document.documentElement.classList.add('ent');
 import { $, app, store, S } from './core.js';
 import { initInput, renderTime } from './screens/input.js';
@@ -31,7 +32,7 @@ function go(v) {
   ORDER.forEach((x, i) => {
     $('v-' + x).hidden = x !== v;
     const b = document.querySelector(`[data-go=${x}]`);
-    b.classList.toggle('done', i < vi); b.querySelector('.c').innerHTML = i < vi ? CHECK : i + 1;
+    b.classList.toggle('done', i < vi);
     x === v ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current');
   });
   document.body.classList.toggle('simmode', v === 'sim');
@@ -39,7 +40,7 @@ function go(v) {
   document.body.classList.toggle('buildmode', v === 'build');
   window.scrollTo({ top: 0 }); $('main').focus({ preventScroll: true });
   if (v === 'intro') requestAnimationFrame(() => app.fitOrb && app.fitOrb());
-  if (v === 'build') requestAnimationFrame(() => { renderTime(); stickCheck(); app.scrollCalTo && app.scrollCalTo(S.start); });
+  if (v === 'build') requestAnimationFrame(() => { renderTime(); app.renderCal && app.renderCal(); });
   if (v === 'sim') { app.simModel && app.simModel.startScan(); startSim(); } else { stopSim(); app.simModel && app.simModel.stopScan(); }
   if (v === 'intro') { app.introModel && app.introModel.setLive(true); app.introModel && app.playIntroSequence && requestAnimationFrame(() => app.playIntroSequence()); }
   else { app.stopIntroSequence && app.stopIntroSequence(); app.introModel && app.introModel.setLive(false); }
@@ -50,26 +51,19 @@ app.go = v => go(v);
 /* 상단 단계 버튼: 이미 지나온 단계로만 이동 */
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
   const t = b.dataset.go;
-  if (t === 'build') return app.go('build');
+  if (t === 'build') return $('v-build').hidden ? app.editInput() : null;
   if (t === 'result' && store.get()?.done) return app.go('result');
 });
 
-/* 입력 진행률: 스크롤을 내리면 헤더 아래 고정 바로 */
-function stickCheck() {
-  if (!$('v-build').hidden) {
-    const f = $('bform').getBoundingClientRect(), i = document.querySelector('.instick .in');
-    i.style.marginLeft = f.left + 'px'; i.style.width = f.width + 'px';
-    const bs = document.querySelector('.bsum'), hb = document.querySelector('.top').getBoundingClientRect().bottom || 72;
-    document.querySelector('.instick').style.top = hb + 'px';
-    document.documentElement.style.setProperty('--bsTop', Math.max(hb + 16, (innerHeight - bs.offsetHeight) / 2) + 'px');
-  }
-  const on = !$('v-build').hidden && document.querySelector('.inprog').getBoundingClientRect().bottom < (document.querySelector('.top').getBoundingClientRect().bottom || 0) + 4;
-  $('instick').classList.toggle('show', on);
-}
-addEventListener('scroll', stickCheck, { passive: true }); addEventListener('resize', stickCheck);
+
 
 /* 상단 MOCK 배너: 어떤 응답이든 data_mode=MOCK 이면 표시 (계약 6.2) */
-addEventListener('whatif:datamode', e => { $('mockBar').hidden = e.detail !== 'MOCK'; });
+addEventListener('whatif:datamode', e => {
+  $('mockBar').hidden = e.detail !== 'MOCK';
+  $('modeTxt').textContent = e.detail === 'MOCK' ? '연동 시험 (MOCK)' : e.detail === 'REAL' ? '실제 AI 연동' : e.detail;
+  $('modePill').classList.toggle('real', e.detail === 'REAL');
+});
+$('modeTxt').textContent = isMock ? '연동 시험 (MOCK)' : '백엔드 연결';
 
 /* 시작 */
 console.info(`[What-if] API: ${apiBase}${isMock ? ' — 가짜 서버(mock) 모드입니다. 실제 서버 연결은 .env 파일을 확인하세요.' : ''}`);
