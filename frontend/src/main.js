@@ -8,7 +8,7 @@ import './theme-creative.css';
 import './theme-polish.css';
 import './theme-v4.css';   // 11/17 새 디자인 (입력·분석·결과)
 if (THEME === 'ent') document.documentElement.classList.add('ent');
-import { $, app, store, S } from './core.js';
+import { $, app, store, S, INPUT } from './core.js';
 import { initInput, renderTime } from './screens/input.js';
 import './screens/calendar.js';
 import { startSim, stopSim } from './screens/verify.js';
@@ -60,7 +60,9 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
 /* 상단 MOCK 배너: 어떤 응답이든 data_mode=MOCK 이면 표시 (계약 6.2) */
 addEventListener('whatif:datamode', e => {
   $('mockBar').hidden = e.detail !== 'MOCK';
-  $('modeTxt').textContent = e.detail === 'MOCK' ? '연동 시험 (MOCK)' : e.detail === 'REAL' ? '실제 AI 연동' : e.detail;
+  /* 실제 AI에 연결돼 있어도 데모용 실행이면 함께 표시 (연결 ≠ 검증 완료) */
+  const demo = INPUT.policy?.mode === 'DAILY_PYTHON_DEMO' || e.demo === true;
+  $('modeTxt').textContent = e.detail === 'MOCK' ? '연동 시험 (MOCK)' : e.detail === 'REAL' ? `실제 AI 연동${demo ? ' · 데모용' : ''}` : e.detail;
   $('modePill').classList.toggle('real', e.detail === 'REAL');
 });
 $('modeTxt').textContent = isMock ? '연동 시험 (MOCK)' : '백엔드 연결';

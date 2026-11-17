@@ -8,16 +8,21 @@ import { errText, errCode } from '../errors.js';
 import { INPUT, scenarioInputIssues, applyPlanningWindow } from '../core.js';
 import { getInputPolicy } from '../api.js';
 import { parseInputPolicy } from '../input-policy.js';
+const codeLike = t => /^[A-Z0-9_]{6,}$/.test(String(t || ''));   // 서버 내부 코드처럼 보이면 그대로 쓰지 않음
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- 문화시설 (자동완성) ---------- */
 /* P03 상세: 예측 지원 여부(supported)와 데이터 기간(data_coverage). 날짜별 예측 가능 여부는 P05가 정합니다. */
 const COVER_WHY = { MOCK_HAS_NO_REAL_COVERAGE: '연동 시험 시설이라 실제 데이터 기간 없음' };
+/* 서버 내부 상태 코드 → 사용자 표시 (코드 자체는 노출하지 않음). 데모용은 '정확도 미검증'을 함께 밝힙니다 */
+const COVER_TAG = { UNVERIFIED_DEMO_ONLY: ['데모용', '정확도 검증 전'], MOCK_HAS_NO_REAL_COVERAGE: ['데모용', '연동 시험 시설'] };
 function detailLine(d) {
   if (!d) return '';
   if (d.error) return `<small class="fac-d bad">상세 정보를 불러오지 못했습니다 · ${esc(errCode(d.error))}</small>`;
   const c = d.data_coverage || {}, sup = d.supported ? '<em class="ok">예측 지원</em>' : '<em class="bad">예측 미지원 시설</em>';
-  const cov = c.start_date && c.end_date ? `데이터 ${fmtD(parseD(c.start_date))} ~ ${fmtD(parseD(c.end_date))}` : esc(COVER_WHY[c.reason_code] || c.reason_code || '데이터 기간 정보 없음');
+  const tag = !(c.start_date && c.end_date) && COVER_TAG[c.reason_code];
+  if (tag) return `<small class="fac-d">${sup} <span class="demo4" title="${esc(tag[1])}">${tag[0]}</span><span class="fac-n">${esc(tag[1])}</span></small>`;
+  const cov = c.start_date && c.end_date ? `데이터 ${fmtD(parseD(c.start_date))} ~ ${fmtD(parseD(c.end_date))}` : esc(COVER_WHY[c.reason_code] || (codeLike(c.reason_code) ? '데이터 기간 정보 없음' : c.reason_code) || '데이터 기간 정보 없음');
   return `<small class="fac-d">${sup} · ${cov}</small>`;
 }
 function renderPlace() {
@@ -25,7 +30,8 @@ function renderPlace() {
   $('okBadge').hidden = false; srch.value = p.name;
   const sup = S.placeDetail && !S.placeDetail.error ? S.placeDetail.supported : null;
   $('okBadge').textContent = sup === false ? '예측 미지원' : '예측 지원'; $('okBadge').classList.toggle('bad', sup === false);
-  $('placeCard').innerHTML = `<span class="pill">${esc(lab('facility_types', p.facility_type))}</span>${detailLine(S.placeDetail) || `<small class="fac-d">${esc(p.address || p.region || '')}</small>`}`;
+  /* 시설 유형이 '기타(OTHER)'면 의미 없는 라벨이라 숨김 */
+  $('placeCard').innerHTML = `${p.facility_type && p.facility_type !== 'OTHER' ? `<span class="pill">${esc(lab('facility_types', p.facility_type))}</span>` : ''}${detailLine(S.placeDetail) || `<small class="fac-d">${esc(p.address || p.region || '')}</small>`}`;
 }
 let detReq = 0;
 async function loadDetail() {
@@ -127,11 +133,11 @@ function renderInputPolicy() {
   $('goalVisitors').disabled=!p?.ai_options_supported;
   $('interviewSeg').querySelectorAll('button').forEach(b=>{b.disabled=!p?.ai_options_supported;b.setAttribute('aria-pressed',String(S.interview===(b.dataset.on==='true')));});
   $('nPersonas').disabled=!p?.ai_options_supported||!S.interview;
-  $('interviewAvailability').textContent=!p?.ai_options_supported?'현재 실행 경로는 AI 확장 입력을 지원하지 않습니다.':!p.interview_llm_configured?'LLM이 연결되지 않아 현재 가상인터뷰를 사용할 수 없습니다. 요청하더라도 방문객 예측만 정상 처리하고 인터뷰는 사용 불가로 안내합니다.':'가상인터뷰는 별도 LLM 경로에서 처리합니다. 장애·시간 초과 시 방문객 예측은 유지됩니다.';
+  $('interviewAvailability').textContent=!p?.ai_options_supported?'지금은 목표 인원·가상인터뷰를 사용할 수 없어요.':!p.interview_llm_configured?'지금은 가상인터뷰를 사용할 수 없어요. 요청해도 관람객 예측은 정상으로 나와요.':'켜면 AI가 만든 가상 인물의 의견을 함께 보여드려요. 인터뷰가 실패해도 관람객 예측은 그대로 나와요.';
+  /* 입력 정책 안내: 내부 계약 이름 대신 사용자가 할 일만 */
   const label = !p ? '' : p.mode === 'DAILY_PYTHON_DEMO'
-    ? '일별 Python 시연 · 설명 선택 · 운영 시간은 전송하지 않습니다.'
-    : p.mode === 'STANDARD_PYTHON_SYNC' ? 'Python 연동 기본 계약 · 설명과 운영 시작·종료 시간을 직접 입력해 주세요.'
-    : '기본 입력 계약 · 설명과 운영 시작·종료 시간을 직접 입력해 주세요.';
+    ? '설명은 선택 입력이에요.'
+    : '설명과 운영 시작·종료 시간을 입력해 주세요.';
   $('inputPolicyStatus').textContent = [label, ...issues].filter(Boolean).join(' ');
 }
 
@@ -216,6 +222,8 @@ document.querySelectorAll('#instep a').forEach(a => a.addEventListener('click', 
 app.renderSum = renderSum;
 
 /* ---------- 확인 창: P05 사전 검증 결과를 보여주고, 실행할 수 있을 때만 시작 ---------- */
+/* 설명 속성 종류(계약 코드) → 화면 이름. 모르는 코드는 표시하지 않음 */
+const ATTR_T = { GENRE: '장르', FORMAT: '형식', BRAND: '브랜드', PERSON: '인물', IP: 'IP' };
 const APPLY_L = { APPLIED: ['반영', 'ok'], STORED: ['저장만', 'st'], NOT_APPLICABLE: ['해당 없음', 'na'] };
 const FIELD_L = { program_name: '프로그램명', event_type: '프로그램 유형', description: '설명', facility_id: '문화시설', start_date: '시작일', end_date: '종료일',
   operating_schedule: '운영 요일·시간', fee: '요금', indoor_outdoor: '실내·야외', target_audience: '타깃', confirmed_attributes: '설명 속성' };
@@ -272,7 +280,8 @@ async function openConfirm() {
   }
   $('go').classList.remove('busy'); $('go').removeAttribute('aria-busy'); confirmBusy = false;
   const can = !!v && v.valid === true;   // valid=true 는 facility_supported·predictable=true 를 포함 (가이드 3장)
-  const li = x => `<li><b>${esc(x.message)}</b>${x.field ? `<small>${FIELD_L[x.field.split('.')[0]] || esc(x.field)}</small>` : ''}<small class="code">${esc(x.code)}</small></li>`;
+  /* 오류 코드는 화면에 쓰지 않고 마우스를 올리면 보이게 (문의 시 확인용) */
+  const li = x => `<li title="${esc(x.code || '')}"><b>${esc(x.message)}</b>${x.field ? `<small>${FIELD_L[x.field.split('.')[0]] || esc(x.field)}</small>` : ''}</li>`;
   markFields(err ? [err.field] : (v?.issues || []).map(x => x.field));
   let check = '';
   if (err) { const [t, dsc] = errText(err); check = `<div class="vchk bad" role="alert"><b>사전 검증을 하지 못했습니다 · ${t}</b><p>${dsc}<br><small>${esc(errCode(err))}</small></p></div>`; }
@@ -280,12 +289,12 @@ async function openConfirm() {
     if (!v.facility_supported) check += `<div class="vchk bad" role="alert"><b>이 시설은 아직 예측을 지원하지 않습니다</b></div>`;
     if (v.issues?.length) check += `<div class="vchk bad" role="alert"><b>이 조건으로는 검증할 수 없습니다</b><ul>${v.issues.map(li).join('')}</ul></div>`;
     if (v.warnings?.length) check += `<div class="vchk warn"><b>참고</b><ul>${v.warnings.map(li).join('')}</ul></div>`;
-    if (v.inputs?.length) check += `<details class="vapply"><summary>입력값이 예측에 반영되는지 보기</summary><ul>${v.inputs.map(x => { const [t, c] = APPLY_L[x.status] || [x.status, 'na']; return `<li><span>${FIELD_L[x.field] || esc(x.field)}</span><em class="${c}">${t}</em><small>${esc(REASON_L[x.reason_code] || x.reason_code || '')}</small></li>`; }).join('')}</ul></details>`;
+    /* 입력 반영 여부(v.inputs)는 확인 팝업에 표시하지 않음 — 결과 화면 '결과 안내 및 유의사항'에서 다룸. 검증 로직은 그대로 */
   }
   /* 설명 속성 후보 (P04 attributes). 없으면 '추천 속성 없음'으로 그냥 진행 */
   let attrs = '';
   if (plan) attrs = plan.attributes.length
-    ? `<div class="vattr"><b>설명에서 찾은 속성</b><small>예측에 쓸 속성만 고르세요. 고르지 않아도 됩니다.</small><div class="chips">${plan.attributes.map(a => `<button type="button" class="pchip" data-attr="${esc(a.attr_id)}" aria-pressed="${plan.selected.has(a.attr_id)}">${CHK}${esc(a.value)}<small>${esc(a.type)}</small></button>`).join('')}</div></div>`
+    ? `<div class="vattr"><b>설명에서 찾은 속성</b><small>예측에 쓸 속성만 고르세요. 고르지 않아도 됩니다.</small><div class="chips">${plan.attributes.map(a => `<button type="button" class="pchip" data-attr="${esc(a.attr_id)}" aria-pressed="${plan.selected.has(a.attr_id)}">${CHK}${esc(a.value)}${ATTR_T[a.type] ? `<small>${ATTR_T[a.type]}</small>` : ''}</button>`).join('')}</div></div>`
     : `<div class="vattr none"><b>설명에서 찾은 속성</b><small>추천 속성 없음 · 그대로 진행합니다.</small></div>`;
   const noteHtml = notes.length ? `<div class="vchk warn"><ul>${notes.map(n => `<li><b>${esc(n)}</b></li>`).join('')}</ul></div>` : '';
   document.querySelectorAll('.dlg-scrim, .dlg').forEach(x => x.remove());
@@ -295,7 +304,7 @@ async function openConfirm() {
   <div class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3l1.6 4.4L20 9l-4.4 1.6L14 15l-1.6-4.4L8 9l4.4-1.6z"/><path d="M6 14l.9 2.1L9 17l-2.1.9L6 20l-.9-2.1L3 17l2.1-.9z"/></svg></div>
   <span class="eyebrow7">FINAL CHECK</span><h2 id="dlgH">${can ? '이 조건으로 검증할까요?' : '입력 조건을 확인해 주세요'}</h2><p>입력한 계획 그대로 검증합니다.<br>결과에서는 조건을 바꿀 수 없습니다.</p>
   ${v?.data_mode === 'MOCK' ? '<p class="mockline">연동 시험(Mock) 모드 · 결과는 가상 수치입니다</p>' : ''}
-  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div><div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>휴무 ${r.off}일 · 실제 운영 ${r.ops}일</small></dd></div>${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}<div><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd></div></dl>
+  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div><div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>휴무 ${r.off}일 · 실제 운영 ${r.ops}일</small></dd></div>${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.goalVisitors !== '' && S.goalVisitors != null ? `<div><dt>목표 인원</dt><dd>${fmtN(+S.goalVisitors)}명</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.interview ? `<div><dt>가상인터뷰</dt><dd>${esc(String(S.nPersonas))}명 요청<small>AI가 만든 가상 응답</small></dd></div>` : ''}<div><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd></div></dl>
   ${attrs}${noteHtml}${check}
   <div class="acts"><button type="button" class="prev" id="dlgBack">수정하기</button><button type="button" class="hotbtn" id="dlgGo" ${can ? '' : 'disabled'}>이 조건으로 검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
   document.body.append(sc, d); (can ? $('dlgGo') : $('dlgBack')).focus();

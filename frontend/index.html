@@ -152,7 +152,7 @@
               <div id="placeCard" class="place4" aria-live="polite"></div></div>
             <div class="f4 span2"><label for="pdesc">설명 <small id="pdesc-hint"><span id="pdescN">0</span>/<span id="pdescMax">—</span>자 · <span id="pdescRequired">정책 확인 중</span></small></label>
               <input id="pdesc" class="in4 wide" disabled aria-describedby="pdesc-hint inputPolicyStatus" placeholder="예: 사운드 설치 중심의 가족 체험형 미디어아트 전시" autocomplete="off">
-              <p id="inputPolicyStatus" role="status" aria-live="polite">백엔드 입력 정책을 확인하고 있습니다.</p>
+              <p id="inputPolicyStatus" class="hint4" role="status" aria-live="polite">입력 조건을 확인하고 있어요.</p>
               <button type="button" id="policyRetry" class="outbtn" hidden>입력 정책 다시 불러오기</button></div>
           </div>
           <div id="themes" hidden></div>
@@ -185,18 +185,20 @@
           <div class="s4-h"><span class="n" aria-hidden="true">03</span><h2 id="h-opt">목표 · 옵션</h2><span class="tag4">선택</span></div>
           <div class="g4 g4-opt">
             <div class="f4"><span class="lb4" id="fl-tgt">목표 연령대 · 성별 <small>여러 연령대 선택 가능</small></span><div class="chips4" id="tgtChips" role="group" aria-labelledby="fl-tgt"></div></div>
-            <div class="f4"><label for="goalVisitors">목표 인원 (선택)</label><input id="goalVisitors" class="in4" type="number" min="1" max="1000000000" step="1" disabled placeholder="예: 30000"><small>AI 보고 달성 확률은 참고 추정이며 검증된 성과 확률이 아닙니다.</small></div>
+            <div class="f4 goal4"><label for="goalVisitors">목표 인원 <small>선택 · 넣으면 달성 확률(AI 참고)을 보여줘요</small></label><span class="in4 won4"><input id="goalVisitors" type="number" min="1" max="1000000000" step="1" inputmode="numeric" disabled placeholder="예: 30,000"><i>명</i></span></div>
             <div class="feerow2">
               <div class="f4"><span class="lb4" id="fl-fee">요금</span><div class="seg4" id="feeSeg" role="group" aria-labelledby="fl-fee"><button type="button" data-f="FREE">무료</button><button type="button" data-f="PAID">유료</button></div></div>
               <label class="f4 amt"><span class="lb4">성인 요금</span><span class="in4 won4"><input id="feeAdult" type="number" min="0" step="100" inputmode="numeric" placeholder="예: 8,000"><i>원</i></span></label>
               <input id="feeChild" type="hidden">
             </div>
-            <div class="feerow2">
-              <div class="f4"><span class="lb4">가상인터뷰</span><div class="seg4" id="interviewSeg"><button type="button" data-on="false" aria-pressed="true">끄기</button><button type="button" data-on="true">켜기</button></div></div>
-              <div class="f4"><label for="nPersonas">인터뷰 인원 (4~24)</label><input id="nPersonas" class="in4" type="number" min="4" max="24" step="1" value="8" disabled></div>
+            <div class="ivopt4">
+              <div class="feerow2">
+                <div class="f4"><span class="lb4" id="fl-iv">가상인터뷰 <span class="tag4 vio">AI 생성 · 가상 응답</span></span><div class="seg4" id="interviewSeg" role="group" aria-labelledby="fl-iv"><button type="button" data-on="false" aria-pressed="true">끄기</button><button type="button" data-on="true">켜기</button></div></div>
+                <label class="f4 amt"><span class="lb4">인터뷰 인원 <small>4~24명</small></span><span class="in4 won4 sm"><input id="nPersonas" type="number" min="4" max="24" step="1" value="8" inputmode="numeric" disabled><i>명</i></span></label>
+              </div>
+              <p id="interviewAvailability" class="hint4" role="status"></p>
+              <p class="hint4">실제 이용자 설문이 아니라 AI가 만든 가상 인물의 응답이에요.</p>
             </div>
-            <p id="interviewAvailability" role="status"></p>
-            <p>본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다. 외부 OpenAI 최소정보 모드는 요청한 인원만 생성하며, Python 인터뷰 경로는 별도 보조 패널을 추가할 수 있습니다.</p>
           </div>
         </section>
       </form>
@@ -270,14 +272,13 @@
       <section class="hero4" id="s-sum" aria-label="중요 요약"></section>
       <div class="row4" id="sumRow"></div>
       <p class="cue4" aria-hidden="true">아래로 스크롤해서 더 보기<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></p>
-      <div class="more4-h" id="s-more"><div><span class="eb4">MORE INSIGHTS</span><h2>더 살펴보기</h2></div><p>각 블록을 누르면 상세 내용이 열립니다</p></div>
+      <div class="more4-h" id="s-more"><div><span class="eb4">MORE INSIGHTS</span><h2>더 살펴보기</h2></div><p>'자세히'를 누르면 근거와 해석이 열립니다</p></div>
       <div class="grid4" id="moreGrid"></div>
-      <p class="foot4">'자세히 ↗'를 누르면 큰 상세 팝업이 열립니다 · 값이 없는 분석은 0이나 예시로 채우지 않습니다</p>
-      <section class="note4" id="s-note" aria-labelledby="ntH"><div class="more4-h"><div><span class="eb4">READ CAREFULLY</span><h2 id="ntH">해석할 때 주의할 점</h2></div></div><div class="note4-g"><div class="c4" id="limits"></div><div class="c4" id="metaInfo"></div></div></section>
+      <section class="note4" id="s-note" aria-labelledby="ntH"><div class="more4-h"><div><span class="eb4">READ CAREFULLY</span><h2 id="ntH">결과 안내 및 유의사항</h2></div></div><div class="note4-g"><div class="c4" id="limits"></div><div class="c4" id="metaInfo"></div></div></section>
     </div>
   </div>
 </section>
-<div class="modal4" id="modal4" hidden><div class="m4-scrim" id="m4S"></div><div class="m4-box" role="dialog" aria-modal="true" aria-labelledby="m4T"><div class="m4-h"><div><span class="eb4" id="m4K"></span><h3 id="m4T"></h3></div><button type="button" class="m4-x" id="m4X" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="m4-body" id="m4B"></div></div></div>
+<div class="modal4" id="modal4" hidden><div class="m4-scrim" id="m4S"></div><div class="m4-box" role="dialog" aria-modal="true" aria-labelledby="m4T"><div class="m4-h"><div><span class="eb4" id="m4K"></span><h3 id="m4T"></h3><div class="m4-bd" id="m4Bd" hidden></div></div><button type="button" class="m4-x" id="m4X" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="m4-body" id="m4B"></div></div></div>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
 

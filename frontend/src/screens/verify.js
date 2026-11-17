@@ -22,7 +22,7 @@ const STEP_TEXT = {
 let doneLine = {};
 const DEFAULT_STEPS = ['DISPATCH', 'PREDICT', 'SAVE_RESULT'].map(code => ({ code, status: 'PENDING' }));
 /* 서버가 아직 하지 않는 분석: 회색 줄로만 (진행처럼 보이지 않게) */
-const extraRows = () => INPUT.policy?.ai_options_supported ? ['관객 · 지역 분석 — 제공 여부는 결과에서 확인', INPUT.policy.interview_llm_configured ? '가상인터뷰 — 별도 선택 처리 · 결과에서 확인' : '가상인터뷰 — LLM 미연결 · 현재 사용 불가'] : ['관객 · 지역 분석 — 현재 미지원', '가상인터뷰 — 현재 미지원'];
+const extraRows = () => INPUT.policy?.ai_options_supported ? ['관객 · 지역 분석 · 결과 화면에서 확인', INPUT.policy.interview_llm_configured ? '가상인터뷰 · 요청한 경우 결과 화면에서 확인' : '가상인터뷰 · 지금은 사용할 수 없음'] : ['관객 · 지역 분석 · 현재 미지원', '가상인터뷰 · 현재 미지원'];
 let simT0 = 0;
 /* 단계마다 최소 표시 시간: 서버가 빨리 끝나도 한 단계씩 읽을 수 있게 (숫자·결과는 그대로, 보여주는 속도만 조절) */
 const MIN_STEP = 1800;
