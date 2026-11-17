@@ -150,8 +150,10 @@
             <div class="f4"><label for="psearch">문화시설<i aria-hidden="true">*</i></label>
               <div class="search sbox in4wrap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="psearch" class="in4" placeholder="시설 이름으로 찾기" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac"><span class="ok" id="okBadge" hidden>예측 지원</span><ul class="ac" id="ac" role="listbox" aria-label="검색 결과" hidden></ul></div>
               <div id="placeCard" class="place4" aria-live="polite"></div></div>
-            <div class="f4 span2"><label for="pdesc">설명 <small id="pdesc-hint" hidden><span id="pdescN">0</span>/4,800자</small></label>
-              <input id="pdesc" class="in4 wide" maxlength="4800" aria-describedby="pdesc-hint" placeholder="예: 사운드 설치 중심의 가족 체험형 미디어아트 전시" autocomplete="off"></div>
+            <div class="f4 span2"><label for="pdesc">설명 <small id="pdesc-hint"><span id="pdescN">0</span>/<span id="pdescMax">—</span>자 · <span id="pdescRequired">정책 확인 중</span></small></label>
+              <input id="pdesc" class="in4 wide" disabled aria-describedby="pdesc-hint inputPolicyStatus" placeholder="예: 사운드 설치 중심의 가족 체험형 미디어아트 전시" autocomplete="off">
+              <p id="inputPolicyStatus" role="status" aria-live="polite">백엔드 입력 정책을 확인하고 있습니다.</p>
+              <button type="button" id="policyRetry" class="outbtn" hidden>입력 정책 다시 불러오기</button></div>
           </div>
           <div id="themes" hidden></div>
         </section>
@@ -164,7 +166,10 @@
             <div class="f4"><span class="lb4" id="lb-wd">매주 휴관</span><div class="wd4" id="wd" role="group" aria-labelledby="lb-wd"></div></div>
             <div class="f4"><span class="lb4" id="lb-off">특정 휴관일</span><div class="chips4" id="offList" role="group" aria-labelledby="lb-off" aria-live="polite"></div></div>
           </div>
-          <div class="time4" hidden aria-hidden="true"><select id="t0" tabindex="-1"></select><select id="t1" tabindex="-1"></select></div>
+          <div class="time4" id="timeInputs" hidden>
+            <label>운영 시작 시간 <select id="t0" aria-label="운영 시작 시간"></select></label>
+            <label>운영 종료 시간 <select id="t1" aria-label="운영 종료 시간"></select></label>
+          </div>
           <div class="calpop" id="calPop" role="dialog" aria-modal="false" aria-labelledby="calTitle" hidden>
             <div class="cp-h"><b id="calTitle">운영 기간 고르기</b><small id="modeHint"></small></div>
             <div class="cp-body">

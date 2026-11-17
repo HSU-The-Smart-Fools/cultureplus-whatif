@@ -2,7 +2,9 @@
    core.js — 여러 화면이 같이 쓰는 도구와 입력 상태(S)
    ========================================================= */
 
+import { inputPolicyIssues } from './input-policy.js';
 export const $ = id => document.getElementById(id);
+export const INPUT = { policy: null };
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const pad = n => String(n).padStart(2, '0');
 export const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -34,7 +36,7 @@ export const S = {
   offD: new Set(),                   // 특정 휴무일 'YYYY-MM-DD' (기간 안, 원래 여는 날만)
   calMode: 'range',                  // 달력 누르기: 'range' 기간 고르기 · 'off' 특정 휴무일 지정
   view: { y: TODAY.getFullYear(), m: TODAY.getMonth() },
-  t0: 600, t1: 1200,                 // 운영 시작·종료 시각 (자정부터 분, 30분 단위 · 00:00~23:30 · 자정 넘김 없음)
+  t0: null, t1: null,                // No hidden defaults: standard mode requires explicit user choices.
   kws: [],                           // (키워드 입력은 화면에서 뺐음 · 요청에도 보내지 않음)
   /* 선택 항목 — 비워 두면 요청에서 키 자체를 뺍니다 (null로 보내면 400) */
   feeType: 'NONE',                   // 요금 선택: NONE(미정·보내지 않음) · FREE · PAID
@@ -109,6 +111,8 @@ export function feeBody() {
    ※ 계약서에 없는 키를 하나라도 넣으면 서버가 400으로 거절합니다. */
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];   // 계약서 요일 순서 MON~SUN
 export function toScenarioInput() {
+  const issues = scenarioInputIssues();
+  if (issues.length) throw new Error(issues.join(' '));
   const e = S.end || S.start;
   const body = {
     program_name: $('pname').value.trim(),
@@ -119,18 +123,25 @@ export function toScenarioInput() {
     end_date: dkey(e),
     operating_schedule: {
       days_of_week: MON_FIRST.filter(i => !S.offW.has(i)).map(i => DAY_CODES[i])   // 쉬는 요일 → 여는 요일
-      /* 운영 시간(start_time·end_time)은 보내지 않음 — 하루 단위 예측이라 화면에서 뺐고,
-         백엔드 일별 시연 경로가 양쪽 생략을 null 쌍으로 저장함 (11/17 확정) */
+      /* Times are added only for the standard contract, from explicit user choices. */
     },
     confirmed_attributes: []
   };
   cleanOffD();
+  if (INPUT.policy.operating_time_required) {
+    body.operating_schedule.start_time = fmtT(S.t0);
+    body.operating_schedule.end_time = fmtT(S.t1);
+  }
   if (S.offD.size) body.operating_schedule[OFF_DATES_KEY] = [...S.offD].sort();   // 특정 휴무일 (YYYY-MM-DD)
   const fee = feeBody(); if (fee) body.fee = fee;
   if (S.io.size) body.indoor_outdoor = S.io.size === 2 ? 'MIXED' : [...S.io][0];
   const ages = ageCodes(), gender = S.gender.size === 2 ? 'ALL' : S.gender.size ? [...S.gender][0] : null;
   if (ages.length || gender) body.target_audience = { age_groups: ages, gender };
   return body;
+}
+
+export function scenarioInputIssues() {
+  return inputPolicyIssues(INPUT.policy, descriptionText(), S.t0 == null ? null : fmtT(S.t0), S.t1 == null ? null : fmtT(S.t1));
 }
 
 /* ---------- 새로고침 복원: 실행 중·완료된 검증을 브라우저에 보관 (계약서 8장) ---------- */

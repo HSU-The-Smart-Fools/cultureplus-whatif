@@ -5,6 +5,9 @@
 import { $, S, OPT, lab, pad, reduce, toast, rangeInfo, offText, timeTxt, themeLabels, toScenarioInput, fmtN, app, fmtT, AGE_UI, MAXD, fmtD, parseD, WD, DAY_CODES, OFF_DATES_KEY, store } from '../core.js';
 import { getFacilities, getFacility, getOptions, validateScenario, structurePlan, USE_PLAN_STRUCTURE, USE_MOCK } from '../api.js';
 import { errText, errCode } from '../errors.js';
+import { INPUT, scenarioInputIssues } from '../core.js';
+import { getInputPolicy } from '../api.js';
+import { parseInputPolicy } from '../input-policy.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- 문화시설 (자동완성) ---------- */
@@ -80,27 +83,53 @@ $('themes').addEventListener('click', e => {
   $('themes').querySelector(`[data-c="${S.etype}"]`).focus();
 });
 
-/* ---------- 프로그램 설명 (계약상 필수 1~5000자. 키워드를 붙여 보내므로 칸은 4800자까지) ---------- */
+/* ---------- 설명: server input-policy determines requiredness and length; never truncate ---------- */
 $('pdesc').addEventListener('input', () => { $('pdescN').textContent = fmtN($('pdesc').value.length); renderSum(); });
+/* Do not let native maxlength silently insert only the first part of a long paste. */
+$('pdesc').addEventListener('paste', e => {
+  const el = $('pdesc'), text = e.clipboardData?.getData('text/plain');
+  if (text == null || !INPUT.policy) return;
+  const length = el.value.length - ((el.selectionEnd ?? 0) - (el.selectionStart ?? 0)) + text.length;
+  if (length > INPUT.policy.description_max_length) {
+    e.preventDefault();
+    const message = `설명은 ${fmtN(INPUT.policy.description_max_length)}자 이하여야 합니다. 일부만 잘라 붙이지 않았습니다. 내용을 직접 줄여 주세요.`;
+    $('inputPolicyStatus').textContent = message; toast(message);
+  }
+});
 $('pname').addEventListener('input', () => renderSum());
 
 /* ---------- 운영 시간: 30분 단위 선택 (계약 HH:mm · 자정 넘김 없음). 일 단위 예측이라 총량에는 반영되지 않음 ---------- */
 const STEP = 30;
 function fillTime() {
-  const opt = (from, to, cur) => { let h = ''; for (let m = from; m <= to; m += STEP) h += `<option value="${m}"${m === cur ? ' selected' : ''}>${fmtT(m)}</option>`; return h; };
+  const opt = (from, to, cur) => { let h = `<option value=""${cur == null ? ' selected' : ''}>직접 선택</option>`; for (let m = from; m <= to; m += STEP) h += `<option value="${m}"${m === cur ? ' selected' : ''}>${fmtT(m)}</option>`; return h; };
   $('t0').innerHTML = opt(0, 1380, S.t0); $('t1').innerHTML = opt(30, 1410, S.t1);
 }
 function setT(key, v) {
   S[key] = v;
-  if (S.t1 <= S.t0) {
-    if (key === 't0') S.t1 = Math.min(1410, S.t0 + STEP); else S.t0 = Math.max(0, S.t1 - STEP);
-    toast('종료 시간은 시작 시간보다 늦어야 해서 함께 맞췄습니다.');
-  }
   fillTime(); renderSum();
 }
-$('t0').addEventListener('change', e => setT('t0', +e.target.value));
-$('t1').addEventListener('change', e => setT('t1', +e.target.value));
+$('t0').addEventListener('change', e => setT('t0', e.target.value === '' ? null : +e.target.value));
+$('t1').addEventListener('change', e => setT('t1', e.target.value === '' ? null : +e.target.value));
 export function renderTime() { fillTime(); }
+
+function renderInputPolicy() {
+  const p = INPUT.policy, issues = scenarioInputIssues();
+  $('pdesc').disabled = !p;
+  $('pdesc').required = p?.description_required === true;
+  $('pdesc').setAttribute('aria-required', String(p?.description_required === true));
+  if (p) $('pdesc').maxLength = p.description_max_length;
+  else $('pdesc').removeAttribute('maxlength');
+  $('pdescMax').textContent = p ? fmtN(p.description_max_length) : '—';
+  $('pdescRequired').textContent = p ? p.description_required ? '필수' : '선택' : '정책 확인 불가';
+  $('timeInputs').hidden = !p?.operating_time_required;
+  $('t0').disabled = $('t1').disabled = !p?.operating_time_required;
+  $('policyRetry').hidden = !!p;
+  const label = !p ? '' : p.mode === 'DAILY_PYTHON_DEMO'
+    ? '일별 Python 시연 · 설명 선택 · 운영 시간은 전송하지 않습니다.'
+    : p.mode === 'STANDARD_PYTHON_SYNC' ? 'Python 연동 기본 계약 · 설명과 운영 시작·종료 시간을 직접 입력해 주세요.'
+    : '기본 입력 계약 · 설명과 운영 시작·종료 시간을 직접 입력해 주세요.';
+  $('inputPolicyStatus').textContent = [label, ...issues].filter(Boolean).join(' ');
+}
 
 /* 키워드 입력은 2026-10-14에 화면에서 뺐습니다 */
 
@@ -153,6 +182,7 @@ function optText() { return `${targetText()} · ${feeText()}`; }
 
 /* ---------- 오른쪽 기획안 요약 + 입력 단계 ---------- */
 export function renderSum() {
+  renderInputPolicy();
   const r = rangeInfo(), desc = $('pdesc').value.trim(), name = $('pname').value.trim();
   const put = (id, val, miss, html) => { const el = $(id); el.classList.toggle('miss', !!miss); if (html) el.innerHTML = val; else el.textContent = val; };
   put('sumName', name || '이름 없는 프로젝트', !name);
@@ -165,7 +195,7 @@ export function renderSum() {
   const s1n = [!!name, !!S.place].filter(Boolean).length, s1 = s1n === 2;
   const s2n = [!!(S.start && S.end), r.ops > 0 || !S.start].filter(Boolean).length, s2 = s2n === 2;
   const s3n = [targetText() !== '전체', S.feeType !== 'NONE' && paidOk].filter(Boolean).length, s3 = paidOk;
-  $('go').disabled = !(s1 && s2 && s3 && S.etype);
+  $('go').disabled = !(s1 && s2 && s3 && S.etype && !scenarioInputIssues().length);
   const st = [[s1, `${s1n}/2`], [s2, `${s2n}/2`], [s3, s3 ? `${s3n}/2` : '요금 확인']];
   const cur = !s1 ? 0 : !s2 ? 1 : 2;
   document.querySelectorAll('#instep li').forEach((li, i) => { li.classList.toggle('done', st[i][0]); li.classList.toggle('now', i === cur && !st[i][0] || (i === 2 && s1 && s2)); $('isT' + (i + 1)).textContent = st[i][1]; });
@@ -218,6 +248,8 @@ function markFields(fields) {
 ['pname', 'pdesc', 'psearch'].forEach(id => $(id).addEventListener('input', () => $(id).classList.remove('fld-err')));
 
 async function openConfirm() {
+  const issues = scenarioInputIssues();
+  if (issues.length) { toast(issues.join(' ')); return; }
   if (confirmBusy) return; confirmBusy = true;
   const r = rangeInfo(), direct = toScenarioInput(); lastF = lastF && document.contains(lastF) && !lastF.closest('.dlg') ? lastF : document.activeElement;
   $('go').classList.add('busy'); $('go').setAttribute('aria-busy', 'true');
@@ -258,7 +290,7 @@ async function openConfirm() {
   <div class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3l1.6 4.4L20 9l-4.4 1.6L14 15l-1.6-4.4L8 9l4.4-1.6z"/><path d="M6 14l.9 2.1L9 17l-2.1.9L6 20l-.9-2.1L3 17l2.1-.9z"/></svg></div>
   <span class="eyebrow7">FINAL CHECK</span><h2 id="dlgH">${can ? '이 조건으로 검증할까요?' : '입력 조건을 확인해 주세요'}</h2><p>입력한 계획 그대로 검증합니다.<br>결과에서는 조건을 바꿀 수 없습니다.</p>
   ${v?.data_mode === 'MOCK' ? '<p class="mockline">연동 시험(Mock) 모드 · 결과는 가상 수치입니다</p>' : ''}
-  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div><div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>휴무 ${r.off}일 · 실제 운영 ${r.ops}일</small></dd></div><div><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd></div></dl>
+  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div><div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>휴무 ${r.off}일 · 실제 운영 ${r.ops}일</small></dd></div>${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}<div><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd></div></dl>
   ${attrs}${noteHtml}${check}
   <div class="acts"><button type="button" class="prev" id="dlgBack">수정하기</button><button type="button" class="hotbtn" id="dlgGo" ${can ? '' : 'disabled'}>이 조건으로 검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
   document.body.append(sc, d); (can ? $('dlgGo') : $('dlgBack')).focus();
@@ -280,6 +312,8 @@ $('bform').addEventListener('submit', e => e.preventDefault());
 
 /* ---------- 처음 불러오기: 옵션 + 시연용 예시 값 ---------- */
 export async function initInput() {
+  INPUT.policy = null;
+  renderInputPolicy();
   try {
     OPT.o = await getOptions();
     for (const [g, list] of Object.entries(OPT.o)) if (Array.isArray(list)) list.forEach(t => OPT.label[g + ':' + t.code] = t.label);
@@ -287,6 +321,8 @@ export async function initInput() {
     $('placeCard').innerHTML = `<div class="load-err" role="alert"><b>선택값을 불러오지 못했습니다 · ${errText(e)[0]}</b><span>${errText(e)[1]} <small>${esc(errCode(e))}</small></span><button type="button" class="outbtn" id="optRetry">다시 시도</button></div>`;
     $('optRetry').onclick = initInput; renderPlace(); app.renderCal(); renderSum(); return;
   }
+  try { INPUT.policy = parseInputPolicy(await getInputPolicy()); }
+  catch { INPUT.policy = null; }
   /* 시연용 예시 입력 = 계약서 Mock 공통 시나리오 (examples/06). 실서비스에서는 빈 칸으로 시작
      FAC_DEMO_001 · 전시 · 2026-11-16~29 · 토·일 · 14~20시 · 유료 성인 5,000원 · 실내 · 20·30대 */
   if (!S.place && USE_MOCK) {   // 예시 값은 Mock(연동 시험)에서만. REAL은 빈 입력으로 시작 (고정 기간이 이미 지난 날짜라서)
@@ -297,7 +333,7 @@ export async function initInput() {
     $('pdesc').value = '주말 오후 실내에서 진행하는 미디어아트 전시';
     S.start = new Date(2026, 10, 16); S.end = new Date(2026, 10, 29); S.view = { y: 2026, m: 10 };
     S.offW = new Set([1, 2, 3, 4, 5]);           // 월~금 휴무 → 토·일 운영
-    S.t0 = 840; S.t1 = 1200;                      // 14:00 ~ 20:00
+    S.t0 = null; S.t1 = null;                    // Users explicitly select both times, even for a fixture.
     S.feeType = 'PAID'; S.fee.adult = '5000'; $('feeAdult').value = '5000';
     S.io.clear(); S.ages.clear(); S.ages.add('20S'); S.ages.add('30S'); S.gender.clear();
   }
@@ -318,7 +354,7 @@ const AGE_BACK = { UNDER_10: 'U20', '10S': 'U20', '20S': '20S', '30S': '30S', '4
 export function fillFromBody(b, facName) {
   if (!b) return;
   $('pname').value = b.program_name || '';
-  $('pdesc').value = b.description && b.description !== b.program_name ? b.description.split('\n\n')[0] : '';
+  $('pdesc').value = typeof b.description === 'string' ? b.description : '';
   $('pdescN').textContent = fmtN($('pdesc').value.length);
   S.place = b.facility_id ? { facility_id: b.facility_id, name: facName || b.facility_id } : null; S.placeDetail = null;
   if (S.place) loadDetail();
@@ -328,7 +364,7 @@ export function fillFromBody(b, facName) {
   S.offW = new Set(DAY_CODES.map((c, i) => [c, i]).filter(([c]) => open.size && !open.has(c)).map(([, i]) => i));
   S.offD = new Set(b.operating_schedule?.[OFF_DATES_KEY] || []);
   const t0 = toMin(b.operating_schedule?.start_time), t1 = toMin(b.operating_schedule?.end_time);
-  if (t0 !== null && t1 !== null) { S.t0 = t0; S.t1 = t1; }
+  S.t0 = t0; S.t1 = t1;
   S.fee = { adult: '', youth: '', child: '' };
   if (!b.fee) S.feeType = 'NONE';
   else if (b.fee.fee_type === 'FREE') { S.feeType = 'FREE'; S.fee.adult = '0'; }
@@ -343,10 +379,11 @@ export function resetForm() {
   ['pname', 'pdesc', 'psearch', 'feeAdult'].forEach(id => { $(id).value = ''; $(id).classList.remove('fld-err'); });
   $('pdescN').textContent = '0';
   S.place = null; S.placeDetail = null; S.start = null; S.end = null; S.view = { y: new Date().getFullYear(), m: new Date().getMonth() };
-  S.offW = new Set(); S.offD = new Set(); S.t0 = 600; S.t1 = 1200;
+  S.offW = new Set(); S.offD = new Set(); S.t0 = null; S.t1 = null;
   S.feeType = 'NONE'; S.fee = { adult: '', youth: '', child: '' }; S.ages = new Set(); S.gender = new Set(); S.io = new Set();
   renderOptional(); renderPlace(); app.renderCal && app.renderCal(); renderTime(); renderSum();
 }
 /* 화면 어디서든 부르는 두 동작 */
 app.editInput = (drop = false) => { const rec = store.get(); if (rec?.body) fillFromBody(rec.body, rec.facility_name); if (drop) store.clear(); app.go('build'); };   // drop: 진행 중이던 검증은 버림
 app.newInput = () => { store.clear(); resetForm(); app.go('build'); requestAnimationFrame(() => $('pname').focus({ preventScroll: true })); };
+$('policyRetry').onclick = initInput;

@@ -5,7 +5,7 @@
    (src/mock/fixtures 에 복사해 둠 → 계약서와 100% 같은 모양)
 
    MOCK이 계산해 주는 조건은 딱 하나입니다 (계약서 README):
-     FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN (운영 시간은 생략)
+     FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN / 14:00~20:00
    이 밖의 조건은 실제 서버처럼 UNSUPPORTED_MOCK_SCENARIO 로 거절합니다.
    요금·실내외·타깃·설명처럼 저장만 되는 값(STORED)은 바꿔도 같은 숫자가 나옵니다.
 
@@ -84,7 +84,7 @@ export async function getFacility(id) {
 
 /* ---------- 요청 본문 검사: 계약서 ScenarioInput 규칙 (실제 서버라면 400) ---------- */
 const KEYS = ['program_name', 'event_type', 'description', 'facility_id', 'start_date', 'end_date', 'operating_schedule', 'fee', 'indoor_outdoor', 'target_audience', 'confirmed_attributes', 'plan_id', 'plan_version'];
-const REQUIRED = ['program_name', 'event_type', 'facility_id', 'start_date', 'end_date', 'operating_schedule'];
+const REQUIRED = ['program_name', 'event_type', 'description', 'facility_id', 'start_date', 'end_date', 'operating_schedule'];
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-\d{2}-\d{2}$/;
 function checkBody(b) {
@@ -92,16 +92,16 @@ function checkBody(b) {
   for (const k of Object.keys(b)) if (!KEYS.includes(k)) bad(`계약에 없는 필드입니다: ${k}`, k);
   for (const k of REQUIRED) if (b[k] === undefined || b[k] === null || b[k] === '') bad(`필수 값이 없습니다: ${k}`, k);
   if (b.program_name.length > 100) bad('프로그램명은 100자 이하입니다.', 'program_name');
-  /* 설명: 생략·null·빈 문자열 허용 (백엔드 일별 시연 경로 11/17) */
-  if (b.description != null && typeof b.description !== 'string') bad('설명은 문자열입니다.', 'description');
+  /* Internal mock follows the standard Fixture input contract, not the Python demo. */
+  if (typeof b.description !== 'string' || !b.description.trim()) bad('설명을 입력해 주세요.', 'description');
   if ((b.description || '').length > 5000) bad('설명은 5000자 이하입니다.', 'description');
   if (!OPTIONS.event_types.some(o => o.code === b.event_type)) bad('프로그램 유형 값이 올바르지 않습니다.', 'event_type');
   if (!DATE.test(b.start_date) || !DATE.test(b.end_date)) bad('날짜 형식은 YYYY-MM-DD 입니다.', 'start_date');
   const s = b.operating_schedule;
   if (!Array.isArray(s.days_of_week) || !s.days_of_week.length || s.days_of_week.some(d => !DAYS.includes(d))) bad('운영 요일이 올바르지 않습니다.', 'operating_schedule.days_of_week');
-  /* 운영 시간: 양쪽 생략/null 허용 · 한쪽만 주면 400 · 둘 다 주면 HH:mm 검사 (백엔드 11/17) */
+  /* Standard Fixture requires both times. */
   const hasS = s.start_time != null, hasE = s.end_time != null;
-  if (hasS !== hasE) bad('운영 시간은 시작·종료를 함께 보내거나 둘 다 생략해야 합니다.', 'operating_schedule.start_time');
+  if (!hasS || !hasE) bad('운영 시작·종료 시간이 필요합니다.', 'operating_schedule.start_time');
   if (hasS && (!HHMM.test(s.start_time) || !HHMM.test(s.end_time))) bad('시각 형식은 HH:mm 입니다.', 'operating_schedule.start_time');
   const cd = s.closed_dates;                                         // 특정 휴무일 (팀 합의 필드, 계약 v1.3 이후 추가)
   if (cd !== undefined && (!Array.isArray(cd) || cd.some(x => !DATE.test(x) || x < b.start_date || x > b.end_date))) bad('특정 휴무일은 기간 안의 YYYY-MM-DD 목록이어야 합니다.', 'operating_schedule.closed_dates');
@@ -117,8 +117,9 @@ function operatingDays(b) {
 }
 /* MOCK 고정 조건. closed_dates가 비어 있지 않으면 조건이 바뀐 것 → 예측 불가 (가이드 2장) */
 const isMockScenario = b => !(b.operating_schedule.closed_dates || []).length && b.facility_id === 'FAC_DEMO_001' && b.event_type === 'EXHIBITION' && b.start_date === '2026-11-16' && b.end_date === '2026-11-29'
-  && [...b.operating_schedule.days_of_week].sort().join() === 'SAT,SUN';
-const MOCK_RULE = '연동 시험용 Mock은 정해진 조건(가상 데모 문화전시관 · 전시 · 2026-11-16~29 · 토·일 · 특정 휴무일 없음)만 계산합니다.';
+  && [...b.operating_schedule.days_of_week].sort().join() === 'SAT,SUN'
+  && b.operating_schedule.start_time === '14:00' && b.operating_schedule.end_time === '20:00';
+const MOCK_RULE = '연동 시험용 Mock은 정해진 조건(가상 데모 문화전시관 · 전시 · 2026-11-16~29 · 토·일 · 14:00~20:00 · 특정 휴무일 없음)만 계산합니다.';
 
 /* ---------- P04 설명 구조화 → DRAFT Plan (브라우저 저장소에 보관) ---------- */
 const PLAN_KEY = 'whatif.mock.plans';
