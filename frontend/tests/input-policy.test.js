@@ -38,6 +38,15 @@ test('standard serialization requires explicit inputs',()=>{
 });
 test('unknown policy cannot serialize',()=>{INPUT.policy=null;assert.throws(toScenarioInput);});
 test('no goal or interview input is invented',()=>{INPUT.policy=daily;fields.pdesc.value='';const b=toScenarioInput();for(const k of ['interview','n_personas','goal','goal_visitors'])assert(!(k in b));});
+test('extension input serializes only explicit enabled options',()=>{
+ INPUT.policy={...daily,ai_options_supported:true};S.interview=true;S.nPersonas=24;S.goalVisitors='30000';
+ assert.deepEqual(JSON.parse(JSON.stringify(toScenarioInput())).ai_options,{interview:true,n_personas:24,goal_visitors:30000});
+ S.interview=false;S.goalVisitors='';assert.deepEqual(toScenarioInput().ai_options,{interview:false});
+});
+test('invalid extension input cannot serialize or silently round',()=>{
+ INPUT.policy={...daily,ai_options_supported:true};S.interview=true;S.nPersonas=4.5;assert.throws(toScenarioInput);
+ S.nPersonas=8;S.interview=false;S.goalVisitors=0;assert.throws(toScenarioInput);S.goalVisitors='';
+});
 for(const file of fs.readdirSync(new URL('../src/mock/fixtures/',import.meta.url)).filter(x=>/^2[89]_|^3[0-6]_/.test(x)||x==='11_simulation_result_response.json'))test('normalize '+file,()=>{
  const raw=JSON.parse(fs.readFileSync(new URL('../src/mock/fixtures/'+file,import.meta.url)));const normalized=normalizeResult(raw);assert(normalized.ok);
 });

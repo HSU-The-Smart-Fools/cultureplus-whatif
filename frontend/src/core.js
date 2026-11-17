@@ -2,7 +2,7 @@
    core.js — 여러 화면이 같이 쓰는 도구와 입력 상태(S)
    ========================================================= */
 
-import { inputPolicyIssues } from './input-policy.js';
+import { inputPolicyIssues, aiOptionsIssues } from './input-policy.js';
 export const $ = id => document.getElementById(id);
 export const INPUT = { policy: null };
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,6 +28,7 @@ export const fmtT = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;   // 분(0
 
 /* ---------- 입력 상태: 사용자가 고른 값은 전부 여기 ---------- */
 export const S = {
+  interview:false, nPersonas:8, goalVisitors:'',
   place: null,                       // {facility_id, name, facility_type, region, address, ...} (P02 응답 그대로)
   placeDetail: null,                 // P03 응답 (supported · data_coverage) 또는 { error }
   etype: null,                       // 프로그램 유형 코드 1개 (EXHIBITION · EXPERIENCE · EDUCATION · PERFORMANCE)
@@ -128,6 +129,11 @@ export function toScenarioInput() {
     confirmed_attributes: []
   };
   cleanOffD();
+  if(INPUT.policy.ai_options_supported){
+    body.ai_options={interview:S.interview};
+    if(S.interview)body.ai_options.n_personas=Number(S.nPersonas);
+    if(S.goalVisitors!==''&&S.goalVisitors!=null)body.ai_options.goal_visitors=Number(S.goalVisitors);
+  }
   if (INPUT.policy.operating_time_required) {
     body.operating_schedule.start_time = fmtT(S.t0);
     body.operating_schedule.end_time = fmtT(S.t1);
@@ -141,7 +147,7 @@ export function toScenarioInput() {
 }
 
 export function scenarioInputIssues() {
-  return inputPolicyIssues(INPUT.policy, descriptionText(), S.t0 == null ? null : fmtT(S.t0), S.t1 == null ? null : fmtT(S.t1));
+  return [...inputPolicyIssues(INPUT.policy, descriptionText(), S.t0 == null ? null : fmtT(S.t0), S.t1 == null ? null : fmtT(S.t1)),...aiOptionsIssues(INPUT.policy,S)];
 }
 
 /* ---------- 새로고침 복원: 실행 중·완료된 검증을 브라우저에 보관 (계약서 8장) ---------- */

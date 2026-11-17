@@ -239,7 +239,7 @@ function renderHero() {
   /* 아래 칸: 목표 달성 확률 (목표 인원을 넣었을 때) · 없으면 포함·미포함 비교 (방향 참고) */
   const g = G();
   let low;
-  if (g && nz(g.probability_pct)) low = `<div class="hgoal4"><div><b>달성 확률</b><span>목표 ${g.what ? esc(g.what) + ' ' : ''}${N0(g.goal)}명 · 예측 ${N0(g.predicted)}명</span></div>${ring(Math.max(0, Math.min(100, Math.round(g.probability_pct))))}</div>`;
+  if (g && nz(g.probability_pct)) low = `<div class="hgoal4"><div><b>AI 참고 달성 확률 · 독립 미검증</b><span>목표 ${g.what ? esc(g.what) + ' ' : ''}${N0(g.goal)}명 · 예측 ${N0(g.predicted)}명</span></div>${ring(Math.max(0, Math.min(100, Math.round(g.probability_pct))))}</div>`;
   else if (nz(B) && nz(A)) {
     const mx = Math.max(A, B) || 1;
     low = `<div class="hr4-k">프로그램 포함 · 미포함 ${nz(pc) ? `<span class="tag4 gr">${pct1(pc)} · 방향 참고</span>` : ''}</div>
@@ -341,7 +341,7 @@ function regionCard() {
 function renderMore() {
   const cells = [
     ['w5', whoCard()], ['w7', windowsCard()],
-    ['w6', weekdayCard()], ['w6', durationCard()],
+    ['w6', weekdayCard()], ['w6', durationCard()], ['w12', targetReferenceCard()],
     ['w7', interviewCard()], ['w5', explainCard()],
     ['w12', decisionCard()]
   ];
@@ -430,15 +430,23 @@ function durationCard() {
 }
 
 /* ---------- 가상인터뷰 ---------- */
+function targetReferenceCard() {
+  const t=V.blk('simulation.target_audience');if(!t)return '';
+  return card('c-target-ref','목표층 참고 추정',`<p>${esc(t.label||'선택 목표층')}</p><p>프로그램 미포함 ${N0(t.baseline)}명 · 포함 ${N0(t.with_program)}명 · 구성비 ${pctTxt(t.share_pct)}</p><p class="c4-f">LG 구성비를 적용한 AI 참고 추정입니다. 공식 목표층 관람객 실측이나 검증된 인과효과가 아닙니다. 구성비 불확실성은 포함되지 않습니다.</p>`);
+}
 function interviewCard() {
   const iv = V.blk('interview');
   if (!iv) return card('c-iv', '가상인터뷰', naBody('interview'), { cls: 'soft' });
-  if (iv.status && iv.status !== 'COMPLETED') return card('c-iv', '가상인터뷰', `<div class="na4box"><span class="tag4 na">인터뷰 결과 없음</span><span>${esc(iv.reason || '')}</span></div>`, { right: '<span class="tag4 vio">가상 응답</span>', cls: 'soft' });
+  const disclaimer='본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.';
+  if (iv.status !== 'COMPLETED' || iv.meaningful !== true) {
+    const reason={NOT_REQUESTED:'가상인터뷰를 사용하지 않았습니다.',LLM_NOT_CONFIGURED:'LLM이 연결되지 않아 현재 가상인터뷰를 사용할 수 없습니다.',MOCK_PROVIDER:'Python mock 인터뷰는 시험값이며 실제 LLM 결과가 아니므로 공개하지 않습니다.',INTERVIEW_TIMEOUT:'인터뷰 제한 시간을 초과했습니다. 방문객 예측은 정상 완료됐습니다.',PROVIDER_UNAVAILABLE:'인터뷰 제공 서버를 사용할 수 없습니다. 방문객 예측은 정상 완료됐습니다.',AUTH_FAILED:'인터뷰 API 인증에 실패했습니다. 관리자 설정을 확인해 주세요.',BILLING_LIMIT:'인터뷰 API 사용량·결제 한도에 도달했습니다.',RATE_LIMIT:'인터뷰 요청이 몰려 잠시 사용할 수 없습니다. 방문객 예측은 정상 완료됐습니다.',PROVIDER_SERVER_ERROR:'인터뷰 API 서버 오류입니다. 방문객 예측은 정상 완료됐습니다.',INTERVIEW_COUNT_MISMATCH:'인터뷰 응답 인원 검증에 실패하여 답변을 공개하지 않습니다.',INVALID_INTERVIEW_RESULT:'인터뷰 응답 검증에 실패하여 답변을 공개하지 않습니다.',BUDGET_LIMIT:'시연의 영속 호출·예상 비용 한도에 도달했습니다.',BUDGET_UNAVAILABLE:'호출 장부를 확인할 수 없어 외부 인터뷰를 사용하지 않았습니다. 방문객 예측은 유지됩니다.',INTERVIEW_ALREADY_DISPATCHED:'중복 과금 방지를 위해 같은 작업의 인터뷰를 다시 요청하지 않았습니다.',INTERVIEW_REQUEST_CONFLICT:'같은 작업의 요청 내용이 달라 외부 호출을 차단했습니다.',INTERVIEW_BUSY:'다른 인터뷰가 처리 중이거나 완료 여부가 불확실하여 외부 요청을 보류했습니다.',INTERVIEW_QUALITY_REJECTED:'응답의 반복이나 확인되지 않은 단정 등이 있어 인터뷰를 공개하지 않습니다. 방문객 예측은 정상 완료됐습니다.'}[iv.reason_code]||'가상인터뷰를 사용할 수 없습니다.';
+    return card('c-iv','가상인터뷰',`<p>${esc(reason)}</p><p class="c4-f">${disclaimer}</p>`,{right:'<span class="tag4 na">사용 불가 또는 미요청</span>',cls:'soft'});
+  }
   const S = iv.summary || {}, pairs = o => Array.isArray(o) ? o.map(x => [x.label ?? x.value ?? x.key, x.pct ?? x.share_pct]) : Object.entries(o || {});
   const bars = pairs(S.barrier_pct).filter(([, v]) => nz(v)).sort((a, b) => b[1] - a[1]).slice(0, 3), mx = Math.max(...bars.map(b => b[1]), 1);
-  const quotes = (S.quotes || []).slice(0, 2).map(q => typeof q === 'string' ? { text: q } : { text: q.text || q.comment, who: q.who || [q.age, q.sex, q.district].filter(Boolean).join(' · ') });
+  const quotes = ((S.quotes || []).length ? S.quotes : (iv.answers || []).map(a => a.comment).filter(Boolean)).slice(0, 2).map(q => typeof q === 'string' ? { text: q } : { text: q.text || q.comment, who: q.who || [q.age, q.sex, q.district].filter(Boolean).join(' · ') });
   const vp = S.visit_probability_mean;
-  return card('c-iv', '가상인터뷰', `<div class="iv4">
+  return card('c-iv', '가상인터뷰', `<p class="c4-f">${disclaimer}</p>${iv.data_basis === 'SYNTHETIC_PERSONAS_MINIMAL_PROGRAM' ? '<p class="c4-f">일반 합성 인물·최소 프로그램 조건으로 생성했습니다. LG 구성비·실제 설문 응답·시설별 근거는 사용하지 않았습니다.</p>' : ''}<div class="iv4">
       <div class="qt4">${quotes.map((q, i) => `<blockquote class="${i ? 'off' : ''}">“${esc(q.text)}”${q.who ? `<small>${esc(q.who)}</small>` : ''}</blockquote>`).join('') || '<p class="c4-f">대표 발언 없음</p>'}</div>
       <div>${nz(vp) ? `<small class="na">평균 방문 의향</small><p class="vp4">${vp <= 1 ? vp.toFixed(2) : Math.round(vp) + '%'}</p>` : ''}
         ${bars.length ? `<p class="c4-s">걸림돌 ${S.barrier_top?.stable === false ? '<span class="tag4 gr">1위 판단 보류</span>' : ''}</p><div class="hb4 v">${bars.map(([l, v]) => `<div><span class="l">${esc(l)}</span><span class="bar4"><i style="width:${v / mx * 100}%"></i></span><b>${pctTxt(v)}</b></div>`).join('')}</div>` : ''}</div></div>`,
@@ -621,7 +629,7 @@ const DETAIL = {
   region: () => { const lg = LG(); return ['REGION', '어디서 오나요', `
     ${tbl(['거주 구', '비율'], (lg.catchment?.top_districts || []).map(d => [esc(d.district), pctTxt(d.share_pct)]))}
     ${(lg.promotion_gaps?.under_reached || []).length ? `<h4>홍보 공백 (같은 유형 시설 평균보다 덜 오는 곳)</h4>${tbl(['구', '이 시설', '같은 유형 평균'], lg.promotion_gaps.under_reached.map(g => [esc(g.district), pctTxt(g.this_pct), pctTxt(g.same_type_avg_pct)]))}` : ''}
-    <p class="m4-n">방문자 거주지 집계 비율입니다. 지도의 점 위치는 구 경계를 단순화한 그림입니다.</p>`]; },
+    <p class="m4-n">LG 기반 집계 구성비를 이용한 참고 정보입니다. 개별 이용자 정보가 아니며, 지도의 점 위치는 구 경계를 단순화한 그림입니다.</p>`]; },
   segments: () => { const seg = V.blk('segments'); return ['AUDIENCE', '성별·연령 구성', `${tbl(['집단', '예상 관람객 비율', '보정 전 체류 비율'], (seg.all || seg.top || []).map(x => [esc(x.segment), `<b>${pctTxt(x.expected_visitor_share_pct)}</b>`, pctTxt(x.lg_presence_share_pct)]))}
     <p class="m4-n">${esc([seg.method, seg.validation].filter(x => typeof x === 'string').join(' · '))} 비율만 제공되며 화면에서 인원으로 환산하지 않습니다.</p>`]; },
   windows: () => { const bw = V.blk('best_windows'); return ['ALTERNATIVES', '다른 시기에 연다면', `
@@ -652,7 +660,8 @@ const DETAIL = {
   interview: () => { const iv = V.blk('interview'), S = iv.summary || {}, pairs = o => Array.isArray(o) ? o.map(x => [x.label ?? x.value ?? x.key, x.pct ?? x.share_pct]) : Object.entries(o || {});
     const bar = (o, top) => { const ps = pairs(o).filter(([, v]) => nz(v)).sort((a, b) => b[1] - a[1]); const mx = Math.max(...ps.map(p => p[1]), 1); return `<div class="hb4">${ps.map(([l, v], i) => `<div><span class="l">${esc(l)}</span><span class="bar4"><i style="width:${v / mx * 100}%"></i></span><b>${pctTxt(v)}</b>${i === 0 && top?.stable === false ? '<span class="tag4 gr">판단 보류</span>' : ''}</div>`).join('')}</div>`; };
     return ['INTERVIEW · 가상 응답', '가상인터뷰', `<div class="iv4"><div><h4>걸림돌</h4>${bar(S.barrier_pct, S.barrier_top)}</div><div><h4>알게 되는 경로</h4>${bar(S.channel_pct, S.channel_top)}</div></div>
-      ${(iv.answers || []).length ? `<h4>응답자</h4>${tbl(['연령', '성별', '지역', '방문 의향', '한마디'], iv.answers.map(a => [esc(a.age), esc(a.sex), esc(a.district), nz(a.visit_probability) ? a.visit_probability.toFixed(2) : '—', esc(a.comment || '')]))}` : ''}
+      <p class="m4-n">본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.</p>${iv.data_basis === 'SYNTHETIC_PERSONAS_MINIMAL_PROGRAM' ? '<p class="m4-n">일반 합성 인물·최소 프로그램 조건으로 생성한 의견입니다. LG 구성비·실제 설문 응답·시설별 근거는 사용하지 않았습니다.</p>' : ''}
+      ${(iv.answers || []).length ? `<h4>가상 응답</h4>${tbl(['관심도(1~5)', '방문 의향', '한마디'], iv.answers.map(a => [esc(a.interest),esc(a.intent),esc(a.comment || '')]))}` : ''}
       ${(iv.caveats || []).length ? `<h4>해석 주의</h4><ul class="lim4">${iv.caveats.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
       <p class="m4-n">실제 설문이 아닌 가상 응답이며 관람객 수 예측에는 반영하지 않습니다. 언제 가겠다는 응답은 요일 판단에 쓰지 않아 표시하지 않습니다.</p>`]; },
   decision: () => { const dc = V.blk('decision_card'), src = [['simulator', '시뮬레이터'], ['lg', 'LG U+'], ['interview', '가상인터뷰']];
@@ -666,7 +675,7 @@ const DETAIL = {
     ${(rp.changes || []).length ? `<h4>바꾸는 항목</h4>${tbl(['항목', '현재', '추천', '근거', '출처'], rp.changes.map(c => [`<b>${esc(c.item)}</b>`, esc(c.current), esc(c.recommended), esc(c.why), esc(c.source || '')]))}` : ''}
     ${(rp.optional || []).length ? `<h4>선택 조정</h4><ul class="lim4">${rp.optional.map(o => `<li>${esc(typeof o === 'string' ? o : `${o.item || ''} ${o.recommended || ''} ${o.why || ''}`)}</li>`).join('')}</ul>` : ''}
     ${(rp.actions || []).length ? `<h4>함께 할 일</h4>${tbl(['영역', '실행', '출처', '신뢰도'], rp.actions.map(a => [esc(a.area), esc(a.action), esc(a.source || ''), reli(a.reliability) || esc(a.reliability || '')]))}` : ''}
-    <p class="m4-n">${esc(rp.verdict || '')} · 검증 기준을 넘는 조정만 반영해 다시 계산했습니다. 이 화면에서 기획안을 자동으로 바꾸지 않습니다.${(rp.notes || []).length ? ' ' + rp.notes.map(esc).join(' · ') : ''}</p>`]; }
+    <p class="m4-n">${esc(rp.verdict || '')} · AI 내부 비교 기준으로 계산한 참고안이며, 개선 효과를 독립 검증한 결과는 아닙니다. 이 화면에서 기획안을 자동으로 바꾸지 않습니다.${(rp.notes || []).length ? ' ' + rp.notes.map(esc).join(' · ') : ''}</p>`]; }
 };
 function checksHTML() {
   const ck = V.blk('checks'); if (!ck?.items?.length) return '';

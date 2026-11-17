@@ -24,6 +24,8 @@ const COMPATS = [KNOWN.COMPAT, KNOWN.COMPAT2];
 
 /* ai_insights.availability 사유 → 쉬운 말 */
 export const AVAIL_KO = {
+  NOT_REQUESTED:'요청하지 않은 기능입니다',
+  NOT_RETURNED_OR_NOT_CALCULABLE:'AI가 값을 제공하지 않았거나 계산할 수 없습니다',
   PROVIDED_ALLOWLISTED_FIELDS_ONLY: '제공',
   NOT_RETURNED: '이번 계산에서 AI가 값을 주지 않았습니다',
   WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE: '형식을 확인할 수 없어 보류했습니다',
@@ -36,13 +38,14 @@ export const AVAIL_KO = {
 /* ai_insights 를 화면용으로 정리: blocks 는 있는 것만, availability 는 사유 그대로 */
 function readInsights(ai) {
   if (!isObj(ai)) return null;
-  const blocks = isObj(ai.blocks) ? ai.blocks : {};
+  const ext=ai.contract_version==='python-ai-insights.2'&&ai.extensions?.contract_version==='python-ai-extensions.1'&&isObj(ai.extensions.blocks)?ai.extensions:null;
+  const blocks = {...(isObj(ai.blocks)?ai.blocks:{}),...(ext?.blocks||{})};
   return {
     version: ai.contract_version ?? null,
     verified: ai.independently_verified === true,
     intervalValidated: ai.schedule_interval_validated === true,
     blocks,
-    availability: isObj(ai.availability) ? ai.availability : {}
+    availability: {...(isObj(ai.availability)?ai.availability:{}),...(isObj(ext?.availability)?ext.availability:{})}
   };
 }
 

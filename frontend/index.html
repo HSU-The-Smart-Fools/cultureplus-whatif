@@ -185,16 +185,18 @@
           <div class="s4-h"><span class="n" aria-hidden="true">03</span><h2 id="h-opt">목표 · 옵션</h2><span class="tag4">선택</span></div>
           <div class="g4 g4-opt">
             <div class="f4"><span class="lb4" id="fl-tgt">목표 연령대 · 성별 <small>여러 연령대 선택 가능</small></span><div class="chips4" id="tgtChips" role="group" aria-labelledby="fl-tgt"></div></div>
-            <div class="f4 na4"><span class="lb4">목표 인원 <em class="tag4 na">현재 미지원</em></span><span class="in4 won4 dis"><input disabled placeholder="예: 3,000" aria-label="목표 인원 (현재 미지원)"><i>명</i></span></div>
+            <div class="f4"><label for="goalVisitors">목표 인원 (선택)</label><input id="goalVisitors" class="in4" type="number" min="1" max="1000000000" step="1" disabled placeholder="예: 30000"><small>AI 보고 달성 확률은 참고 추정이며 검증된 성과 확률이 아닙니다.</small></div>
             <div class="feerow2">
               <div class="f4"><span class="lb4" id="fl-fee">요금</span><div class="seg4" id="feeSeg" role="group" aria-labelledby="fl-fee"><button type="button" data-f="FREE">무료</button><button type="button" data-f="PAID">유료</button></div></div>
               <label class="f4 amt"><span class="lb4">성인 요금</span><span class="in4 won4"><input id="feeAdult" type="number" min="0" step="100" inputmode="numeric" placeholder="예: 8,000"><i>원</i></span></label>
               <input id="feeChild" type="hidden">
             </div>
-            <div class="feerow2 na4">
-              <div class="f4"><span class="lb4">가상인터뷰 <em class="tag4 na">현재 미지원</em></span><div class="seg4 dis"><button type="button" disabled aria-pressed="true">끄기</button><button type="button" disabled>켜기</button></div></div>
-              <div class="f4"><span class="lb4">인원 (4~24)</span><span class="in4 won4 dis sm"><input disabled placeholder="8" aria-label="인터뷰 인원 (현재 미지원)"><i>명</i></span></div>
+            <div class="feerow2">
+              <div class="f4"><span class="lb4">가상인터뷰</span><div class="seg4" id="interviewSeg"><button type="button" data-on="false" aria-pressed="true">끄기</button><button type="button" data-on="true">켜기</button></div></div>
+              <div class="f4"><label for="nPersonas">인터뷰 인원 (4~24)</label><input id="nPersonas" class="in4" type="number" min="4" max="24" step="1" value="8" disabled></div>
             </div>
+            <p id="interviewAvailability" role="status"></p>
+            <p>본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다. 외부 OpenAI 최소정보 모드는 요청한 인원만 생성하며, Python 인터뷰 경로는 별도 보조 패널을 추가할 수 있습니다.</p>
           </div>
         </section>
       </form>
@@ -219,7 +221,7 @@
           <div><dt><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>특정 휴관일</dt><dd id="sumOffD"></dd></div>
           <div><dt><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>목표</dt><dd id="sumTarget"></dd></div>
           <div><dt><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>요금</dt><dd id="sumFee"></dd></div>
-          <div><dt><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>가상인터뷰</dt><dd class="miss">현재 미지원</dd></div>
+          <div><dt><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>가상인터뷰</dt><dd id="sumInterview" class="miss">미요청</dd></div>
         </dl></div>
       <button class="hotbtn cta4" id="go" type="button">검증 시작하기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </aside>

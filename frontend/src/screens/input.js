@@ -124,6 +124,10 @@ function renderInputPolicy() {
   $('timeInputs').hidden = !p?.operating_time_required;
   $('t0').disabled = $('t1').disabled = !p?.operating_time_required;
   $('policyRetry').hidden = !!p;
+  $('goalVisitors').disabled=!p?.ai_options_supported;
+  $('interviewSeg').querySelectorAll('button').forEach(b=>{b.disabled=!p?.ai_options_supported;b.setAttribute('aria-pressed',String(S.interview===(b.dataset.on==='true')));});
+  $('nPersonas').disabled=!p?.ai_options_supported||!S.interview;
+  $('interviewAvailability').textContent=!p?.ai_options_supported?'현재 실행 경로는 AI 확장 입력을 지원하지 않습니다.':!p.interview_llm_configured?'LLM이 연결되지 않아 현재 가상인터뷰를 사용할 수 없습니다. 요청하더라도 방문객 예측만 정상 처리하고 인터뷰는 사용 불가로 안내합니다.':'가상인터뷰는 별도 LLM 경로에서 처리합니다. 장애·시간 초과 시 방문객 예측은 유지됩니다.';
   const label = !p ? '' : p.mode === 'DAILY_PYTHON_DEMO'
     ? '일별 Python 시연 · 설명 선택 · 운영 시간은 전송하지 않습니다.'
     : p.mode === 'STANDARD_PYTHON_SYNC' ? 'Python 연동 기본 계약 · 설명과 운영 시작·종료 시간을 직접 입력해 주세요.'
@@ -191,6 +195,7 @@ export function renderSum() {
   const w = [...S.offW].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => WD[i] + '요일'), od = [...S.offD].sort().map(k => { const d = parseD(k); return `${d.getMonth() + 1}월 ${d.getDate()}일`; });
   put('sumOffW', w.join(', ') || '없음', !w.length); put('sumOffD', od.length > 3 ? `${od.slice(0, 2).join(' · ')} 외 ${od.length - 2}일` : od.join(' · ') || '없음', !od.length);
   put('sumTarget', targetText(), targetText() === '전체'); put('sumFee', feeHtml(), S.feeType === 'NONE', true);
+  put('sumInterview', !S.interview ? '미요청' : `${S.nPersonas}명 요청${INPUT.policy?.interview_llm_configured ? ' · AI 가상 응답' : ' · LLM 미연결 · 현재 사용 불가'}`, !S.interview || !INPUT.policy?.interview_llm_configured);
   const paidOk = S.feeType !== 'PAID' || (S.fee.adult !== '' && +S.fee.adult > 0);
   const s1n = [!!name, !!S.place].filter(Boolean).length, s1 = s1n === 2;
   const s2n = [!!(S.start && S.end), r.ops > 0 || !S.start].filter(Boolean).length, s2 = s2n === 2;
@@ -353,6 +358,8 @@ const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m
 const AGE_BACK = { UNDER_10: 'U20', '10S': 'U20', '20S': '20S', '30S': '30S', '40S': '40S', '50S': '50S', '60S': '60S', '70_PLUS': '70_PLUS' };
 export function fillFromBody(b, facName) {
   if (!b) return;
+  S.interview=b.ai_options?.interview===true;S.nPersonas=b.ai_options?.n_personas??8;S.goalVisitors=b.ai_options?.goal_visitors??'';
+  $('nPersonas').value=S.nPersonas;$('goalVisitors').value=S.goalVisitors;
   $('pname').value = b.program_name || '';
   $('pdesc').value = typeof b.description === 'string' ? b.description : '';
   $('pdescN').textContent = fmtN($('pdesc').value.length);
@@ -376,6 +383,7 @@ export function fillFromBody(b, facName) {
   renderOptional(); renderPlace(); app.renderCal && app.renderCal(); renderTime(); renderSum();
 }
 export function resetForm() {
+  S.interview=false;S.nPersonas=8;S.goalVisitors='';$('nPersonas').value='8';$('goalVisitors').value='';
   ['pname', 'pdesc', 'psearch', 'feeAdult'].forEach(id => { $(id).value = ''; $(id).classList.remove('fld-err'); });
   $('pdescN').textContent = '0';
   S.place = null; S.placeDetail = null; S.start = null; S.end = null; S.view = { y: new Date().getFullYear(), m: new Date().getMonth() };
@@ -386,4 +394,7 @@ export function resetForm() {
 /* 화면 어디서든 부르는 두 동작 */
 app.editInput = (drop = false) => { const rec = store.get(); if (rec?.body) fillFromBody(rec.body, rec.facility_name); if (drop) store.clear(); app.go('build'); };   // drop: 진행 중이던 검증은 버림
 app.newInput = () => { store.clear(); resetForm(); app.go('build'); requestAnimationFrame(() => $('pname').focus({ preventScroll: true })); };
+$('interviewSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-on]');if(!b||b.disabled)return;S.interview=b.dataset.on==='true';renderSum();});
+$('nPersonas').addEventListener('input',e=>{S.nPersonas=e.target.value;renderSum();});
+$('goalVisitors').addEventListener('input',e=>{S.goalVisitors=e.target.value;renderSum();});
 $('policyRetry').onclick = initInput;

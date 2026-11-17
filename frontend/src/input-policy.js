@@ -22,3 +22,12 @@ export function inputPolicyIssues(policy, description, startTime, endTime) {
   }
   return issues;
 }
+
+export function aiOptionsIssues(policy,options) {
+ const requested=options.interview || options.goalVisitors !== '' && options.goalVisitors != null;
+ if(requested && !policy?.ai_options_supported)return ['현재 실행 경로는 AI 확장 입력을 지원하지 않습니다. 새 입력으로 시작해 주세요.'];
+ const issues=[];
+ if(options.interview && (!Number.isInteger(Number(options.nPersonas))||Number(options.nPersonas)<4||Number(options.nPersonas)>24))issues.push('가상인터뷰 인원은 4~24명의 정수로 입력해 주세요.');
+ if(options.goalVisitors!==''&&options.goalVisitors!=null&&(!Number.isSafeInteger(Number(options.goalVisitors))||Number(options.goalVisitors)<1||Number(options.goalVisitors)>1000000000))issues.push('목표 인원은 1~1,000,000,000명의 정수로 입력해 주세요.');
+ return issues;
+}

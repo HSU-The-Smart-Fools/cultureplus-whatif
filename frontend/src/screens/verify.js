@@ -7,7 +7,7 @@
    새로고침 복원: 접수한 simulation_id를 브라우저에 저장해 두고,
    다시 열면 같은 simulation_id로 상태를 이어서 조회합니다. (새 실행을 만들지 않음)
    ========================================================= */
-import { $, S, store, newIdemKey, fmtD, parseD, app, directBody, toast } from '../core.js';
+import { $, S, INPUT, store, newIdemKey, fmtD, parseD, app, directBody, toast } from '../core.js';
 import { startSimulation, getStatus } from '../api.js';
 import { errText, errCode, canResend, UNSUPPORTED_CODES } from '../errors.js';
 
@@ -22,7 +22,7 @@ const STEP_TEXT = {
 let doneLine = {};
 const DEFAULT_STEPS = ['DISPATCH', 'PREDICT', 'SAVE_RESULT'].map(code => ({ code, status: 'PENDING' }));
 /* 서버가 아직 하지 않는 분석: 회색 줄로만 (진행처럼 보이지 않게) */
-const NA_ROWS = ['관객 · 지역 분석', '가상인터뷰'];
+const extraRows = () => INPUT.policy?.ai_options_supported ? ['관객 · 지역 분석 — 제공 여부는 결과에서 확인', INPUT.policy.interview_llm_configured ? '가상인터뷰 — 별도 선택 처리 · 결과에서 확인' : '가상인터뷰 — LLM 미연결 · 현재 사용 불가'] : ['관객 · 지역 분석 — 현재 미지원', '가상인터뷰 — 현재 미지원'];
 let simT0 = 0;
 /* 단계마다 최소 표시 시간: 서버가 빨리 끝나도 한 단계씩 읽을 수 있게 (숫자·결과는 그대로, 보여주는 속도만 조절) */
 const MIN_STEP = 1800;
@@ -142,7 +142,7 @@ function draw() {
       : cls === 'now' ? `<div><b class="t">${a}</b><p>${b}<span class="cur4" aria-hidden="true"></span></p></div>`
       : cls === 'fail' ? `<span class="ln"><b>${a}</b> · 중단됨</span>` : cls === 'skipped' ? `<span class="ln"><b>${a}</b> · 건너뜀</span>` : `<span class="ln">${a}</span>`;
     return `<li class="${cls}"><span class="dt" aria-hidden="true">${cls === 'done' ? CHECK : cls === 'fail' ? '!' : ''}</span>${body}</li>`;
-  }).join('') + NA_ROWS.map(t => `<li class="wait na"><span class="dt" aria-hidden="true"></span><span class="ln">${t} <small>— 현재 미지원</small></span></li>`).join('');
+  }).join('') + extraRows().map(t => `<li class="wait na"><span class="dt" aria-hidden="true"></span><span class="ln">${esc(t)}</span></li>`).join('');
   const doneN = steps.filter(s => s.status === 'COMPLETED' || s.status === 'SKIPPED').length;
   $('steps7').style.setProperty('--sp', Math.min(1, doneN / Math.max(1, steps.length - 1)).toFixed(3));   // 단계 연결선: 끝난 단계까지 채움
   const k = steps.map(s => s.status).join();
