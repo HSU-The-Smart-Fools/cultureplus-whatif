@@ -1,10 +1,12 @@
-# 저장소 루트 기준 경로. @backend1/@backend2를 실제 GitHub 아이디로 바꾼다.
-# 아래쪽 규칙이 위쪽보다 우선한다.
-/backend/                    @backend1 @backend2
-/backend/backend1/           @backend1
-/backend/backend2/           @backend2
+# 저장소 루트 기준 경로. 아래쪽 규칙이 위쪽보다 우선한다. B1 = @jjetty, B2 = @roorip
+# main 보호 규칙은 GitHub Free 비공개 저장소라 걸 수 없다. 이 파일의 리뷰 지정은 팀 약속으로 지킨다.
+/backend/                    @jjetty @roorip
+/backend/backend1/           @jjetty
+/backend/backend2/           @roorip
+/deploy/backend2/            @roorip
 # 공유 파일: 둘 다 리뷰
-/backend/settings.gradle     @backend1 @backend2
-/backend/build.gradle        @backend1 @backend2
-/backend/compose.local.yml   @backend1 @backend2
-/backend/docs/               @backend1 @backend2
+/backend/settings.gradle     @jjetty @roorip
+/backend/build.gradle        @jjetty @roorip
+/backend/compose.local.yml   @jjetty @roorip
+/backend/docs/               @jjetty @roorip
+/.github/CODEOWNERS          @jjetty @roorip

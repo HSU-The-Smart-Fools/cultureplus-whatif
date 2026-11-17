@@ -43,7 +43,7 @@
 | 담당 | 모듈 | 끝까지 만지는 파일 |
 | --- | --- | --- |
 | B1 | common, facility, scenario, ai-client, wiring | backend/backend1/ 아래 전부(B1Beans.java, facility.yml, Flyway SQL(b1/)은 wiring 모듈 안) |
-| B2 | simulation, app | backend/backend2/ 아래 전부(simulation/, app/, simulation.yml, Flyway SQL(b2/), deploy/) |
+| B2 | simulation, app | backend/backend2/ 아래 전부(simulation/, app/, Flyway SQL(b2/))와 루트 deploy/backend2/ |
 | 공유 | — | backend/settings.gradle, build.gradle, compose.local.yml, docs/. PR로만 바꾸고 둘 다 리뷰 |
 
 B2는 B1 모듈을 인터페이스 5개로만 쓴다: FacilityCatalogGateway, ScenarioValidator, CanonicalHasher, InternalAiClient, AiResultValidator. 의존은 simulation → B1 인터페이스 한 방향뿐이다.
@@ -132,10 +132,10 @@ bash backend1/tools/selfcheck/run.sh
 $env:DB_PASSWORD="본인값"; .\gradlew :app:bootRun
 ```
 
-- bootRun은 B2가 backend2/app(실행 진입점)을 만든 뒤부터 된다. 그 전에는 build와 셀프체크까지만 한다.
-- 로그에 `Successfully applied 1 migration`과 `Started WhatIfApplication`이 나오면 성공이다.
-- 테이블 확인: `docker exec -it <컨테이너이름> psql -U whatif -d whatif -c "\dt"` → facility_master, facility_event_map, flyway_schema_history가 보인다.
-- 골격의 Gradle 빌드는 아직 한 번도 돌려보지 못했다. 깨지면 아래 세 곳부터 본다: backend1/wiring의 Jackson 3 의존성(tools.jackson.core:jackson-databind)과 B1Beans.java import, Spring Boot 4.1.1 버전 해석, (B2 app이 생긴 뒤) application.yml의 spring.jackson.* 속성 이름.
+- bootRun은 B2 app이 있어 지금 된다. P06 이후 worker까지 돌리려면 `WHATIF_WORKER_ENABLED=true`, MOCK 고정 기준일은 `WHATIF_DEMO_FORECAST_ORIGIN=2026-10-14`(README 2장).
+- 로그에 `Successfully applied N migrations`(2026-10-24 기준 B1 2 + B2 3 = 5개)와 `Started WhatIfApplication`이 나오면 성공이다.
+- 테이블 확인: `docker exec -it <컨테이너이름> psql -U whatif -d whatif -c "\dt"` → facility_master, facility_event_map, plan, simulation, simulation_result, flyway_schema_history가 보인다.
+- 전체 Gradle 빌드는 2026-10-24에 통과를 확인했다. 깨지면 아래 세 곳부터 본다: backend1/wiring의 Jackson 3 의존성(tools.jackson.core:jackson-databind)과 B1Beans.java import, Spring Boot 4.1.1 버전 해석, (B2 app이 생긴 뒤) application.yml의 spring.jackson.* 속성 이름.
 
 ### 3-8. 폴더 구조
 
@@ -155,14 +155,14 @@ backend/
     tools/selfcheck/   Gradle 없이 도는 점검
   backend2/                       B2만 수정 (B2가 만든다)
     simulation/  P04~P08, Idempotency, worker, 상태 전이
-    app/         실행 진입점, application.yml, simulation.yml,
+    app/         실행 진입점, application.yml,
                  resources/db/migration/b2/V{yyyyMMddHHmm}__b2_*.sql
-    deploy/      Dockerfile, 배포용 Compose
+deploy/backend2/   (저장소 루트, B2) Dockerfile, Compose, 인수인계 문서
 ```
 
 ## 4. 협업 규칙
 
-main에 직접 push하지 않는다. 각자 브랜치에서 작업하고 Pull Request로 합친다. CODEOWNERS가 모듈 주인을 리뷰어로 자동 지정한다.
+main에 직접 push하지 않는다. 각자 브랜치에서 작업하고 Pull Request로 합친다. CODEOWNERS가 모듈 주인을 리뷰어로 자동 지정한다. GitHub Free 비공개 저장소라 main 보호 규칙을 걸 수 없으므로 이 규칙과 리뷰는 팀 약속으로 지킨다.
 
 ```
 git pull
@@ -206,8 +206,8 @@ git push origin feature/b1-facility-api
 | 전원 | 브라우저 → 터미널 | 3-1~3-4를 따라 JDK 21, IntelliJ, Docker, Git을 설치한다 | `java -version`이 21.x, `docker version`에 Server가 나온다 |
 | B1 | github.com | 팀 저장소 backend/에 공유 파일과 backend1/을 첫 커밋으로 올린다. backend2/는 비워 둔다 | B2가 clone해서 `./gradlew build`가 된다 |
 | B2 | backend2/app | 실행 진입점(@SpringBootApplication, scanBasePackages = "com.whatif")과 application.yml을 만든다. 맞출 항목은 backend/README.md 4장 | `./gradlew :app:bootRun`으로 앱이 뜬다 |
-| B1 | github.com → Settings | main 보호(직접 push 금지, 리뷰 1명). CODEOWNERS의 @backend1/@backend2를 실제 아이디로 바꾼다 | main 직접 push가 거절되고, PR에 리뷰어가 자동 지정된다 |
-| 전원 | 터미널 | 3-5~3-7을 따라 .env, DB, 빌드, 셀프체크, bootRun을 한다 | `ALL PASS`, `Started WhatIfApplication`, `\dt`에 테이블 3개 |
+| B1 | github.com | CODEOWNERS의 @backend1/@backend2를 실제 아이디로 바꾼다. main 보호는 GitHub Free 비공개 저장소라 걸 수 없다(팀 약속으로 대신) | PR에 리뷰어가 자동 지정된다 |
+| 전원 | 터미널 | 3-5~3-7을 따라 .env, DB, 빌드, 셀프체크, bootRun을 한다 | `ALL PASS`, `Started WhatIfApplication`, `\dt`에 B1·B2 테이블 |
 | B1 | IntelliJ | 첫 빌드에서 깨진 곳을 고쳐 PR로 올린다(3-7의 세 곳부터) | 두 사람 모두 `BUILD SUCCESSFUL` |
 | 전원 | 계약 패키지 | CONTRACT.md 1·3·6·6A장과 openapi를 읽고 자기 담당 API·필드 목록을 적는다 | 담당 API 목록 1장 |
 | B2 | IntelliJ → backend2/app/.../db/migration/b2 | plan·simulation·simulation_result 테이블을 b2/에 타임스탬프 버전 SQL로 쓴다 | bootRun 시 적용되고 `\dt`에 보인다 |
@@ -274,7 +274,7 @@ git push origin feature/b1-facility-api
 | --- | --- | --- | --- |
 | B1 + AI팀 | 회의 | AI base URL, X-Internal-Api-Key 전달 방식, I03의 simulation_id 멱등 동작을 맞춘다 | 합의 내용이 팀 노션에 있다(키 값은 적지 않는다) |
 | B1 | ai-client | HttpInternalAiClient를 만든다. URL·키는 환경변수, connect 2s / read 5s(I01만 30s), 응답 스키마가 틀리면 AI_RESPONSE_INVALID | 실제 FastAPI의 H01·I02·I03·I04·I05가 examples 13·15·16·17·18과 같은 모양으로 온다 |
-| B1 | facility | JPA Gateway를 만들고 `whatif.facility.gateway: jpa`로 전환한다 | 전환 전후 P01~P03 응답이 같다 |
+| B1 | facility | JDBC Gateway(Spring `JdbcClient`, B2와 같은 방식)를 만들고 `whatif.facility.gateway=memory\|jdbc`(기본 memory)를 jdbc로 전환한다 | 전환 전후 P01~P03 응답이 같다 |
 | B2 | simulation | (B2 담당 · B1은 실행하지 않음) AI 실패 처리: 타임아웃(examples 21), 재시도 backoff 2·4·8s, deadline 180s 초과 → FAILED(examples 23) | AI를 꺼 두고 접수하면 재시도 후 FAILED가 된다 |
 | B2 | simulation | (B2 담당 · B1은 실행하지 않음) Job 복구: 실행 중에 Spring을 재기동해도 lease가 끝난 Job을 다시 잡는다 | 재기동 후 같은 simulation이 COMPLETED가 된다 |
 | B2 | simulation | (B2 담당 · B1은 실행하지 않음) (선택) P04: DRAFT Plan 저장과 I01 구조화 후보 | examples 04·05와 같다. 필수 E2E에는 넣지 않는다 |
