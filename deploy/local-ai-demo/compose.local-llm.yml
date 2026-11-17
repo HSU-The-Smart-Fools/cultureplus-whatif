@@ -1,0 +1,38 @@
+# Optional local-only enrichment. Load explicitly with compose.yml; never used by default.
+# A pre-provisioned OpenAI-compatible LLM must be running inside the AI network namespace.
+services:
+  backend:
+    environment:
+      DEMO_INTERVIEW_ENABLED: "true"
+      DEMO_INTERVIEW_BASE_URL: http://127.0.0.1:8001
+  interview-ai:
+    image: cultureplus-demo-ai:3.2
+    network_mode: service:ai
+    depends_on: {ai: {condition: service_healthy}}
+    command: [python, -m, whatif, serve, --host, 127.0.0.1, --port, "8001"]
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 160
+    environment:
+      PYTHONPATH: /ai/src
+      WHATIF_RUNTIME_DIR: /runtime
+      WHATIF_ENV_FILE: /disabled/no.env
+      WHATIF_LLM_PROVIDER: local
+      WHATIF_LLM_URL: ${DEMO_LOCAL_LLM_URL:-http://127.0.0.1:8010/v1/chat/completions}
+      WHATIF_LLM_MODEL: ${DEMO_LOCAL_LLM_MODEL:-local-model}
+      WHATIF_LLM_FALLBACK: none
+      GEMINI_API_KEY: ""
+      OPENAI_API_KEY: ""
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      LOKY_MAX_CPU_COUNT: "2"
+    volumes:
+      - ${DEMO_ARTIFACT_DIR:?}:/ai:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m,uid=10001
+      - /runtime:rw,noexec,nosuid,size=256m,uid=10001
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}

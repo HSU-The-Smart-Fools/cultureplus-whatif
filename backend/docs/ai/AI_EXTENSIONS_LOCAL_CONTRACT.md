@@ -1,0 +1,94 @@
+# Python v3.2 선택 확장 계약 — 로컬 구현
+
+이 문서는 기존 Python 소스 변경 없이 사용하는 백엔드·웹 확장 계약이다. 실제 LLM 연결이나 모델 정확도 검증 완료를 의미하지 않는다. 기본 Fixture, 승인 REAL Manifest, 기존 공개 결과 버전 및 기존 요청은 유지한다.
+
+## 요청과 기능 탐색
+
+기존 P04 URL과 입력은 유지한다. P05/P06 시나리오에 아래 선택 객체를 추가한다. 입력 정책 API `/api/v1/planner/input-policy`의 `ai_options_supported=true`인 경우에만 사용한다. `interview_llm_configured`는 설정 존재 여부이며 모델 건강성이나 응답 품질 보장이 아니다.
+
+```json
+{
+  "ai_options": {
+    "interview": true,
+    "n_personas": 8,
+    "goal_visitors": 30000
+  }
+}
+```
+
+| 필드 | 규칙 |
+|---|---|
+| ai_options | 생략/null이면 기존 계약. 객체가 있으면 확장 응답에 동의한 요청으로 처리 |
+| interview | 선택 boolean, 생략/null은 false. 문자열 boolean은 거부 |
+| n_personas | interview=true일 때만 허용, 정수 4~24, 생략 시 8. 소수·문자열은 거부 |
+| goal_visitors | 선택 정수 1~1,000,000,000. 목표층 선택 여부에 따라 Python의 `총 관람객` 또는 `목표층 인원` 목표로 해석 |
+
+오류는 기존 400 입력 오류로 처리한다. 미지원 실행 경로는 400/422로 거부하며 값을 조용히 무시하지 않는다. 정규화된 옵션을 DB 요청/시나리오에 저장하고 멱등성 비교에 포함한다. 다른 옵션으로 같은 Idempotency-Key를 재사용하면 기존 409 충돌 규칙을 적용한다.
+
+Python 요청은 기존 `facility`, `period`, `closed`, `program_name`, `description`, `fee`, `goal` 구조를 사용한다. 목표층과 목표 수는 기존 Python `goal` 파서로 전달한다. 1~99명은 같은 정수를 3자리 0 채움으로 표기하여 Python의 3자리 이상 숫자 문법과 맞춘다. 목표 확률이나 예상 인원을 백엔드에서 계산하지 않는다.
+
+## P08 확장과 저장
+
+최상위 `1.4.0-python-sync-compat.2` 및 시험 전용 `1.4.0-python-sync-compat.local-test.2`를 유지한다. 선택 객체를 보낸 경우에만 내부 `ai_insights.contract_version=python-ai-insights.2`를 사용한다. 기존 `python-ai-insights.1` 결과는 변경하지 않는다. 기존 닫힌 `plan.scenario` 출력에는 옵션을 추가하지 않고 아래 `extensions.request`에 명시한다.
+
+합성 예시(실제 AI 응답 아님):
+
+```json
+{
+  "contract_version": "python-ai-insights.2",
+  "extensions": {
+    "contract_version": "python-ai-extensions.1",
+    "independently_verified": false,
+    "interview_disclaimer": "본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.",
+    "request": {"interview": true, "n_personas": 8},
+    "blocks": {
+      "interview": {
+        "status": "UNAVAILABLE",
+        "reason_code": "LLM_NOT_CONFIGURED",
+        "meaningful": false,
+        "n_personas": 0,
+        "answers": [],
+        "summary": {}
+      }
+    },
+    "availability": {
+      "interview": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+      "goal_probability": "NOT_REQUESTED",
+      "simulation.target_audience": "NOT_RETURNED_OR_NOT_CALCULABLE",
+      "recommended_plan": "NOT_RETURNED_OR_NOT_CALCULABLE",
+      "decision_card": "WITHHELD_UNREVIEWED_FREE_TEXT",
+      "segments": "NOT_RETURNED_OR_NOT_CALCULABLE",
+      "simulation.lgu_insights": "NOT_RETURNED_OR_NOT_CALCULABLE"
+    }
+  }
+}
+```
+
+`PROVIDED_ALLOWLISTED_FIELDS_ONLY`는 상태 객체도 제공됐다는 뜻이다. 인터뷰 성공 판정은 추가로 `status=COMPLETED && meaningful=true`를 요구한다. 인터뷰 미요청은 DISABLED/NOT_REQUESTED, LLM 미설정은 UNAVAILABLE/LLM_NOT_CONFIGURED, Python mock은 UNAVAILABLE/MOCK_PROVIDER이다. 연결 실패·시간 초과는 PROVIDER_UNAVAILABLE/INTERVIEW_TIMEOUT으로 구분한다. 원본 예외나 provider 오류 본문은 공개하지 않는다.
+
+선택 블록이 없거나 검증에 실패하면 해당 블록만 availability로 보류하고 기본 방문객 예측을 유지한다. 공식 예측 구간 null 정책, AI 참고 구간과 공식 구간의 구분, 기간/주차 합계 불일치 고지는 유지한다. 저장 JSON을 읽을 때 같은 허용 목록으로 다시 검사한다. 결과는 실행 시점의 버전을 유지하며 런타임 설정 변경으로 재해석하지 않는다.
+
+## 기능별 허용 범위
+
+| Python 기능 | 이번 공개 범위 | 보류/제한 |
+|---|---|---|
+| interview / n_personas | 선택 입력, 사용 불가 상태, 추후 local provider의 검증된 답변 형식 | 실제 LLM 미연결. mock 답변은 공개하지 않음. 이름/페르소나 ID/가중치/twin 근거/거주지 등 삭제 |
+| goal_probability | goal, what, predicted, probability_pct, 허용된 reading | 원본 method/validation 주장 삭제, 독립 검증된 확률로 표시하지 않음 |
+| simulation.target_audience | label, share_pct, baseline, with_program, visitor_weighted의 같은 숫자 필드 | LG 구성비 적용 참고 추정. 공식 목표층 실측이나 검증된 인과효과가 아님 |
+| recommended_plan | 상태·tier A·허용된 verdict·기간·운영일수·현재/추천 숫자 비교 | 자유 서술 actions/changes/optional/notes 삭제. 자동 입력 적용 없음. 과거 날짜 후보는 별도 경고 |
+| segments | sample_quality=OK인 연령·성별 12개 이하 집단의 비율 | LOW 표본/알 수 없는 집단은 보류. 비율을 백엔드에서 인원으로 환산하지 않음 |
+| simulation.lgu_insights | 시/군/구 단위 이름과 비율, 서울/서울 외 비율 | 시설 내부 ID·코드·원본·peers·세부 근거 삭제. 공개 허용 여부는 배포 전에 별도 확인 필요 |
+| decision_card | 미지원 사유 표시 | 모델·LG·인터뷰 자유 문구 혼합이며 의미/출처 심사가 끝나지 않아 계속 보류 |
+
+`goal_probability.what`은 반드시 보존한다. 목표층 목표와 전체 목표를 혼동하지 않는다. 권장안·지역·구성비도 AI가 반환한 허용 필드만 전달하며 결측값이나 분석값을 새로 생성하지 않는다.
+
+## 인터뷰 격리와 추후 연결
+
+1. 기본 방문객 예측용 Python `/simulate`에는 항상 `interview=false`를 보낸다. 미요청일 때 인터뷰 생성 호출 자체를 하지 않는다.
+2. 명시적으로 요청하고 별도 설정이 있을 때만, **다른 프로세스/포트**의 Python `/simulate`에 `interview=true`, `n_personas`를 보낸다. 기존 Python 전체 요청 lock 때문에 같은 프로세스를 쓰면 인터뷰 지연이 후속 방문객 예측까지 막는다.
+3. 두 번째 프로세스도 기존 모델 계산을 수행하는 비용이 있다. 모델·원본 소스는 변경하지 않는다. 필요한 자원과 실제 LLM 처리 시간은 후속 시험 대상이다.
+4. 기본 선택 작업 예산 20초, 최대 30초. 전체 작업 deadline의 남은 시간을 넘지 않는다. 선택 작업 시간 초과 후에는 재시작 전까지 인터뷰 재전송을 막는다. 방문객 예측 프로세스와 결과 저장은 유지한다. timeout 후 Python 보조 프로세스의 계산이 즉시 중단됐다고 주장하지 않는다.
+5. 정상 REAL에서는 기존 Manifest/출력 승인 조건을 통과한 뒤 `whatif.ai.interview-base-url`을 별도 loopback Python 주소로 설정한다. Fixture나 BAI-1.1 경로를 대체하지 않는다.
+6. 로컬 시연의 OpenAI 호환 URL/모델 설정과 별도 Python 프로세스 구성은 `deploy/local-ai-demo/LOCAL_LLM.md`를 따른다. 현재 기본 네트워크 격리를 유지하며 외부 API/자동 유료 fallback은 사용하지 않는다. URL은 완전한 `/v1/chat/completions` 경로이다.
+
+기존 Worker lease/version, 체크포인트, 결과 저장 트랜잭션 및 불확실한 `/simulate` 자동 재전송 금지 정책은 유지한다. PostgreSQL 스키마 변경은 없다. 인터뷰의 COMPLETED 합성 테스트는 계약 경로 검사이며 실제 LLM이나 실제 이용자 설문 검증이 아니다.
