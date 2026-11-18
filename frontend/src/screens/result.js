@@ -229,24 +229,24 @@ function ring(p, size = 132, label = '목표 달성 가능성') {
 function renderHero() {
   const { A, B, d, pc, lo, hi, unc } = V, sc = R.plan?.scenario || {}, st = sc.start_date ? parseD(sc.start_date) : null;
   const chips = [TM.metric, st && !isNaN(st) && SEASON(st.getMonth()), `${KIND === 'legacy' ? '운영 주차' : '7일 구간'} ${V.weeks.length}개`];
-  if (R.data_mode === 'MOCK') chips.push('연동 시험'); else if (KIND === 'local') chips.push('데모용 · 미검증'); else if (NOTE?.unverified) chips.push('미검증');
-  const head = nz(A) ? `<small class="h4-k">예상 관람객</small><em><span id="heroN">${fmtN(A)}</span>명</em>` : '<small class="h4-k">예상 관람객</small>산출 결과 없음';
+  if (R.data_mode === 'MOCK') chips.push('연동 시험'); else if (KIND === 'local') chips.push('데모용 · 검증 전'); else if (NOTE?.unverified) chips.push('검증 전 결과');
+  const head = nz(A) ? `이 기획안의 예상 관람객은<br><em>약 <span id="heroN">${fmtN(A)}</span>명</em>입니다.` : '예상 관람객을<br>받지 못했습니다.';
   const line = nz(lo) && nz(hi) ? `80% 범위 <b>${fmtN(lo)} ~ ${fmtN(hi)}명</b>`
-    : unc ? `80% 범위(참고 추정) <b>${fmtN(unc.with_program_80[0])} ~ ${fmtN(unc.with_program_80[1])}명</b>`
+    : unc ? `AI 참고 80% 범위 <b>${fmtN(unc.with_program_80[0])} ~ ${fmtN(unc.with_program_80[1])}명</b> <span class="tag4 vio">일정별 미검증</span>`
     : `80% 범위 <b class="na">미검증</b> <small>${esc(why(V.loWhy))}</small>`;
   let rng;
   if (nz(lo) && nz(hi) && nz(A)) rng = `<div class="hr4-k">예상 관람객 80% 범위</div>${rangeSVG(lo, hi, A)}`;
-  else if (unc && nz(A)) rng = `<div class="hr4-k">예상 관람객 80% 범위 ${UNV}</div>${rangeSVG(unc.with_program_80[0], unc.with_program_80[1], A, { dashed: true })}`;
-  else rng = `<div class="hr4-k">예상 관람객 80% 범위</div><div class="norng4"><b>범위 미제공</b><span>${esc(why(V.loWhy) || '예측 범위가 제공되지 않았습니다')}</span></div>`;
+  else if (unc && nz(A)) rng = `<div class="hr4-k">AI 참고 80% 범위 <span class="tag4 vio">AI 참고 · 일정별 미검증</span></div>${rangeSVG(unc.with_program_80[0], unc.with_program_80[1], A, { dashed: true })}`;
+  else rng = `<div class="hr4-k">예상 관람객 80% 범위</div><div class="norng4"><b>범위 미검증</b><span>${esc(why(V.loWhy) || '예측 범위가 제공되지 않았습니다')}</span></div>`;
   /* 아래 칸: 목표 달성 확률 (목표 인원을 넣었을 때) · 없으면 포함·미포함 비교 (방향 참고) */
   const g = G();
   let low;
-  if (g && nz(g.probability_pct)) low = `<div class="hgoal4"><div><b>목표 달성 가능성</b><span class="hgoal4-t">${UNV}</span><span>${g.what && /^목표/.test(g.what) ? esc(g.what) : `목표 ${esc(g.what || '')}`.trim()} ${N0(g.goal)}명 · 예측 ${N0(g.predicted)}명</span><small class="hgoal4-n">모델 기준 추정치이며 달성을 보장하지 않습니다.</small></div>${ring(Math.max(0, Math.min(100, Math.round(g.probability_pct))))}</div>`;
+  if (g && nz(g.probability_pct)) low = `<div class="hgoal4"><div><b>목표 달성 확률</b><span class="hgoal4-t"><span class="tag4 vio">AI 참고 · 미검증</span></span><span>${g.what && /^목표/.test(g.what) ? esc(g.what) : `목표 ${esc(g.what || '')}`.trim()} ${N0(g.goal)}명 · 예측 ${N0(g.predicted)}명</span><small class="hgoal4-n">모델 기준 추정치이며 달성을 보장하지 않습니다.</small></div>${ring(Math.max(0, Math.min(100, Math.round(g.probability_pct))))}</div>`;
   else if (nz(B) && nz(A)) {
     const mx = Math.max(A, B) || 1;
-    low = `<div class="hr4-k">프로그램 포함 · 미포함 ${nz(pc) ? `<span class="tag4 gr">${pct1(pc)}</span>` : ''}</div>
+    low = `<div class="hr4-k">프로그램 포함 · 미포함 ${nz(pc) ? `<span class="tag4 gr">${pct1(pc)} · 방향 참고</span>` : ''}</div>
       <div class="ba4"><div><span>미포함</span><i style="width:${B / mx * 100}%"></i><b>${fmtN(B)}명</b></div><div class="a"><span>포함</span><i style="width:${A / mx * 100}%"></i><b>${fmtN(A)}명</b></div></div>
-      <p class="hr4-n">${nz(d) ? `차이 ${ppl(d)} · ` : ''}실제 증가 인원이 아닌 예측 차이</p>`;
+      <p class="hr4-n">${nz(d) ? `차이 ${ppl(d)} · ` : ''}실제 증가 인원이 아닌 예측 차이예요</p>`;
   } else low = `<p class="hr4-n">${esc(why(V.pcWhy) || '프로그램 미포함 예측이 없어 비교하지 않습니다')}</p>`;
   $('s-sum').innerHTML = `<div class="h4-l"><div class="hchips4">${chips.filter(Boolean).map(c => `<span class="hchip4">${esc(c)}</span>`).join('')}</div>
       <h1 id="heroH">${head}</h1><p class="h4-line">${line}</p>${more('total')}</div>
