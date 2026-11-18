@@ -843,3 +843,42 @@ html.ent #heroH{word-break:keep-all}
 .m4-body .ivm4 .hb4>div{grid-template-columns:minmax(52px,96px) 1fr 44px auto}
 /* 목표층 카드 막대도 단색 (그라데이션 최소화) */
 .tg4-sb i,.tg4-b.a .bar4 i{background:var(--hot)}
+
+/* =========================================================
+   11/18 UI-012 문구·시각 정리
+   ========================================================= */
+/* 상세 창: 영문 분류 표기 숨김 (제목과 중복) */
+.m4-h .eb4{display:none}
+/* 결과 해석 시 유의사항: 항목명 + 한 문장 */
+.nt4{margin:0 0 18px;display:flex;flex-direction:column;border-top:1px solid #F1F0F5}
+.nt4>div{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;padding:11px 0;border-bottom:1px solid #F1F0F5}
+.nt4 dt{font-size:13px;font-weight:700;color:var(--ink4)}
+.nt4 dd{margin:0;font-size:13.5px;line-height:1.6;color:#3D3A47}
+#limits h4{font-size:13px;margin:16px 0 8px;color:var(--ink4)}
+@media (max-width:640px){.nt4>div{grid-template-columns:1fr;gap:2px}}
+/* 히어로 머리: '예상 관람객' 소제목 + 숫자 */
+#heroH .h4-k{display:block;font-size:15px;font-weight:700;color:var(--mu4);letter-spacing:0;margin-bottom:6px}
+.hgoal4-n{display:block;font-size:11.5px;color:var(--mu4);margin-top:4px;line-height:1.45}
+/* 그라데이션 최소화 (UI-012): 브랜드 단색 + 중립색. AI 추천 카드만 그라데이션 유지(그림자 없음) */
+html.ent .hotbtn,html.ent .hotbtn.cta4,html.ent .intro-cta,html.ent .side4-new,html.ent #dlgGo{background:#E6007E!important;background-image:none!important;box-shadow:none!important}
+html.ent .hotbtn:hover:not(:disabled),html.ent .side4-new:hover{background:#C9006E!important}
+html.ent .hotbtn:disabled{background:#E9E7EF!important;color:#9B99A7!important}
+html.ent .hero4,html.ent #s-sum{background:#fff!important;background-image:none!important;box-shadow:none;border:1px solid var(--ln4)}
+html.ent #heroH em{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--ink4)!important}
+html.ent #heroH em #heroN{color:var(--ink4)}
+html.ent .c4.grad{box-shadow:none!important}
+html.ent .sum4-hd{background:#FAFAFC!important}
+html.ent .rg4-lg i.h{background:#E6007E}
+html.ent .ivq4 .av{background:#F4F2F8}
+html.ent .ivq4 .av svg{stroke:#6B6880}
+html.ent #pbarI,html.ent #railBar{background:#E6007E!important;background-image:none!important}
+html.ent .stepper .c,html.ent span.c{background-image:none!important;box-shadow:none!important}
+html.ent #steps7 .dt{box-shadow:none!important}
+html.ent .v4sim-r::before{display:none}
+html.ent #story.story{background:#FAFAFC!important;background-image:none!important}
+html.ent body .hd4 .stp4 :is(.done,[aria-current="step"]) .c{background:#E6007E!important}
+html.ent .hgoal4 b{color:var(--ink4)!important;background:none!important;-webkit-text-fill-color:currentColor}
+/* 반응형 문구 줄바꿈 (UI-013): 단어 중간 줄바꿈 방지 */
+html.ent h1,html.ent h2,html.ent .dlg h2{word-break:keep-all;overflow-wrap:break-word}
+html.ent .dlg .acts button{white-space:nowrap}
+html.ent .more4-h h2{white-space:nowrap}

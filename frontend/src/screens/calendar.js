@@ -36,11 +36,11 @@ function renderPop() {
   $('calPrev').disabled = v <= firstMonth();
   $('calNext').disabled = n >= lastMonth();
   const r = rangeInfo(), offMode = S.calMode === 'off';
-  $('calTitle').textContent = offMode ? '휴관일 고르기' : '운영 기간 고르기';
+  $('calTitle').textContent = offMode ? '휴관일 선택' : '운영 기간 선택';
   $('calPop').classList.toggle('offmode', offMode);
   $('rangeBox').innerHTML = offMode
     ? `<b>${S.offD.size}일</b> 선택${S.offD.size ? ' · ' + [...S.offD].sort().map(k => mdTxt(parseD(k))).join(', ') : ''}`
-    : (S.start ? `${S.end ? r.text : fmtD(S.start) + ' ~ 종료일 선택'} · <b>운영 ${r.ops}일</b>` : '시작일을 눌러주세요');
+    : (S.start ? `${S.end ? r.text : fmtD(S.start) + ' ~ 종료일 선택'} · <b>운영 ${r.ops}일</b>` : '시작일을 선택해 주세요');
 }
 
 /* 명절·공휴일 날짜표 (2026~2027, 대체공휴일 포함 · 인사혁신처 발표 기준) */
@@ -60,7 +60,7 @@ export function renderCal() {
   $('dateOps').textContent = S.start && S.end ? `${r.ops}일` : '';
   $('wd').innerHTML = MON_FIRST.map(i => `<button type="button" data-w="${i}" aria-pressed="${S.offW.has(i)}" aria-label="매주 ${WD[i]}요일 휴관">${WD[i]}</button>`).join('');
   const ks = [...S.offD].sort();
-  $('offList').innerHTML = `<button type="button" class="chip4 add" id="offAdd"${S.start && S.end ? '' : ' disabled title="운영 기간을 먼저 고르세요"'}>+ 날짜 선택</button>`
+  $('offList').innerHTML = `<button type="button" class="chip4 add" id="offAdd"${S.start && S.end ? '' : ' disabled title="운영 기간을 먼저 선택하십시오"'}>+ 날짜 선택</button>`
     + ks.map(k => `<span class="chip4 on">${mdTxt(parseD(k))}<button type="button" data-k="${k}" aria-label="${mdTxt(parseD(k))} 휴관 취소">✕</button></span>`).join('')
     + Object.keys(HOLI).map(h => `<button type="button" class="chip4 dash" data-h="${h}"${S.start && S.end ? '' : ' disabled'}>+ ${h}</button>`).join('');
   if (!$('calPop').hidden) renderPop();
@@ -73,7 +73,7 @@ function openPop(mode) {
   const base = (mode === 'off' && S.start) ? S.start : (S.start || TODAY);
   S.view = { y: base.getFullYear(), m: base.getMonth() };
   if (new Date(S.view.y, S.view.m + 1, 1) > lastMonth()) { const p = new Date(S.view.y, S.view.m - 1, 1); S.view = { y: p.getFullYear(), m: p.getMonth() }; }
-  $('modeHint').textContent = mode === 'off' ? '운영 기간 안 날짜만 선택돼요' : '시작일과 종료일을 차례로 누르세요.';
+  $('modeHint').textContent = mode === 'off' ? '운영 기간 내 날짜만 선택할 수 있습니다.' : '시작일과 종료일을 차례로 선택하십시오.';
   lastF = document.activeElement;
   $('calPop').hidden = false; renderPop();
   $('dateBtn').setAttribute('aria-expanded', mode === 'range');
@@ -110,10 +110,10 @@ $('months').addEventListener('click', e => {
     S.offD.has(k) ? S.offD.delete(k) : S.offD.add(k);
     hint.textContent = S.offD.has(k) ? `${mdTxt(d)}을 휴관일로 지정했습니다.` : `${mdTxt(d)} 휴관을 취소했습니다.`;
   } else {
-    if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 눌러주세요.'; }
-    else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 눌러주세요.'; }
+    if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 선택해 주세요.'; }
+    else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 선택해 주세요.'; }
     else if (d < S.start) { S.start = d; }
-    else { S.end = d; hint.textContent = '기간을 골랐습니다. 적용을 누르거나 다른 날을 눌러 다시 고르세요.'; }
+    else { S.end = d; hint.textContent = '기간을 선택했습니다. 적용을 누르거나 다른 날짜를 선택하십시오.'; }
   }
   renderCal(); renderPop(); app.renderSum && app.renderSum();
   const nb = $('months').querySelector(`[data-k="${k}"]`); nb && nb.focus();
@@ -131,9 +131,9 @@ $('offList').addEventListener('click', e => {
   const h = e.target.closest('button[data-h]');
   if (h) {   /* 명절·공휴일 → 기간 안의 실제 날짜로 바꿔 특정 휴관일에 추가 (백엔드는 날짜만 받음) */
     const ds = HOLI[h.dataset.h].filter(k => { const d = parseD(k); return S.start && S.end && d >= S.start && d <= S.end && !isOffW(d); });
-    if (!ds.length) { toast(`운영 기간 안에 ${h.dataset.h} 운영일이 없어요`); return; }
+    if (!ds.length) { toast(`운영 기간 안에 ${h.dataset.h} 운영일이 없습니다`); return; }
     ds.forEach(k => S.offD.add(k)); renderCal(); app.renderSum && app.renderSum();
-    toast(`${h.dataset.h} ${ds.length}일을 휴관일로 넣었어요`); return;
+    toast(`${h.dataset.h} ${ds.length}일을 휴관일로 지정했습니다`); return;
   }
   const b = e.target.closest('button[data-k]'); if (!b) return;
   S.offD.delete(b.dataset.k); renderCal(); app.renderSum && app.renderSum();

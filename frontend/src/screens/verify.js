@@ -13,16 +13,16 @@ import { errText, errCode, canResend, UNSUPPORTED_CODES } from '../errors.js';
 
 /* 서버 단계 코드 → 화면 문구 (DISPATCH / PREDICT / SAVE_RESULT) */
 const STEP_TEXT = {
-  DISPATCH: ['기획안 해석', '입력한 시설·기간·휴관일을 예측 서버에 전달하고 있어요'],
-  PREDICT: ['관람객 예측', '같은 조건에서 프로그램이 있을 때와 없을 때를 각각 계산하고 있어요'],
-  PREDICT_ALT: ['더 나은 시기 찾기', '1년 안의 다른 시작일과 늘리거나 줄인 기간을 비교하고 있어요'],
-  SAVE_RESULT: ['결과 정리', '예측 근거와 참고 분석을 모아 결과 화면을 준비하고 있어요']
+  DISPATCH: ['기획안 해석', '입력한 시설·기간·휴관일을 예측 서버로 전달하는 중입니다'],
+  PREDICT: ['관람객 예측', '동일 조건에서 프로그램 포함·미포함 관람객을 산출하는 중입니다'],
+  PREDICT_ALT: ['더 나은 시기 찾기', '1년 이내 다른 시작일과 운영 기간 변경안을 비교하는 중입니다'],
+  SAVE_RESULT: ['결과 정리', '예측 근거와 참고 분석을 정리하는 중입니다']
 };
 /* 끝난 단계는 한 줄 요약으로 (입력한 값만 사용, 숫자를 새로 만들지 않음) */
 let doneLine = {};
 const DEFAULT_STEPS = ['DISPATCH', 'PREDICT', 'SAVE_RESULT'].map(code => ({ code, status: 'PENDING' }));
 /* 서버가 아직 하지 않는 분석: 회색 줄로만 (진행처럼 보이지 않게) */
-const extraRows = () => INPUT.policy?.ai_options_supported ? ['관객 · 지역 분석 · 결과 화면에서 확인', INPUT.policy.interview_llm_configured ? '가상인터뷰 · 요청한 경우 결과 화면에서 확인' : '가상인터뷰 · 지금은 사용할 수 없음'] : ['관객 · 지역 분석 · 현재 미지원', '가상인터뷰 · 현재 미지원'];
+const extraRows = () => INPUT.policy?.ai_options_supported ? ['관객 · 지역 분석 · 결과 화면에서 확인', INPUT.policy.interview_llm_configured ? '가상인터뷰 · 요청 시 결과 화면에서 확인' : '가상인터뷰 · 현재 사용 불가'] : ['관객 · 지역 분석 · 현재 미지원', '가상인터뷰 · 현재 미지원'];
 let simT0 = 0;
 /* 단계마다 최소 표시 시간: 서버가 빨리 끝나도 한 단계씩 읽을 수 있게 (숫자·결과는 그대로, 보여주는 속도만 조절) */
 const MIN_STEP = 1800;
@@ -59,10 +59,10 @@ export async function startSim() {
     DISPATCH: `${fmtD(parseD(b.start_date)).slice(5)} ~ ${fmtD(parseD(b.end_date)).slice(5)}${opsDays(b) ? `, 운영 ${opsDays(b)}일` : ''}`,
     PREDICT: '포함·미포함 비교',
     PREDICT_ALT: '다른 시작일·기간 비교',
-    SAVE_RESULT: '결과를 저장했어요'
+    SAVE_RESULT: '결과 저장 완료'
   };
   $('simErr').hidden = true; document.querySelector('.sim7-r .sub').hidden = false; $('toResult').disabled = true; $('toResult').hidden = false; $('toResult').classList.remove('ready');   // 지난 검증의 파동이 남지 않게
-  $('simH').textContent = '예측을 계산하고 있습니다.'; $('simK').textContent = 'ANALYZING'; $('simNote').textContent = '';   // 평소엔 비움 · 예외(60초 초과·기본 모델)만 안내
+  $('simH').textContent = '예측을 계산하고 있습니다.'; $('simK').textContent = '분석 중'; $('simNote').textContent = '';   // 평소엔 비움 · 예외(60초 초과·기본 모델)만 안내
   app.simModel && app.simModel.build && app.simModel.build(b, rec.facility_name);   // 오른쪽 도식을 내 기획안으로 그림
   simT0 = Date.now(); shown = 0; stepAt = Date.now(); pendingDone = null; instant = !!rec.done; clearInterval(paceT); paceT = setInterval(pace, 200);
   render({ progress: 0, steps: DEFAULT_STEPS });
@@ -92,6 +92,7 @@ async function poll(id, t0, my) {
   try {
     const st = await getStatus(id);
     if (my !== alive) return;
+    if ($('simNote').dataset.transient) { $('simNote').textContent = ''; delete $('simNote').dataset.transient; }
     render(st);
     /* 분기는 status 로만 (steps 모양에 의존하지 않음, 가이드 5장) */
     if (st.status === 'COMPLETED' || st.status === 'FALLBACK') { store.patch({ last_status: st.status }); pendingDone = st; return pace(); }
@@ -103,7 +104,11 @@ async function poll(id, t0, my) {
     if (st.poll_after_ms > 0) wait = st.poll_after_ms;             // 서버가 준 간격 그대로 (임의로 줄이지 않음)
   } catch (e) {
     if (my !== alive) return;
-    if (['NETWORK_ERROR', 'NETWORK_TIMEOUT', 'INTERNAL_ERROR', 'INVALID_RESPONSE'].includes(e.code) || /^HTTP_5/.test(e.code || '')) wait = 3000;   // 잠깐 끊긴 것은 계속 다시 물어봄
+    if (['NETWORK_ERROR', 'NETWORK_TIMEOUT', 'INTERNAL_ERROR', 'INVALID_RESPONSE'].includes(e.code) || /^HTTP_5/.test(e.code || '')) {
+      wait = 3000;   // 잠깐 끊긴 것은 계속 다시 물어봄
+      /* 화면 안내만 추가 (UI-013): 조회 실패를 사용자에게 알림. 재조회 동작은 그대로 */
+      $('simNote').textContent = '서버 응답이 일시적으로 지연되고 있습니다. 자동으로 다시 확인합니다.'; $('simNote').dataset.transient = '1';
+    }
     else {
       if (e.code === 'SIMULATION_NOT_FOUND') store.clear();          // 다른 DB·초기화 → 저장값 삭제 (가이드 5장)
       return showError(e, 'poll');
@@ -152,7 +157,7 @@ function draw() {
 function done(st) {
   store.patch({ done: true }); $('pleft').textContent = '';
   $('toResult').disabled = false; $('toResult').classList.remove('ready'); void $('toResult').offsetWidth; $('toResult').classList.add('ready');
-  $('simH').textContent = '검증이 끝났습니다.'; $('simK').textContent = 'COMPLETED';
+  $('simH').textContent = '검증이 완료되었습니다.'; $('simK').textContent = '분석 완료';
   $('simNote').textContent = st.status === 'FALLBACK' ? '검증된 대체 모델로 계산했습니다. 결과 화면에서 이유를 확인할 수 있습니다.' : '';
   app.simModel && app.simModel.finish();              // 도식: 결과 준비 완료
   $('toResult').focus();
@@ -168,14 +173,14 @@ function showError(e, source) {
   clearTimeout(pollT); clearInterval(paceT); pendingDone = null;
   const wait = source === 'wait', code = e.code;
   if (!wait) app.simModel && app.simModel.fail && app.simModel.fail();
-  let [title, desc] = wait ? ['서버 응답을 기다리다 멈췄습니다', '서버에서는 아직 작업 중일 수 있습니다. 상태를 다시 확인해 보세요.'] : errText(e);
-  if (source === 'status' && e.terminal === 'FAILED' && code !== 'SIMULATION_FAILED') desc = '검증 중 문제가 생겨 중단되었습니다. 같은 조건으로 다시 실행해 볼 수 있습니다.';
+  let [title, desc] = wait ? ['서버 응답을 기다리다 멈췄습니다', '서버에서 작업이 계속 진행 중일 수 있습니다. 상태를 다시 확인해 주십시오.'] : errText(e);
+  if (source === 'status' && e.terminal === 'FAILED' && code !== 'SIMULATION_FAILED') desc = '검증 중 오류가 발생하여 중단되었습니다. 동일 조건으로 다시 실행할 수 있습니다.';
   if (source === 'status' && e.terminal === 'UNSUPPORTED' && !UNSUPPORTED_CODES.includes(code)) title = '예측 지원 범위 밖입니다';
   const issues = (e.details?.issues || []).map(x => x.message).filter(Boolean).join(' · ');   // 422 INVALID_SCENARIO
   $('simH').textContent = '검증을 멈췄습니다.'; $('simK').textContent = e.terminal === 'UNSUPPORTED' ? '예측 불가' : '검증 중단'; document.querySelector('.sim7-r .sub').hidden = true;
   $('simErrT').textContent = title;
   $('simErrD').innerHTML = esc(issues || desc) + (e.failedStep ? `<span class="fstep">중단 단계: ${esc(STEP_TEXT[e.failedStep]?.[0] || e.failedStep)}</span>` : '');
-  $('simErrC').textContent = wait ? '' : errCode(e) + (errCode(e) ? ' · 문의 시 이 번호를 알려 주세요' : '');
+  $('simErrC').textContent = wait ? '' : errCode(e) + (errCode(e) ? ' · 문의 시 이 번호를 함께 전달해 주십시오' : '');
 
   /* 버튼: 다시 시도(같은 key·같은 본문 / 같은 simulation_id) · 새로 실행(새 key) · 입력 수정 */
   const rec = store.get();
@@ -186,7 +191,7 @@ function showError(e, source) {
   else if (rec?.body && (code === 'IDEMPOTENCY_CONFLICT' || (source === 'accept' && (/^PLAN_/.test(code) || code === 'UNCONFIRMED_ATTRIBUTES')) || (source === 'status' && e.terminal === 'FAILED')))
     errAct = { label: code === 'IDEMPOTENCY_CONFLICT' ? '새 실행으로 보내기' : '같은 조건으로 다시 실행', run: () => rerun(rec) };
   $('simRetry').hidden = !errAct; if (errAct) $('simRetry').textContent = errAct.label;
-  $('simEdit').textContent = code === 'SIMULATION_NOT_FOUND' ? '처음부터 다시 입력' : '입력 수정하기';
+  $('simEdit').textContent = code === 'SIMULATION_NOT_FOUND' ? '처음부터 다시 입력' : '입력 수정';
   $('simErr').hidden = false; $('toResult').hidden = true; $('simNote').textContent = '';
   (errAct ? $('simRetry') : $('simEdit')).focus();
 }

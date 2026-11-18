@@ -67,7 +67,7 @@ export function cleanOffD() {
 export const OFF_DATES_KEY = 'closed_dates';
 
 export function rangeInfo() {
-  if (!S.start) return { text: '시작일을 골라주세요', tot: 0, off: 0, ops: 0 };
+  if (!S.start) return { text: '시작일을 선택해 주세요', tot: 0, off: 0, ops: 0 };
   const e = S.end || S.start; let tot = 0, off = 0;
   for (let d = new Date(S.start); d <= e; d.setDate(d.getDate() + 1)) { tot++; if (isOff(d)) off++; }
   return { text: `${fmtD(S.start)} ~ ${fmtD(e)}`, tot, off, ops: tot - off };

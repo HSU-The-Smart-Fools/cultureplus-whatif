@@ -24,16 +24,16 @@ const COMPATS = [KNOWN.COMPAT, KNOWN.COMPAT2];
 
 /* ai_insights.availability 사유 → 쉬운 말 */
 export const AVAIL_KO = {
-  NOT_REQUESTED:'요청하지 않은 기능입니다',
-  NOT_RETURNED_OR_NOT_CALCULABLE:'AI가 값을 제공하지 않았거나 계산할 수 없습니다',
+  NOT_REQUESTED:'요청하지 않은 항목입니다',
+  NOT_RETURNED_OR_NOT_CALCULABLE:'산출 결과가 제공되지 않았습니다',
   PROVIDED_ALLOWLISTED_FIELDS_ONLY: '제공',
-  NOT_RETURNED: '이번 계산에서 AI가 값을 주지 않았습니다',
-  WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE: '형식을 확인할 수 없어 보류했습니다',
-  WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE: 'LG U+ 데이터 공개 승인 전이라 보류 중입니다',
-  WITHHELD_UNSUPPORTED_PUBLIC_GOAL_INPUT: '목표 인원 입력을 아직 지원하지 않아 계산하지 않았습니다',
-  DISABLED_NO_EXTERNAL_LLM: '가상인터뷰는 현재 꺼져 있습니다',
-  WITHHELD_UNREVIEWED_FREE_TEXT: '검토 전 문구라 보류했습니다',
-  NOT_IN_THIS_RESULT: '이 결과 형식에는 없는 정보입니다'
+  NOT_RETURNED: '이번 분석에서 제공되지 않았습니다',
+  WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE: '데이터 형식 확인 전으로 표시하지 않습니다',
+  WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE: 'LG U+ 데이터 공개 승인 전으로 표시하지 않습니다',
+  WITHHELD_UNSUPPORTED_PUBLIC_GOAL_INPUT: '목표 인원 입력 미지원으로 산출하지 않았습니다',
+  DISABLED_NO_EXTERNAL_LLM: '가상인터뷰가 비활성화되어 있습니다',
+  WITHHELD_UNREVIEWED_FREE_TEXT: '문구 검토 전으로 표시하지 않습니다',
+  NOT_IN_THIS_RESULT: '이번 결과에 포함되지 않은 정보입니다'
 };
 /* ai_insights 를 화면용으로 정리: blocks 는 있는 것만, availability 는 사유 그대로 */
 function readInsights(ai) {
@@ -203,8 +203,8 @@ function finish(R, notices) {
 export function terms(R) {
   const official = R?.target_definition?.target === 'OFFICIAL_ATTENDANCE';
   return official
-    ? { metric: '공식 관람객 수', unit: '요청 기간 운영일 합계', target: '기관 공식 관람객 집계', weekNote: '각 주차는 요청 시작일부터 7일씩 나눈 구간이며, 그 안의 운영일 관람객만 더했습니다.', notPart: '프로그램 참여 인원이 아니라 기관이 집계한 시설 공식 관람객입니다' }
-    : { metric: '시설 방문량', unit: '운영 주차 합계', target: '시설 전체 유입 · Culture+ 주차', weekNote: '각 주차는 Culture+ 원천 주차 전체의 시설 방문입니다. 행사 운영일이 있는 주차만 포함하며, 운영일 외 날짜의 방문도 들어 있습니다.', notPart: '프로그램 참여 인원이 아니라 시설 전체 방문입니다' };
+    ? { metric: '공식 관람객 수', unit: '요청 기간 운영일 합계', target: '기관 공식 관람객 집계', weekNote: '주차는 시작일부터 7일 단위로 나눈 구간이며, 구간 내 운영일 관람객만 합산했습니다.', notPart: '프로그램 참여 인원이 아닌, 기관이 집계한 시설 전체 공식 관람객 기준입니다' }
+    : { metric: '시설 방문량', unit: '운영 주차 합계', target: '시설 전체 유입 · Culture+ 주차', weekNote: '주차는 Culture+ 원천 주차 기준이며, 운영일이 포함된 주차의 시설 전체 방문을 합산했습니다(운영일 외 방문 포함).', notPart: '프로그램 참여 인원이 아닌 시설 전체 방문 기준입니다' };
 }
 
 /* 주차 이름: 1.3 = 'M월 N주차', 1.4/compat = 'N주차' (window_index) */

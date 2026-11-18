@@ -39,7 +39,7 @@ async function loadDetail() {
   try { const d = await getFacility(id); if (my === detReq) S.placeDetail = d; }
   catch (e) {
     if (my !== detReq) return;
-    if (e.code === 'FACILITY_NOT_FOUND') { S.place = null; toast('선택한 시설이 등록되어 있지 않습니다. 다시 골라주세요.'); }
+    if (e.code === 'FACILITY_NOT_FOUND') { S.place = null; toast('선택한 시설이 등록되어 있지 않습니다. 다시 선택해 주세요.'); }
     else S.placeDetail = { error: e };
   }
   renderPlace(); renderSum();
@@ -133,10 +133,10 @@ function renderInputPolicy() {
   $('goalVisitors').disabled=!p?.ai_options_supported;
   $('interviewSeg').querySelectorAll('button').forEach(b=>{b.disabled=!p?.ai_options_supported;b.setAttribute('aria-pressed',String(S.interview===(b.dataset.on==='true')));});
   $('nPersonas').disabled=!p?.ai_options_supported||!S.interview;
-  $('interviewAvailability').textContent=!p?.ai_options_supported?'지금은 목표 인원·가상인터뷰를 사용할 수 없어요.':!p.interview_llm_configured?'지금은 가상인터뷰를 사용할 수 없어요. 요청해도 관람객 예측은 정상으로 나와요.':'켜면 AI가 만든 가상 인물의 의견을 함께 보여드려요. 인터뷰가 실패해도 관람객 예측은 그대로 나와요.';
+  $('interviewAvailability').textContent=!p?.ai_options_supported?'현재 목표 인원·가상인터뷰를 사용할 수 없습니다.':!p.interview_llm_configured?'현재 가상인터뷰를 사용할 수 없습니다. 관람객 예측은 정상 제공됩니다.':'사용 시 AI가 생성한 가상 응답을 함께 제공합니다. 인터뷰 실패와 관계없이 관람객 예측은 제공됩니다.';
   /* 입력 정책 안내: 내부 계약 이름 대신 사용자가 할 일만 */
   const label = !p ? '' : p.mode === 'DAILY_PYTHON_DEMO'
-    ? '설명은 선택 입력이에요.'
+    ? '설명은 선택 입력 항목입니다.'
     : '설명과 운영 시작·종료 시간을 입력해 주세요.';
   $('inputPolicyStatus').textContent = [label, ...issues].filter(Boolean).join(' ');
 }
@@ -201,7 +201,7 @@ export function renderSum() {
   const w = [...S.offW].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => WD[i] + '요일'), od = [...S.offD].sort().map(k => { const d = parseD(k); return `${d.getMonth() + 1}월 ${d.getDate()}일`; });
   put('sumOffW', w.join(', ') || '없음', !w.length); put('sumOffD', od.length > 3 ? `${od.slice(0, 2).join(' · ')} 외 ${od.length - 2}일` : od.join(' · ') || '없음', !od.length);
   put('sumTarget', targetText(), targetText() === '전체'); put('sumFee', feeHtml(), S.feeType === 'NONE', true);
-  put('sumInterview', !S.interview ? '미요청' : `${S.nPersonas}명 요청${INPUT.policy?.interview_llm_configured ? ' · AI 가상 응답' : ' · LLM 미연결 · 현재 사용 불가'}`, !S.interview || !INPUT.policy?.interview_llm_configured);
+  put('sumInterview', !S.interview ? '미요청' : `${S.nPersonas}명 요청${INPUT.policy?.interview_llm_configured ? ' · AI 생성 응답' : ' · 현재 사용 불가'}`, !S.interview || !INPUT.policy?.interview_llm_configured);
   const paidOk = S.feeType !== 'PAID' || (S.fee.adult !== '' && +S.fee.adult > 0);
   const s1n = [!!name, !!S.place].filter(Boolean).length, s1 = s1n === 2;
   const s2n = [!!(S.start && S.end), r.ops > 0 || !S.start].filter(Boolean).length, s2 = s2n === 2;
@@ -294,19 +294,19 @@ async function openConfirm() {
   /* 설명 속성 후보 (P04 attributes). 없으면 '추천 속성 없음'으로 그냥 진행 */
   let attrs = '';
   if (plan) attrs = plan.attributes.length
-    ? `<div class="vattr"><b>설명에서 찾은 속성</b><small>예측에 쓸 속성만 고르세요. 고르지 않아도 됩니다.</small><div class="chips">${plan.attributes.map(a => `<button type="button" class="pchip" data-attr="${esc(a.attr_id)}" aria-pressed="${plan.selected.has(a.attr_id)}">${CHK}${esc(a.value)}${ATTR_T[a.type] ? `<small>${ATTR_T[a.type]}</small>` : ''}</button>`).join('')}</div></div>`
-    : `<div class="vattr none"><b>설명에서 찾은 속성</b><small>추천 속성 없음 · 그대로 진행합니다.</small></div>`;
+    ? `<div class="vattr"><b>설명에서 찾은 속성</b><small>예측에 사용할 속성을 선택하십시오. 선택하지 않아도 진행할 수 있습니다.</small><div class="chips">${plan.attributes.map(a => `<button type="button" class="pchip" data-attr="${esc(a.attr_id)}" aria-pressed="${plan.selected.has(a.attr_id)}">${CHK}${esc(a.value)}${ATTR_T[a.type] ? `<small>${ATTR_T[a.type]}</small>` : ''}</button>`).join('')}</div></div>`
+    : `<div class="vattr none"><b>설명에서 찾은 속성</b><small>추천 속성 없음</small></div>`;
   const noteHtml = notes.length ? `<div class="vchk warn"><ul>${notes.map(n => `<li><b>${esc(n)}</b></li>`).join('')}</ul></div>` : '';
   document.querySelectorAll('.dlg-scrim, .dlg').forEach(x => x.remove());
   const sc = document.createElement('div'); sc.className = 'dlg-scrim';
   const d = document.createElement('div'); d.className = 'dlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'dlgH');
   d.innerHTML = `<button type="button" class="x" id="dlgX" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3l1.6 4.4L20 9l-4.4 1.6L14 15l-1.6-4.4L8 9l4.4-1.6z"/><path d="M6 14l.9 2.1L9 17l-2.1.9L6 20l-.9-2.1L3 17l2.1-.9z"/></svg></div>
-  <span class="eyebrow7">FINAL CHECK</span><h2 id="dlgH">${can ? '이 조건으로 검증할까요?' : '입력 조건을 확인해 주세요'}</h2><p>입력한 계획 그대로 검증합니다.<br>결과에서는 조건을 바꿀 수 없습니다.</p>
+  <h2 id="dlgH">${can ? '검증 조건 확인' : '입력 조건 확인 필요'}</h2><p>입력한 계획 그대로 검증합니다.<br>검증 후에는 조건을 변경할 수 없습니다.</p>
   ${v?.data_mode === 'MOCK' ? '<p class="mockline">연동 시험(Mock) 모드 · 결과는 가상 수치입니다</p>' : ''}
-  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div><div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>휴무 ${r.off}일 · 실제 운영 ${r.ops}일</small></dd></div>${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.goalVisitors !== '' && S.goalVisitors != null ? `<div><dt>목표 인원</dt><dd>${fmtN(+S.goalVisitors)}명</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.interview ? `<div><dt>가상인터뷰</dt><dd>${esc(String(S.nPersonas))}명 요청<small>AI가 만든 가상 응답</small></dd></div>` : ''}<div><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd></div></dl>
+  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div><div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>휴관 ${r.off}일 · 운영 ${r.ops}일</small></dd></div>${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.goalVisitors !== '' && S.goalVisitors != null ? `<div><dt>목표 인원</dt><dd>${fmtN(+S.goalVisitors)}명</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.interview ? `<div><dt>가상인터뷰</dt><dd>${esc(String(S.nPersonas))}명 요청<small>AI 생성 응답</small></dd></div>` : ''}<div><dt>비교 기준</dt><dd>같은 조건에서 프로그램을 뺀 예측</dd></div></dl>
   ${attrs}${noteHtml}${check}
-  <div class="acts"><button type="button" class="prev" id="dlgBack">수정하기</button><button type="button" class="hotbtn" id="dlgGo" ${can ? '' : 'disabled'}>이 조건으로 검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
+  <div class="acts"><button type="button" class="prev" id="dlgBack">입력 수정</button><button type="button" class="hotbtn" id="dlgGo" ${can ? '' : 'disabled'}>검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
   document.body.append(sc, d); (can ? $('dlgGo') : $('dlgBack')).focus();
   const close = () => { sc.remove(); d.remove(); lastF && lastF.focus(); lastF = null; };
   sc.onclick = close; $('dlgBack').onclick = close; $('dlgX').onclick = close;
