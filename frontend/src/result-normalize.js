@@ -56,9 +56,9 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 /* 제한사항 코드 → 쉬운 한국어 (F7). 모르는 코드는 서버 message 또는 코드 그대로 */
 export const LIMIT_KO = {
   NOT_CAUSAL: '두 예측의 차이는 실제로 늘어나는 관람객 수(인과효과)가 아닙니다.',
-  MODEL_CONDITIONAL_DIFFERENCE: '같은 모델에서 신규 프로그램 조건만 넣고 뺀 예측의 차이입니다.',
+  MODEL_CONDITIONAL_DIFFERENCE: '같은 모델에서 일부 조건만 달리한 예측의 차이입니다.',
   DAILY_GRAIN_ONLY: '하루 단위로 예측하므로 운영 시간은 예측 총량에 반영되지 않습니다.',
-  TEXT_NOT_USED_IN_TOTAL: '프로그램명·설명은 예측 총량에 반영되지 않습니다.',
+  TEXT_NOT_USED_IN_TOTAL: '프로젝트명·설명은 예측 총량에 반영되지 않습니다.',
   FEE_NOT_USED_IN_TOTAL: '요금은 예측 총량에 반영되지 않습니다.',
   TARGET_NOT_USED_IN_TOTAL: '목표 관객층·목표 인원은 예측 총량에 반영되지 않습니다.',
   INDEPENDENTLY_ROUNDED_TOTALS: '주차별 값과 기간 합계를 각각 10명 단위로 반올림해, 더한 값이 기간 합계와 다를 수 있습니다.',
@@ -191,8 +191,8 @@ function finish(R, notices) {
   const c = R._consistency;
   if (c) {
     const diffs = [];
-    if (c.before_period_matches_weekly_sum === false) diffs.push({ label: '프로그램 미포함', period: R.period_summary?.baseline_total, weekly: c.before_weekly_sum });
-    if (c.after_period_matches_weekly_sum === false) diffs.push({ label: '프로그램 포함', period: R.period_summary?.with_program_total, weekly: c.after_weekly_sum });
+    if (c.before_period_matches_weekly_sum === false) diffs.push({ label: 'baseline', period: R.period_summary?.baseline_total, weekly: c.before_weekly_sum });
+    if (c.after_period_matches_weekly_sum === false) diffs.push({ label: '예상 관람객', period: R.period_summary?.with_program_total, weekly: c.after_weekly_sum });
     const deltaOff = c.delta_matches_reported_period === false;
     if (diffs.length || deltaOff) notices.rounding = { diffs, deltaOff };
   }
@@ -203,8 +203,8 @@ function finish(R, notices) {
 export function terms(R) {
   const official = R?.target_definition?.target === 'OFFICIAL_ATTENDANCE';
   return official
-    ? { metric: '공식 관람객 수', unit: '요청 기간 운영일 합계', target: '기관 공식 관람객 집계', weekNote: '주차는 시작일부터 7일 단위로 나눈 구간이며, 구간 내 운영일 관람객만 합산했습니다.', notPart: '프로그램 참여 인원이 아닌, 기관이 집계한 시설 전체 공식 관람객 기준입니다' }
-    : { metric: '시설 방문량', unit: '운영 주차 합계', target: '시설 전체 유입 · Culture+ 주차', weekNote: '주차는 Culture+ 원천 주차 기준이며, 운영일이 포함된 주차의 시설 전체 방문을 합산했습니다(운영일 외 방문 포함).', notPart: '프로그램 참여 인원이 아닌 시설 전체 방문 기준입니다' };
+    ? { metric: '공식 관람객 수', unit: '요청 기간 운영일 합계', target: '기관 공식 관람객 집계', weekNote: '주차는 시작일부터 7일 단위로 나눈 구간이며, 구간 내 운영일 관람객만 합산했습니다.', notPart: '행사 참여 인원이 아닌, 기관이 집계한 시설 전체 공식 관람객 기준입니다' }
+    : { metric: '시설 방문량', unit: '운영 주차 합계', target: '시설 전체 유입 · Culture+ 주차', weekNote: '주차는 Culture+ 원천 주차 기준이며, 운영일이 포함된 주차의 시설 전체 방문을 합산했습니다(운영일 외 방문 포함).', notPart: '행사 참여 인원이 아닌 시설 전체 방문 기준입니다' };
 }
 
 /* 주차 이름: 1.3 = 'M월 N주차', 1.4/compat = 'N주차' (window_index) */

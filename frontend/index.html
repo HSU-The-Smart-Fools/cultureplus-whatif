@@ -150,10 +150,9 @@
             <div class="f4"><label for="psearch">문화시설<i aria-hidden="true">*</i></label>
               <div class="search sbox in4wrap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="psearch" class="in4" placeholder="시설 이름으로 찾기" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac"><span class="ok" id="okBadge" hidden>예측 지원</span><ul class="ac" id="ac" role="listbox" aria-label="검색 결과" hidden></ul></div>
               <div id="placeCard" class="place4" aria-live="polite"></div></div>
-            <div class="f4 span2"><label for="pdesc">설명 <small id="pdesc-hint"><span id="pdescN">0</span>/<span id="pdescMax">—</span>자 · <span id="pdescRequired">정책 확인 중</span></small></label>
-              <input id="pdesc" class="in4 wide" disabled aria-describedby="pdesc-hint inputPolicyStatus" placeholder="예: 사운드 설치 중심의 가족 체험형 미디어아트 전시" autocomplete="off">
-              <p id="inputPolicyStatus" class="hint4" role="status" aria-live="polite">입력 조건 확인 중</p>
-              <button type="button" id="policyRetry" class="outbtn" hidden>입력 조건 다시 불러오기</button></div>
+            <!-- 설명: 서버 입력 정책이 필수로 요구할 때만 표시 (시연 경로 DAILY_PYTHON_DEMO에서는 숨김 · 빈 문자열 전송) -->
+            <div class="f4 span2" id="descWrap" hidden><label for="pdesc">기획안 설명<i aria-hidden="true">*</i> <small id="pdesc-hint"><span id="pdescN">0</span>/<span id="pdescMax">—</span>자</small></label>
+              <input id="pdesc" class="in4 wide" disabled aria-describedby="pdesc-hint inputPolicyStatus" autocomplete="off"></div>
           </div>
           <div id="themes" hidden></div>
         </section>
@@ -177,6 +176,7 @@
               <div class="months2" id="months" role="group" aria-labelledby="calTitle"></div>
               <button type="button" class="cp-nav next" id="calNext" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
+            <div class="cp-lg" id="calLegend" aria-hidden="true"><span><i class="lg-se"></i>시작·종료일</span><span><i class="lg-in"></i>운영 기간</span><span><i class="lg-offw">7</i>매주 휴관</span><span><i class="lg-offd">7</i>특정 휴관일</span></div>
             <div class="cp-f"><span id="rangeBox" aria-live="polite"></span><button type="button" class="btn4 dark" id="calDone">적용</button></div>
           </div>
         </section>
@@ -186,18 +186,22 @@
           <div class="g4 g4-opt">
             <div class="f4"><span class="lb4" id="fl-tgt">목표 연령대 · 성별 <small>여러 연령대 선택 가능</small></span><div class="chips4" id="tgtChips" role="group" aria-labelledby="fl-tgt"></div></div>
             <div class="f4 goal4"><label for="goalVisitors">목표 인원 <small>선택 · 입력 시 달성 가능성(참고 추정) 제공</small></label><span class="in4 won4"><input id="goalVisitors" type="number" min="1" max="1000000000" step="1" inputmode="numeric" disabled placeholder="예: 30,000"><i>명</i></span></div>
-            <div class="feerow2">
-              <div class="f4"><span class="lb4" id="fl-fee">요금</span><div class="seg4" id="feeSeg" role="group" aria-labelledby="fl-fee"><button type="button" data-f="FREE">무료</button><button type="button" data-f="PAID">유료</button></div></div>
-              <label class="f4 amt"><span class="lb4">성인 요금</span><span class="in4 won4"><input id="feeAdult" type="number" min="0" step="100" inputmode="numeric" placeholder="예: 8,000"><i>원</i></span></label>
-              <input id="feeChild" type="hidden">
-            </div>
-            <div class="ivopt4">
-              <div class="feerow2">
-                <div class="f4"><span class="lb4" id="fl-iv">가상인터뷰 <span class="tag4 vio">AI 생성</span></span><div class="seg4" id="interviewSeg" role="group" aria-labelledby="fl-iv"><button type="button" data-on="false" aria-pressed="true">끄기</button><button type="button" data-on="true">켜기</button></div></div>
-                <label class="f4 amt"><span class="lb4">인터뷰 인원 <small>4~24명</small></span><span class="in4 won4 sm"><input id="nPersonas" type="number" min="4" max="24" step="1" value="8" inputmode="numeric" disabled><i>명</i></span></label>
+            <!-- 가상인터뷰 → 요금: 요금은 가상인터뷰 응답에만 쓰이므로 인터뷰를 켰을 때만 입력 -->
+            <div class="ivopt4 span3">
+              <div class="ivrow4">
+                <div class="feerow2">
+                  <div class="f4"><span class="lb4" id="fl-iv">가상인터뷰 <span class="tag4 vio">AI 생성</span></span><div class="seg4" id="interviewSeg" role="group" aria-labelledby="fl-iv"><button type="button" data-on="false" aria-pressed="true">끄기</button><button type="button" data-on="true">켜기</button></div></div>
+                  <label class="f4 amt"><span class="lb4">인터뷰 인원 <small>4~24명</small></span><span class="in4 won4 sm"><input id="nPersonas" type="number" min="4" max="24" step="1" value="8" inputmode="numeric" disabled><i>명</i></span></label>
+                </div>
+                <div class="feedep4" id="feeDep">
+                  <div class="feerow2">
+                    <div class="f4"><span class="lb4" id="fl-fee">요금 <small id="feeNote">가상인터뷰 사용 시 입력</small></span><div class="seg4" id="feeSeg" role="group" aria-labelledby="fl-fee"><button type="button" data-f="FREE">무료</button><button type="button" data-f="PAID">유료</button></div></div>
+                    <label class="f4 amt"><span class="lb4">성인 요금</span><span class="in4 won4"><input id="feeAdult" type="number" min="0" step="100" inputmode="numeric" placeholder="예: 8,000"><i>원</i></span></label>
+                    <input id="feeChild" type="hidden">
+                  </div>
+                </div>
               </div>
               <p id="interviewAvailability" class="hint4" role="status"></p>
-              <p class="hint4">실제 이용자 조사가 아닌 AI 생성 응답입니다.</p>
             </div>
           </div>
         </section>
@@ -225,6 +229,10 @@
           <div><dt><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>요금</dt><dd id="sumFee"></dd></div>
           <div><dt><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>가상인터뷰</dt><dd id="sumInterview" class="miss">미요청</dd></div>
         </dl></div>
+      <!-- 검증 시작 전에 아직 필요한 입력 (서버 입력 정책 · 예측 가능 기간 기준) -->
+      <div class="policy4" id="policyBox">
+        <p id="inputPolicyStatus" class="hint4" role="status" aria-live="polite">입력 조건 확인 중</p>
+        <button type="button" id="policyRetry" class="outbtn" hidden>입력 조건 다시 불러오기</button></div>
       <button class="hotbtn cta4" id="go" type="button">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </aside>
   </div>
@@ -240,7 +248,7 @@
       <div class="pg4" id="pbar" role="progressbar" aria-label="검증 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="b" aria-hidden="true"><i id="pbarI"></i></span><b id="pct" aria-hidden="true">0%</b><span class="pleft" id="pleft"></span><small id="simNote" role="status"></small></div>
       <ol class="stream4" id="steps7" aria-live="polite"></ol>
       <div class="sim-err" id="simErr" role="alert" hidden><span class="ic" aria-hidden="true">!</span><div><b id="simErrT"></b><p id="simErrD"></p><small id="simErrC"></small></div><div class="acts"><button type="button" class="prev" id="simEdit">입력 수정</button><button type="button" class="hotbtn" id="simRetry">다시 시도</button></div></div>
-      <div class="sim4-cta"><button class="hotbtn" id="toResult" disabled>결과 확인<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button type="button" class="linkbtn" id="simBack">입력 수정</button></div>
+      <div class="sim4-cta"><button class="hotbtn" id="toResult" disabled>결과 확인<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     </div>
     <div class="v4sim-r" aria-hidden="true"><div class="simbuild"><canvas id="simBuild"></canvas></div></div>
   </div>
@@ -252,7 +260,6 @@
     <a class="side4-logo" href="#" id="sideHome" aria-label="처음 화면으로"><span class="logo4 img" aria-hidden="true"><img src="/src/assets/logo.png" alt="" width="34" height="34"></span></a>
     <nav aria-label="결과 섹션 이동"><ul id="rnav"></ul></nav>
     <div class="side4-b">
-      <button type="button" class="side4-i" id="resEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>입력 수정</span></button>
       <button type="button" class="side4-new" id="resAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>새 검증</span></button>
     </div>
   </aside>
@@ -266,13 +273,17 @@
     <div id="resBody" class="r4" hidden>
       <div class="r4-head">
         <div><span class="eb4">검증 결과</span><h2 id="rName"></h2><p id="rMeta"></p></div>
-        <button type="button" class="btn4" id="resEdit2">입력 수정</button>
       </div>
       <div class="res-warn" id="resWarn" role="note" hidden></div>
-      <section class="hero4" id="s-sum" aria-label="중요 요약"></section>
-      <div class="row4" id="sumRow"></div>
-      <p class="cue4" aria-hidden="true">세부 분석<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></p>
-      <div class="more4-h" id="s-more"><div><h2>세부 분석</h2></div><p>항목별 '자세히 보기'에서 산출 근거와 해석을 확인할 수 있습니다</p></div>
+      <!-- ① 핵심 결과 -->
+      <section class="hero4" id="s-sum" aria-label="핵심 결과"></section>
+      <!-- ② 종합 판단: AI 종합 판단(질문 4개) · 지역별 관람객 분포 (11/19 확정 배치) -->
+      <section class="judge4" id="s-judge" aria-labelledby="jgH">
+        <div class="more4-h"><div><h2 id="jgH">종합 판단</h2></div></div>
+        <div class="jrow4" id="judgeTop"></div>
+      </section>
+      <!-- ③ 상세 분석 -->
+      <div class="more4-h" id="s-more"><div><h2>상세 분석</h2></div><p>항목별 '자세히 보기'에서 산출 근거를 확인할 수 있습니다</p></div>
       <div class="grid4" id="moreGrid"></div>
       <section class="note4" id="s-note" aria-labelledby="ntH"><div class="more4-h"><div><h2 id="ntH">결과 해석 시 유의사항</h2></div></div><div class="note4-g"><div class="c4" id="limits"></div><div class="c4" id="metaInfo"></div></div></section>
     </div>

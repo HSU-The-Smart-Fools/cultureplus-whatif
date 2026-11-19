@@ -16,15 +16,18 @@ function monthHTML(y, m) {
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;   // 월요일 시작
   let h = `<div class="month4"><h4>${y}년 ${m + 1}월</h4><div class="grid7">` + MON_FIRST.map(i => `<span class="dw" aria-hidden="true">${WD[i]}</span>`).join('');
   for (let i = 0; i < lead; i++) h += '<span class="d blank" aria-hidden="true"></span>';
-  const e = S.end || S.start || new Date(0), offMode = S.calMode === 'off';
+  /* 시작일만 고른 상태(pend)와 기간 전체를 고른 상태를 구분. 시작일만 있으면 종료일 표시를 하지 않음 */
+  const pend = !!S.start && !S.end, e = S.end || S.start || new Date(0), offMode = S.calMode === 'off';
   for (let d = 1; d <= days; d++) {
     const dt = new Date(y, m, d), out = dt < MIND || dt > MAXD;
-    const inR = !!S.start && dt >= S.start && dt <= e, s = !!S.start && +dt === +S.start, en = !!S.start && +dt === +e;
+    const inR = !!S.start && dt >= S.start && dt <= e, s = !!S.start && +dt === +S.start, en = !!S.end && +dt === +S.end;
     const offw = inR && isOffW(dt), offd = inR && isOffD(dt);
-    let c = 'd'; if (inR) c += ' in'; if (s) c += ' s'; if (en) c += ' e'; if (offw) c += ' offw'; if (offd) c += ' offd';
+    let c = 'd'; if (inR) c += ' in'; if (s) c += ' s'; if (en) c += ' e'; if (s && pend) c += ' pend'; if (s && en) c += ' one';
+    if (offw) c += ' offw'; if (offd) c += ' offd';
     const dis = out || (offMode && (!inR || offw));
-    const st = s ? ', 시작일' : en ? ', 종료일' : offd ? ', 특정 휴관일' : offw ? ', 매주 휴관' : inR ? ', 운영일' : '';
-    h += `<button type="button" class="${c}" data-k="${dkey(dt)}" ${dis ? 'disabled' : ''} aria-label="${m + 1}월 ${d}일 ${WD[dt.getDay()]}요일${st}"${offd ? ' aria-pressed="true"' : ''}>${d}</button>`;
+    const st = s ? (pend ? ', 시작일(종료일 선택 전)' : ', 시작일') : en ? ', 종료일' : offd ? ', 특정 휴관일' : offw ? ', 매주 휴관' : inR ? ', 운영일' : '';
+    const st2 = (s || en) && (offd || offw) ? (offd ? ' · 특정 휴관일' : ' · 매주 휴관') : '';
+    h += `<button type="button" class="${c}" data-k="${dkey(dt)}" ${dis ? 'disabled' : ''} aria-label="${m + 1}월 ${d}일 ${WD[dt.getDay()]}요일${st}${st2}"${offd ? ' aria-pressed="true"' : ''}>${d}</button>`;
   }
   return h + '</div></div>';
 }
@@ -38,9 +41,13 @@ function renderPop() {
   const r = rangeInfo(), offMode = S.calMode === 'off';
   $('calTitle').textContent = offMode ? '휴관일 선택' : '운영 기간 선택';
   $('calPop').classList.toggle('offmode', offMode);
+  /* 아래 요약: 달력 일수(기간)와 휴관을 뺀 운영일 수를 따로 표시 */
   $('rangeBox').innerHTML = offMode
-    ? `<b>${S.offD.size}일</b> 선택${S.offD.size ? ' · ' + [...S.offD].sort().map(k => mdTxt(parseD(k))).join(', ') : ''}`
-    : (S.start ? `${S.end ? r.text : fmtD(S.start) + ' ~ 종료일 선택'} · <b>운영 ${r.ops}일</b>` : '시작일을 선택해 주세요');
+    ? `특정 휴관일 <b>${S.offD.size}일</b>${S.offD.size ? ' · ' + [...S.offD].sort().map(k => mdTxt(parseD(k))).join(', ') : ''}`
+    : !S.start ? '시작일을 선택하십시오.'
+    : !S.end ? `<b>${fmtD(S.start)}</b> ~ <span class="pend4">종료일 선택</span>`
+    : `<b>${r.text}</b><span class="cnt4">기간 ${r.tot}일 · 휴관 ${r.off}일 · <em>운영 ${r.ops}일</em></span>`;
+  $('calLegend').hidden = offMode;
 }
 
 /* 명절·공휴일 날짜표 (2026~2027, 대체공휴일 포함 · 인사혁신처 발표 기준) */
@@ -57,7 +64,7 @@ export function renderCal() {
   const r = rangeInfo();
   $('dateTxt').textContent = S.start ? (S.end ? `${fmtD(S.start)} ~ ${fmtD(S.end)}` : `${fmtD(S.start)} ~ 종료일 선택`) : '기간 선택';
   $('dateBtn').classList.toggle('empty', !S.start);
-  $('dateOps').textContent = S.start && S.end ? `${r.ops}일` : '';
+  $('dateOps').textContent = S.start && S.end ? `운영 ${r.ops}일` : '';
   $('wd').innerHTML = MON_FIRST.map(i => `<button type="button" data-w="${i}" aria-pressed="${S.offW.has(i)}" aria-label="매주 ${WD[i]}요일 휴관">${WD[i]}</button>`).join('');
   const ks = [...S.offD].sort();
   $('offList').innerHTML = `<button type="button" class="chip4 add" id="offAdd"${S.start && S.end ? '' : ' disabled title="운영 기간을 먼저 선택하십시오"'}>+ 날짜 선택</button>`
@@ -73,7 +80,7 @@ function openPop(mode) {
   const base = (mode === 'off' && S.start) ? S.start : (S.start || TODAY);
   S.view = { y: base.getFullYear(), m: base.getMonth() };
   if (new Date(S.view.y, S.view.m + 1, 1) > lastMonth()) { const p = new Date(S.view.y, S.view.m - 1, 1); S.view = { y: p.getFullYear(), m: p.getMonth() }; }
-  $('modeHint').textContent = mode === 'off' ? '운영 기간 내 날짜만 선택할 수 있습니다.' : '시작일과 종료일을 차례로 선택하십시오.';
+  $('modeHint').textContent = mode === 'off' ? '운영 기간 내 날짜만 선택할 수 있습니다.' : S.start && !S.end ? '종료일을 선택하십시오.' : '시작일과 종료일을 차례로 선택하십시오.';
   lastF = document.activeElement;
   $('calPop').hidden = false; renderPop();
   $('dateBtn').setAttribute('aria-expanded', mode === 'range');
@@ -110,14 +117,26 @@ $('months').addEventListener('click', e => {
     S.offD.has(k) ? S.offD.delete(k) : S.offD.add(k);
     hint.textContent = S.offD.has(k) ? `${mdTxt(d)}을 휴관일로 지정했습니다.` : `${mdTxt(d)} 휴관을 취소했습니다.`;
   } else {
-    if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 선택해 주세요.'; }
-    else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 선택해 주세요.'; }
-    else if (d < S.start) { S.start = d; }
+    if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 선택하십시오.'; }
+    else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 선택하십시오.'; }
+    else if (d < S.start) { S.start = d; hint.textContent = '시작일을 변경했습니다. 종료일을 선택하십시오.'; }
     else { S.end = d; hint.textContent = '기간을 선택했습니다. 적용을 누르거나 다른 날짜를 선택하십시오.'; }
   }
   renderCal(); renderPop(); app.renderSum && app.renderSum();
   const nb = $('months').querySelector(`[data-k="${k}"]`); nb && nb.focus();
 });
+
+/* 시작일만 고른 상태: 가리킨 날짜까지 예정 기간을 미리 보여 줌 (표시만, 상태는 바꾸지 않음) */
+function preview(target) {
+  const ds = $('months').querySelectorAll('.d[data-k]');
+  const b = target && target.closest && target.closest('.d[data-k]');
+  const on = S.calMode === 'range' && S.start && !S.end && b && !b.disabled && parseD(b.dataset.k) > S.start;
+  const to = on ? parseD(b.dataset.k) : null;
+  ds.forEach(x => { const d = parseD(x.dataset.k); const pv = !!to && d > S.start && d <= to; x.classList.toggle('pv', pv); x.classList.toggle('pv-e', pv && +d === +to); });
+}
+$('months').addEventListener('pointerover', e => preview(e.target));
+$('months').addEventListener('focusin', e => preview(e.target));
+$('months').addEventListener('pointerleave', () => preview(null));
 
 $('wd').addEventListener('click', e => {
   const b = e.target.closest('button[data-w]'); if (!b) return;

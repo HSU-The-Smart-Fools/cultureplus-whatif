@@ -14,7 +14,7 @@ import { errText, errCode, canResend, UNSUPPORTED_CODES } from '../errors.js';
 /* 서버 단계 코드 → 화면 문구 (DISPATCH / PREDICT / SAVE_RESULT) */
 const STEP_TEXT = {
   DISPATCH: ['기획안 해석', '입력한 시설·기간·휴관일을 예측 서버로 전달하는 중입니다'],
-  PREDICT: ['관람객 예측', '동일 조건에서 프로그램 포함·미포함 관람객을 산출하는 중입니다'],
+  PREDICT: ['관람객 예측', '입력한 조건으로 예상 관람객을 산출하는 중입니다'],
   PREDICT_ALT: ['더 나은 시기 찾기', '1년 이내 다른 시작일과 운영 기간 변경안을 비교하는 중입니다'],
   SAVE_RESULT: ['결과 정리', '예측 근거와 참고 분석을 정리하는 중입니다']
 };
@@ -57,7 +57,7 @@ export async function startSim() {
   $('simProj').textContent = `${b.program_name} · ${rec.facility_name || b.facility_id}`;
   doneLine = {
     DISPATCH: `${fmtD(parseD(b.start_date)).slice(5)} ~ ${fmtD(parseD(b.end_date)).slice(5)}${opsDays(b) ? `, 운영 ${opsDays(b)}일` : ''}`,
-    PREDICT: '포함·미포함 비교',
+    PREDICT: '예상 관람객 산출',
     PREDICT_ALT: '다른 시작일·기간 비교',
     SAVE_RESULT: '결과 저장 완료'
   };
@@ -208,4 +208,3 @@ export function stopSim() { alive++; clearTimeout(pollT); clearInterval(paceT); 
 $('simRetry').onclick = () => errAct && errAct.run();
 $('simEdit').onclick = () => app.editInput(true);
 $('toResult').onclick = () => app.go('result');
-$('simBack').onclick = () => app.editInput(true);
