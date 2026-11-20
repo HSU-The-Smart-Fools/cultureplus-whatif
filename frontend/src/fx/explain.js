@@ -29,7 +29,7 @@ const card = (x, y, w, h, inner, d, cls = '') => `<g class="ap ${cls}" style="--
 
 /* ---------- 01 서비스 소개 ---------- */
 function about() {
-  const rows = [['프로그램', 214], ['운영 기간', 262], ['휴관일', 310]]
+  const rows = [['프로젝트명', 214], ['운영 기간', 262], ['휴관일', 310]]
     .map(([t, y]) => `<text class="t-s" x="62" y="${y}">${t}</text><rect class="ln" x="62" y="${y + 10}" width="${y === 262 ? 120 : 150}" height="8" rx="4"/>`).join('');
   const bars = [[436, 54, 70], [496, 60, 84]].map(([x, b, a], i) =>
     `<rect class="br g gray" style="--d:${1.6 + i * .12}s" x="${x}" y="${262 - b}" width="20" height="${b}" rx="3"/>` +
@@ -51,15 +51,15 @@ function about() {
 
 /* ---------- 02 입력 확인 ---------- */
 function check() {
-  const items = [['시설', 1], ['운영 기간', 1], ['휴관 요일 · 날짜', 1], ['신규 전시', 1], ['요금', 0], ['목표 · 설명', 0]];
+  const items = [['시설', 1], ['운영 기간', 1], ['휴관 요일 · 날짜', 1], ['신규 전시', 1], ['요금', 0], ['목표층 · 인원', 0]];
   const rows = items.map(([t, ok], i) => {
     const y = 132 + i * 50;
     return `<text class="t-s" x="150" y="${y + 21}">${t}</text><rect class="ln" x="268" y="${y + 13}" width="${ok ? 120 : 96}" height="8" rx="4"/>` +
-      chip(404, y + 3, 82, ok ? '반영' : '저장만', ok ? 'chip-mint' : 'chip-gray', .75 + i * .3) +
+      chip(404, y + 3, 82, ok ? '반영' : '참고', ok ? 'chip-mint' : 'chip-gray', .75 + i * .3) +
       (i < items.length - 1 ? `<line class="sep" x1="150" x2="488" y1="${y + 40}" y2="${y + 40}"/>` : '');
   }).join('');
   return `<svg viewBox="0 0 640 500" class="exsvg" role="presentation">
-    ${card(122, 58, 396, 410, `<text class="t-h" x="150" y="100">입력 확인</text><text class="t-xs" x="488" y="100" text-anchor="end">반영 · 저장만</text>${rows}`, 0)}
+    ${card(122, 58, 396, 410, `<text class="t-h" x="150" y="100">입력 확인</text><text class="t-xs" x="488" y="100" text-anchor="end">반영 · 참고</text>${rows}`, 0)}
     <g class="scanl"><rect x="132" y="120" width="376" height="34" class="scan-glow"/><rect x="132" y="152" width="376" height="2" class="scan-line"/></g>
     ${chip(150, 424, 200, '예측할 수 있는 조건입니다', 'chip-mint', 2.7)}
   </svg>`;
@@ -81,11 +81,11 @@ function model() {
     <g class="inputs">
       ${inp(104, ic('db', 44, 128), '관람객 자료', '시설별 과거 기록', 0)}
       ${inp(206, ic('cal', 44, 230), '달력 · 환경', '공휴일 · 방학 · 날씨', .12)}
-      ${inp(308, tog(308), '신규 프로그램', '', .24, 'pcard')}
-      <text class="t-xs pon" x="104" y="360">운영 조건 포함</text><text class="t-xs poff" x="104" y="360">조건에서 제외</text>
+      ${inp(308, tog(308), '신규 기획안', '', .24, 'pcard')}
+      <text class="t-xs pon" x="104" y="360">운영 조건 반영</text><text class="t-xs poff" x="104" y="360">조건에서 제외</text>
     </g>
     <g class="cmp-side">
-      ${side(104, 'diff', '두 예측의 차이', '모델상 조건 차이', .05)}
+      ${side(104, 'diff', '예상 관람객 · 범위', '80% 범위 함께 제공', .05)}
       ${side(206, 'past', '다른 시기 · 기간', '같은 조건으로 다시 계산', .15)}
       ${side(308, 'shield', '범위 · 한계', '미검증 값은 참고 표시', .25)}
     </g>
@@ -99,7 +99,7 @@ function model() {
       <g class="logo" transform="translate(307 244) scale(1.5)">${LOGO}</g><text class="t-s" x="325" y="322" text-anchor="middle">예측 모델</text></g></g>
     <g class="chartw">
     ${card(392, 104, 226, 316, `<text class="t-b" x="414" y="138">기간별 예상 관람객</text><line class="axis" x1="412" x2="600" y1="360" y2="360"/>${bars}
-      <g class="lg"><g class="lg-a"><rect x="414" y="394" width="10" height="10" rx="2" class="sw-a"/><text class="t-xs" x="430" y="403">포함</text></g>
+      <g class="lg"><g class="lg-a"><rect x="414" y="394" width="10" height="10" rx="2" class="sw-a"/><text class="t-xs" x="430" y="403">예상 관람객</text></g>
       <g class="lg-b"><rect x="480" y="394" width="10" height="10" rx="2" class="sw-b"/><text class="t-xs" x="496" y="403">미포함</text></g></g>`, .8)}
     <g class="gapchip">${'<rect x="430" y="440" width="158" height="28" rx="14"/><text x="509" y="458.5" text-anchor="middle">차이 = 모델상 조건 차이</text>'}</g></g>
   </svg>`;

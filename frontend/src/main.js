@@ -60,12 +60,14 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
 /* 상단 MOCK 배너: 어떤 응답이든 data_mode=MOCK 이면 표시 (계약 6.2) */
 addEventListener('whatif:datamode', e => {
   $('mockBar').hidden = e.detail !== 'MOCK';
-  /* 실제 AI에 연결돼 있어도 데모용 실행이면 함께 표시 (연결 ≠ 검증 완료) */
-  const demo = INPUT.policy?.mode === 'DAILY_PYTHON_DEMO' || e.demo === true;
-  $('modeTxt').textContent = e.detail === 'MOCK' ? '연동 시험 (MOCK)' : e.detail === 'REAL' ? `실제 AI 연동${demo ? ' · 데모용' : ''}` : e.detail;
+  /* 11/19: 실제 백엔드·AI 응답(REAL)이면 상태 배지를 표시하지 않음. 시험용 예시 데이터(MOCK)일 때만 표시.
+     모델 검증 여부는 배지가 아니라 결과 화면의 유의사항에서 따로 안내 */
+  $('modeTxt').textContent = e.detail === 'MOCK' ? '예시 데이터 · 연동 시험' : '';
+  $('modePill').hidden = e.detail !== 'MOCK';
   $('modePill').classList.toggle('real', e.detail === 'REAL');
 });
-$('modeTxt').textContent = isMock ? '연동 시험 (MOCK)' : '백엔드 연결';
+$('modeTxt').textContent = isMock ? '예시 데이터 · 연동 시험' : '';
+$('modePill').hidden = !isMock;
 
 /* 시작 */
 console.info(`[What-if] API: ${apiBase}${isMock ? ' — 가짜 서버(mock) 모드입니다. 실제 서버 연결은 .env 파일을 확인하세요.' : ''}`);

@@ -1008,3 +1008,105 @@ html.ent #v-result ol.dc4.n1{grid-template-columns:1fr}
 @media (max-width:720px){.pair4{grid-template-columns:1fr}.ivst4{--n:1!important}}
 html.ent #v-result ol.dc4.n3>li:last-child{grid-column:1/-1}
 @media (max-width:720px){.more4-h{flex-wrap:wrap;gap:4px 12px}}
+
+/* ===== 11/19 결과 첫 화면: 핵심 결과 + AI 종합 판단 + 지역 카드가 한 화면(약 740px 높이)에 들어오도록 압축 ===== */
+.judge4{margin-top:18px}
+@media (min-width:1181px){
+  html.ent #v-result .r4-top{padding-top:12px}
+  html.ent #v-result .r4-head{margin-bottom:10px}
+  html.ent #v-result .r4-head h2{font-size:26px;margin-top:2px}
+  html.ent #v-result .r4-head p{font-size:13px;margin-top:2px}
+  html.ent #v-result .hero4{min-height:0;padding:24px 36px;gap:32px}
+  html.ent #v-result .hero4 h1{font-size:36px;margin-top:10px;line-height:1.25}
+  html.ent #v-result .h4-line{margin:10px 0 12px}
+  html.ent #v-result .h4-r hr{margin:12px 0}
+  html.ent #v-result .c4.dc4c{padding:18px 22px}
+  html.ent #v-result .c4.dc4c .c4-t{margin-bottom:10px}
+  html.ent #v-result ol.dc4{gap:10px}
+  html.ent #v-result ol.dc4>li{padding:12px 16px;gap:6px}
+}
+.dc4-cnt{font-size:12px;color:var(--mu4);white-space:nowrap;align-self:center}
+@media (min-width:1181px){
+  html.ent #v-result .r4-head .eb4{display:none}
+  html.ent #v-result .hero4{padding:20px 36px}
+  html.ent #v-result .h4-r hr{margin:8px 0}
+  html.ent #v-result .hgoal4 svg{width:104px;height:104px}
+  html.ent #v-result #c-reg .rb4{gap:6px}
+  html.ent #v-result #c-reg .reg4>svg{max-height:170px}
+  html.ent #v-result #c-reg .rg4-lg{margin-top:8px}
+}
+@media (min-width:1181px){
+  html.ent #v-result .hero4{padding:18px 36px}
+  html.ent #v-result .hgoal4 b{font-size:22px}
+  html.ent #v-result .hgoal4>div{gap:2px}
+  html.ent #v-result .hgoal4 svg{width:96px;height:96px}
+  html.ent #v-result .r4-head h2{font-size:24px}
+  html.ent #v-result ol.dc4>li{padding:11px 16px}
+}
+/* 가상인터뷰 요약 지표: 평균 관심도 칸은 좁게, 나머지 지표가 넓게 (빈 공간 줄임) */
+@media (min-width:1181px){
+  .ivst4:has(>.ivst4-k){grid-template-columns:minmax(120px,.55fr) repeat(calc(var(--n) - 1),minmax(0,1fr));gap:28px}
+  .ivst4>div+div{padding-left:28px;border-left:1px solid var(--ln4)}
+  .ivst4>div+div{margin-left:-14px}
+}
+/* 11/19 입력 화면: 입력 카드가 오른쪽 요약 패널 높이까지 늘어나 아래 빈 공간 없이 채움 (넘칠 때는 기존과 동일) */
+@media (min-width:1181px){
+  #v-build .b4-form{flex:1 1 auto}
+  #v-build .s4{flex:1 1 auto;justify-content:center;padding-top:22px;padding-bottom:24px}
+  #v-build .s4>.s4-h{margin-bottom:clamp(14px,2.2vh,26px)}
+  #v-build .b4-form,#v-build .b4-main{gap:clamp(14px,1.8vh,20px)}
+}
+/* 첫 화면 카드가 세로로 늘어날 때: 지역 카드 내용은 가운데, 판단 카드 4칸은 높이를 나눠 가짐 */
+@media (min-width:1181px){
+  html.ent #v-result #c-reg{display:flex;flex-direction:column}
+  html.ent #v-result #c-reg .reg4{align-items:center;align-content:center}
+  html.ent #v-result ol.dc4>li{justify-content:center}
+  html.ent #v-result ol.dc4 .src{margin-top:4px}
+}
+/* 11/19 AI 종합 판단 글씨 키움 + 수치 강조 */
+html.ent #v-result ol.dc4 .q{font-size:14px;font-weight:600}
+html.ent #v-result ol.dc4 b{font-size:20px;line-height:1.4}
+html.ent #v-result ol.dc4 b em{font-style:normal;color:var(--hot)}
+html.ent #v-result ol.dc4 .src .tag4{font-size:12px}
+@media (max-width:720px){html.ent #v-result ol.dc4 b{font-size:18px}}
+/* 11/19 가상인터뷰: 세로 여백 넉넉하게 */
+#c-iv.c4{padding-top:26px;padding-bottom:30px}
+#c-iv .c4-h{margin-bottom:20px}
+#c-iv .ivw4{gap:30px}
+#c-iv .ivq4w{row-gap:22px}
+#c-iv .ivq4 blockquote{padding:14px 16px;line-height:1.7}
+#c-iv .ivq4 figcaption{margin-top:10px}
+#c-iv .ivst4{padding-top:26px}
+#c-iv .ivst4 .c4-s{margin-bottom:12px}
+#c-iv .ivst4 .hb4.v{gap:12px}
+#c-iv .ivl4{margin-top:12px}
+#c-iv.c4{padding:30px 26px 34px}
+#c-iv .c4-h{margin-bottom:24px}
+#c-iv .ivw4{gap:36px}
+#c-iv .ivq4 blockquote{font-size:14px;padding:16px 18px}
+#c-iv .ivst4{padding-top:32px}
+#c-iv .ivst4 .c4-s{margin-bottom:14px}
+#c-iv .ivst4 .hb4.v{gap:15px}
+/* 11/19 핵심 결과 문구를 왼쪽 끝에서 조금 안쪽으로 */
+@media (min-width:1181px){html.ent #v-result .hero4>:first-child{padding-left:clamp(16px,3vw,56px)}}
+/* 11/19 핵심 결과 왼쪽 글씨: 카드가 세로로 늘어나는 만큼 화면 높이에 맞춰 키움 */
+@media (min-width:1181px){
+  html.ent #v-result .hero4 h1{font-size:clamp(38px,4.9vh,46px);margin-top:clamp(10px,1.4vh,16px)}
+  html.ent #v-result .hero4 .h4-line{font-size:clamp(15.5px,2vh,17px);margin:clamp(10px,1.4vh,16px) 0 clamp(12px,1.8vh,20px)}
+  html.ent #v-result .hero4 .hchip4{font-size:12.5px;padding:4px 10px}
+  html.ent #v-result .hero4>:first-child .more4{font-size:13px;padding:6px 12px}
+}
+/* 11/19 달력: 예전 화면용 .pv 스타일(여백 14px·flex)이 달력 미리보기 칸에 겹쳐 숫자가 아래로 밀리던 문제 */
+.month4 .d.pv{display:block;padding:1px 6px;border:0;gap:0;flex-direction:row}
+/* 11/19 결과 해석 시 유의사항: 한 카드 · 내용 높이만큼 */
+.note4 .note4c{padding:18px 22px;min-height:0;height:auto}
+.nt4l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.nt4l li{position:relative;padding-left:14px;font-size:13.5px;line-height:1.6;color:#3D3A47;word-break:keep-all}
+.nt4l li::before{content:'';position:absolute;left:2px;top:.65em;width:4px;height:4px;border-radius:50%;background:var(--mu4)}
+.nt4-ap{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--ln4);font-size:12.5px;color:var(--mu4);line-height:1.6}
+.nt4-ap+.nt4-ap{margin-top:4px;padding-top:0;border-top:0}
+.nt4-ap b{color:#3D3A47;font-weight:700;margin-right:8px}
+/* 11/19 소개 '결과 정리' 장면: 포함/미포함 비교를 보여주지 않음 — 막대 한 종류만, 비교 범례·차이 표시 숨김 */
+html.ent .sc-model.play[data-st="compare"] .ba{transform:translateX(-7px) scaleY(1)}
+html.ent .sc-model.play[data-st="compare"] .bb{transform:translateX(7px) scaleY(0)}
+html.ent .sc-model[data-st="compare"] :is(.lg-b,.gapchip){opacity:0}

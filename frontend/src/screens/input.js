@@ -15,13 +15,14 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 /* P03 상세: 예측 지원 여부(supported)와 데이터 기간(data_coverage). 날짜별 예측 가능 여부는 P05가 정합니다. */
 const COVER_WHY = { MOCK_HAS_NO_REAL_COVERAGE: '연동 시험 시설이라 실제 데이터 기간 없음' };
 /* 서버 내부 상태 코드 → 사용자 표시 (코드 자체는 노출하지 않음). 데모용은 '정확도 미검증'을 함께 밝힙니다 */
-const COVER_TAG = { UNVERIFIED_DEMO_ONLY: ['데모용', '정확도 검증 전'], MOCK_HAS_NO_REAL_COVERAGE: ['데모용', '연동 시험 시설'] };
+/* 11/19: 실제 연동 시설에는 '데모용' 배지를 붙이지 않고 정확도 미검증만 밝힘. 연동 시험(MOCK) 시설만 '예시' 표시 */
+const COVER_TAG = { UNVERIFIED_DEMO_ONLY: [null, '정확도 검증 전'], MOCK_HAS_NO_REAL_COVERAGE: ['예시', '연동 시험 시설'] };
 function detailLine(d) {
   if (!d) return '';
   if (d.error) return `<small class="fac-d bad">상세 정보를 불러오지 못했습니다 · ${esc(errCode(d.error))}</small>`;
   const c = d.data_coverage || {}, sup = d.supported ? '<em class="ok">예측 지원</em>' : '<em class="bad">예측 미지원 시설</em>';
   const tag = !(c.start_date && c.end_date) && COVER_TAG[c.reason_code];
-  if (tag) return `<small class="fac-d">${sup} <span class="demo4" title="${esc(tag[1])}">${tag[0]}</span><span class="fac-n">${esc(tag[1])}</span></small>`;
+  if (tag) return `<small class="fac-d">${sup}${tag[0] ? ` <span class="demo4" title="${esc(tag[1])}">${tag[0]}</span>` : ''}<span class="fac-n">${esc(tag[1])}</span></small>`;
   const cov = c.start_date && c.end_date ? `데이터 ${fmtD(parseD(c.start_date))} ~ ${fmtD(parseD(c.end_date))}` : esc(COVER_WHY[c.reason_code] || (codeLike(c.reason_code) ? '데이터 기간 정보 없음' : c.reason_code) || '데이터 기간 정보 없음');
   return `<small class="fac-d">${sup} · ${cov}</small>`;
 }

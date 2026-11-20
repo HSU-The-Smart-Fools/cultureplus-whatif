@@ -6,7 +6,10 @@
 <title>What-if Simulator</title>
 <link rel="icon" type="image/png" href="/src/assets/logo.png">
 <meta name="theme-color" content="#F3F5F8">
-<meta name="description" content="문화시설 신규 프로그램을 열기 전에, 프로그램을 넣은 예측과 뺀 예측을 비교해 보는 What-if Simulator">
+<meta name="description" content="문화시설 기획안의 예상 관람객과 운영 조건별 변화를 미리 확인하는 What-if Simulator">
+<meta property="og:title" content="What-if Simulator">
+<meta property="og:description" content="문화시설 기획안의 예상 관람객과 운영 조건별 변화를 미리 확인하는 What-if Simulator">
+<meta property="og:type" content="website">
 <!-- 영문 타이틀 폰트 Clash Display (Fontshare, 무료) -->
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&display=swap">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +27,7 @@
       <li class="ln" aria-hidden="true"></li>
       <li><button data-go="result"><span class="c" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></span><span>검증 결과</span></button></li>
     </ol></nav>
-    <div class="hd4-r"><span class="datapill" id="modePill"><i aria-hidden="true"></i><span id="modeTxt">연결 확인 중</span></span></div>
+    <div class="hd4-r"><span class="datapill" id="modePill" hidden><i aria-hidden="true"></i><span id="modeTxt">연결 확인 중</span></span></div>
   </div>
   <div class="mockbar" id="mockBar" role="note" hidden><b>MOCK</b>연동 시험용 가상 수치입니다. 모델 예측이나 검증 결과가 아닙니다.</div>
 </header>
@@ -53,14 +56,14 @@
       </div>
     </div>
     <div class="intro-copy">
-      <h1 id="introH">문화 프로그램 운영 전, 예상 결과를 먼저 확인합니다.</h1>
+      <h1 id="introH">문화 기획안 운영 전, 예상 결과를 먼저 확인합니다.</h1>
       <div class="feats" id="feats" role="group" aria-label="이런 것을 검증합니다">
         <button type="button" class="feat" data-mode="night" data-yaw="-38"><i aria-hidden="true"></i>예상 관람객 · 80% 범위</button>
         <button type="button" class="feat" data-mode="weekend" data-yaw="14"><i aria-hidden="true"></i>요일 · 영향 요인</button>
         <button type="button" class="feat" data-mode="day" data-yaw="40"><i aria-hidden="true"></i>다른 시기 · 기간 비교</button>
       </div>
       <button type="button" class="hotbtn intro-cta" id="introGo">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      <span class="intro-hint">AI 관람객 시뮬레이터 · 데모 버전</span>
+      <span class="intro-hint">AI 관람객 시뮬레이터</span>
     </div>
     <a class="scrollcue" href="#ch-about" data-jump="ch-about"><span>서비스 안내 보기</span><i aria-hidden="true"></i></a>
   </section>
@@ -70,8 +73,8 @@
 
       <article class="chap" id="ch-about" data-scene="about" data-n="1" aria-labelledby="chH1">
         <span class="chap-k">01 · 서비스 소개</span>
-        <h2 id="chH1">계획이 완성된 문화 프로그램을<br>열기 전에 검증합니다.</h2>
-        <p class="lead">문화시설에서 새 프로그램을 열기 전에, 확정된 계획을 넣어 예상 관람객과 대안을 미리 확인합니다. 기획을 대신하지 않고, 결정 직전에 근거를 더합니다.</p>
+        <h2 id="chH1">확정된 문화 기획안을<br>운영 전에 검증합니다.</h2>
+        <p class="lead">문화시설에서 새 기획안을 운영하기 전에, 확정된 계획을 넣어 예상 관람객과 대안을 미리 확인합니다. 기획을 대신하지 않고, 결정 직전에 근거를 더합니다.</p>
         <dl class="chap-rows">
           <div><dt>누가</dt><dd>문화시설·문화재단의 기획·운영 담당자</dd></div>
           <div><dt>어떻게</dt><dd>시설·운영 기간·휴관일 같은 계획을 입력하면 잠시 뒤 결과를 받습니다</dd></div>
@@ -86,26 +89,20 @@
       </article>
 
       <article class="chap" id="ch-with" data-scene="with" data-n="3" aria-labelledby="chH3">
-        <span class="chap-k">03 · 검증 방식 — 프로그램 포함 예측</span>
-        <h2 id="chH3">프로그램을 넣은 조건으로<br>관람객을 예측합니다.</h2>
+        <span class="chap-k">03 · 검증 방식 — 예측</span>
+        <h2 id="chH3">입력한 조건으로<br>관람객을 예측합니다.</h2>
         <p class="lead">과거 관람객 기록과 달력·날씨 같은 조건을 바탕으로, 운영 기간 동안의 예상 관람객을 계산합니다.</p>
       </article>
 
-      <article class="chap" id="ch-without" data-scene="without" data-n="4" aria-labelledby="chH4">
-        <span class="chap-k">04 · 검증 방식 — 프로그램 미포함 예측</span>
-        <h2 id="chH4">같은 모델에서 프로그램만<br>뺀 예측을 함께 만듭니다.</h2>
-        <p class="lead">기간·시설·달력은 그대로 두고 신규 프로그램 조건만 빼서 계산합니다. 두 예측은 같은 기준 위에서 만들어집니다.</p>
-      </article>
-
-      <article class="chap" id="ch-compare" data-scene="compare" data-n="5" aria-labelledby="chH5">
-        <span class="chap-k">05 · 검증 방식 — 결과 정리</span>
-        <h2 id="chH5">두 예측의 차이와 대안을<br>함께 정리합니다.</h2>
+      <article class="chap" id="ch-compare" data-scene="compare" data-n="4" aria-labelledby="chH5">
+        <span class="chap-k">04 · 검증 방식 — 결과 정리</span>
+        <h2 id="chH5">예상 결과와 대안을<br>함께 정리합니다.</h2>
         <p class="lead">예상 관람객과 범위, 다른 시기·기간 등 대안을 함께 제공합니다. 검증되지 않은 값은 참고 추정으로 표시합니다.</p>
-        <p class="chap-note"><b>결과 해석 기준</b> 두 예측의 차이는 모델상 조건 차이이며, 실제로 늘어나는 관람객 수가 아닙니다. 결과는 결정을 돕는 참고 자료입니다.</p>
+        <p class="chap-note"><b>결과 해석 기준</b> 결과는 결정을 돕는 참고 자료이며, 실제 관람객 수와 차이가 있을 수 있습니다.</p>
       </article>
 
-      <article class="chap" id="ch-data" data-scene="data" data-n="6" aria-labelledby="chH6">
-        <span class="chap-k">06 · 데이터</span>
+      <article class="chap" id="ch-data" data-scene="data" data-n="5" aria-labelledby="chH6">
+        <span class="chap-k">05 · 데이터</span>
         <h2 id="chH6">공공·제휴 데이터를<br>바탕으로 합니다.</h2>
         <dl class="chap-rows">
           <div><dt>관람객 자료</dt><dd>시설별 과거 관람객 기록</dd></div>
@@ -119,7 +116,6 @@
         <h2 id="chH7">계획을 입력하여<br>결과를 확인합니다.</h2>
         <p class="lead">확정된 계획을 입력하면 분석 결과를 제공합니다.</p>
         <button type="button" class="hotbtn intro-cta" id="storyGo">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        <span class="intro-hint">데모 버전 · 연동 시험 화면의 수치는 예시입니다</span>
       </article>
     </div>
 
@@ -132,7 +128,7 @@
         <div class="scene ex sc-data" id="exData"></div>
         <div class="scene-cap" id="sceneCap"></div>
       </div>
-      <div class="stage-rail" id="stageRail"><b id="railN">01</b><span><i id="railBar"></i></span><small>06</small></div>
+      <div class="stage-rail" id="stageRail"><b id="railN">01</b><span><i id="railBar"></i></span><small>05</small></div>
     </div>
   </section>
 </div>
@@ -243,7 +239,7 @@
   <div class="v4sim">
     <div class="sim7-r v4sim-l">
       <span class="eb4" id="simK">분석 중</span>
-      <h1 id="simH">예측을 계산하고 있습니다.</h1>
+      <h1 id="simH">기획안을 토대로 시뮬레이션 진행중입니다...</h1>
       <p class="sub" id="simSub"><span id="simProj"></span></p>
       <div class="pg4" id="pbar" role="progressbar" aria-label="검증 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="b" aria-hidden="true"><i id="pbarI"></i></span><b id="pct" aria-hidden="true">0%</b><span class="pleft" id="pleft"></span><small id="simNote" role="status"></small></div>
       <ol class="stream4" id="steps7" aria-live="polite"></ol>
@@ -266,7 +262,7 @@
   <div class="r4wrap">
     <div class="r4-top">
       <ol class="stp4m" aria-label="진행 단계"><li class="done"><button type="button" data-go="build"><i aria-hidden="true">✓</i>프로젝트 입력</button></li><li class="ln" aria-hidden="true"></li><li class="done"><span><i aria-hidden="true">✓</i>분석</span></li><li class="ln" aria-hidden="true"></li><li class="now" aria-current="step"><span><i aria-hidden="true">3</i>검증 결과</span></li></ol>
-      <span class="datapill" id="r4Mode"><i aria-hidden="true"></i><span></span></span>
+      <span class="datapill" id="r4Mode" hidden><i aria-hidden="true"></i><span></span></span>
     </div>
     <div class="res-load" id="resLoad" role="status" hidden><span class="spin7" aria-hidden="true"></span>결과를 불러오는 중입니다.</div>
     <div class="res-err" id="resErr" role="alert" hidden><b id="resErrT">결과를 불러오지 못했습니다.</b><p id="resErrD"></p><div class="acts"><button type="button" class="prev" id="resNew">새 검증</button><button type="button" class="hotbtn" id="resRetry">다시 불러오기</button></div></div>
@@ -278,14 +274,13 @@
       <!-- ① 핵심 결과 -->
       <section class="hero4" id="s-sum" aria-label="핵심 결과"></section>
       <!-- ② 종합 판단: AI 종합 판단(질문 4개) · 지역별 관람객 분포 (11/19 확정 배치) -->
-      <section class="judge4" id="s-judge" aria-labelledby="jgH">
-        <div class="more4-h"><div><h2 id="jgH">종합 판단</h2></div></div>
+      <section class="judge4" id="s-judge" aria-label="종합 판단">
         <div class="jrow4" id="judgeTop"></div>
       </section>
       <!-- ③ 상세 분석 -->
       <div class="more4-h" id="s-more"><div><h2>상세 분석</h2></div><p>항목별 '자세히 보기'에서 산출 근거를 확인할 수 있습니다</p></div>
       <div class="grid4" id="moreGrid"></div>
-      <section class="note4" id="s-note" aria-labelledby="ntH"><div class="more4-h"><div><h2 id="ntH">결과 해석 시 유의사항</h2></div></div><div class="note4-g"><div class="c4" id="limits"></div><div class="c4" id="metaInfo"></div></div></section>
+      <section class="note4" id="s-note" aria-labelledby="ntH"><div class="more4-h"><div><h2 id="ntH">결과 해석 시 유의사항</h2></div></div><div class="c4 note4c" id="limits"></div></section>
     </div>
   </div>
 </section>
