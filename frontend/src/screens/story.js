@@ -21,10 +21,9 @@ const stage = $('stage');
 const chaps = [...document.querySelectorAll('#story .chap')];
 const CAP = {
   about: '확정된 기획안을 넣으면, 결정 전에 근거를 확인합니다',
-  check: '반영 = 관람객 계산에 쓰임 · 저장만 = 기록만 됨',
-  with: '신규 프로그램 조건을 넣은 예측 · 막대 높이는 예시',
-  without: '같은 모델에서 신규 프로그램만 뺀 예측 · 막대 높이는 예시',
-  compare: '두 예측의 차이와 대안을 함께 정리 · 막대 높이는 예시',
+  check: '반영 = 관람객 계산에 쓰임 · 참고 = 관련 분석에만 쓰임',
+  with: '입력한 조건으로 예측 · 막대 높이는 예시',
+  compare: '예상 결과와 대안을 함께 정리 · 막대 높이는 예시',
   data: '관람객 자료에 달력·환경 조건을 연결해 학습합니다',
   start: ''
 };
@@ -44,7 +43,7 @@ function show(scene, n) {
   if (scene === cur) return; cur = scene;
   stage.dataset.scene = scene;
   $('sceneCap').textContent = CAP[scene] || '';
-  if (n) { $('railN').textContent = String(n).padStart(2, '0'); $('railBar').style.transform = `scaleY(${n / 6})`; }
+  if (n) { $('railN').textContent = String(n).padStart(2, '0'); $('railBar').style.transform = `scaleY(${n / 5})`; }
   $('stageRail').classList.toggle('off', !n);
   const key = SCENE_EL[scene], el = key ? EL[key] : null;
   if (key === 'model') EL.model.dataset.st = scene;                 // 같은 도식 안에서 상태만 바뀜 (다시 그리지 않음)

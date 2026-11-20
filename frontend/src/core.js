@@ -67,7 +67,7 @@ export function cleanOffD() {
 export const OFF_DATES_KEY = 'closed_dates';
 
 export function rangeInfo() {
-  if (!S.start) return { text: '시작일을 골라주세요', tot: 0, off: 0, ops: 0 };
+  if (!S.start) return { text: '시작일을 선택하십시오', tot: 0, off: 0, ops: 0 };
   const e = S.end || S.start; let tot = 0, off = 0;
   for (let d = new Date(S.start); d <= e; d.setDate(d.getDate() + 1)) { tot++; if (isOff(d)) off++; }
   return { text: `${fmtD(S.start)} ~ ${fmtD(e)}`, tot, off, ops: tot - off };
@@ -81,8 +81,9 @@ export function offText() {
 
 /* 설명 글 = 사용자가 쓴 설명 (+ 키워드 한 줄). 키워드는 계약에 자리가 없어 여기에 붙입니다. */
 export function descriptionText() {
-  /* 설명은 선택 입력. 비어 있으면 빈 문자열 그대로 보냄 (프로젝트명으로 대체하지 않음 · 백엔드 11/17 확정) */
-  const d = ($('pdesc')?.value || '').trim(), extra = [];
+  /* 설명 칸은 서버 정책이 설명을 필수로 요구할 때만 화면에 있음. 그 외(시연 경로)에는 빈 문자열을 보냄
+     (프로젝트명으로 대체하지 않음 · 백엔드 11/17 확정). 숨겨진 칸에 남은 예전 값도 보내지 않음 */
+  const d = INPUT.policy?.description_required === true ? ($('pdesc')?.value || '').trim() : '', extra = [];
   /* 청소년 요금은 계약 v1.3에 자리가 없어 설명 끝에 붙여 보냄 (예측 미반영) */
   if (S.fee.youth !== '' && S.fee.youth != null) extra.push(`청소년 요금: ${Math.max(0, Math.round(+S.fee.youth)).toLocaleString()}원`);
   return extra.length ? [d, extra.join('\n')].filter(Boolean).join('\n\n') : d;
@@ -98,6 +99,10 @@ export function ageCodes() {
   const out = []; AGE_UI.forEach(([k]) => { if (S.ages.has(k) && AGE_CODES[k]) out.push(...AGE_CODES[k]); });
   return out;
 }
+/* 요금 입력 칸이 켜져 있는지 = 가상인터뷰를 쓸 수 있고 켠 상태 */
+export const feeActive = () => INPUT.policy?.ai_options_supported === true && S.interview === true;
+/* 유료인데 성인 요금이 비었거나 0 이하이면 입력 필요 (인터뷰를 켰을 때만 검사) */
+export const feeMissing = () => feeActive() && S.feeType === 'PAID' && !(S.fee.adult !== '' && S.fee.adult != null && +S.fee.adult > 0);
 /* 요금 입력 → 계약 fee (모두 비우면 키 자체를 뺌) */
 export function feeBody() {
   if (S.feeType === 'NONE') return null;
@@ -141,7 +146,8 @@ export function toScenarioInput() {
     body.operating_schedule.end_time = fmtT(S.t1);
   }
   if (S.offD.size) body.operating_schedule[OFF_DATES_KEY] = [...S.offD].sort();   // 특정 휴무일 (YYYY-MM-DD)
-  const fee = feeBody(); if (fee) body.fee = fee;
+  /* 요금은 가상인터뷰 응답에만 쓰임 → 인터뷰를 켠 요청에만 보냄. 꺼져 있으면 화면에 남은 값이 있어도 키를 뺌 */
+  if (feeActive()) { const fee = feeBody(); if (fee) body.fee = fee; }
   if (S.io.size) body.indoor_outdoor = S.io.size === 2 ? 'MIXED' : [...S.io][0];
   const ages = ageCodes(), gender = S.gender.size === 2 ? 'ALL' : S.gender.size ? [...S.gender][0] : null;
   if (ages.length || gender) body.target_audience = { age_groups: ages, gender };

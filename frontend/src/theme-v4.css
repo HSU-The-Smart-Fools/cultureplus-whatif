@@ -575,3 +575,538 @@ html.ent .g4-opt #tgtChips{flex-wrap:wrap}
   .r4-head{flex-wrap:wrap}
 }
 @media (max-width:1180px){.reg4>svg{max-width:340px;margin:0 auto}}
+
+/* =========================================================
+   11/18 최종 UI 정리 (UI-001~007)
+   ========================================================= */
+/* 데모용 상태 배지 (시설 카드 · 결과 안내) */
+.demo4,.tag4.demo{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:var(--r-tag);padding:2px 7px;background:#FFF1E6;color:#B45309;margin-left:4px;font-style:normal}
+.place4 .fac-d .fac-n{color:var(--fa4);margin-left:6px}
+/* 입력 화면 보조 문구: 본문 크기 대신 작은 회색 한 줄 */
+.hint4{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--mu4)}
+html.ent .g4-opt .goal4 .won4{width:220px}
+.won4:has(input:disabled){background:var(--soft4);color:var(--fa4)}
+.ivopt4{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ivopt4 .lb4 .tag4{font-size:10.5px;padding:1px 6px}
+.ivopt4 .hint4+.hint4{margin-top:0}
+/* 히어로: 달성 확률 옆 상태 배지 */
+.hgoal4 .hgoal4-t .tag4{font-size:11px}
+/* 어디서 오나요: 순위 목록 = 지도 번호 */
+.rg4-s{margin:-2px 0 10px;font-size:12.5px;color:var(--mu4)}.rg4-s b{color:var(--ink4);font-variant-numeric:tabular-nums}
+.rb4{gap:9px}
+.rb4 li{grid-template-columns:20px 1fr auto;align-items:center;gap:4px 8px}
+.rb4 li .rk{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--hot);color:#B8006A;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;background:#fff}
+.rb4 li.out .rk{border-color:#CBD5E1;color:#64748B}
+.rb4 li .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb4 li .nm em{font-style:normal;font-size:10.5px;font-weight:700;color:#64748B;background:#F1F5F9;border-radius:var(--r-tag);padding:1px 5px;margin-left:5px}
+.rb4 li i{grid-column:2/-1;height:4px}
+.rb4 li+li i,.rb4 li+li+li i{background:var(--hot)}
+.rb4 li.out i{background:#CBD5E1!important}
+.rg4-lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:11.5px;color:var(--mu4)}
+.rg4-lg span{display:inline-flex;align-items:center;gap:5px}
+.rg4-lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.rg4-lg i.h{background:linear-gradient(90deg,rgba(230,0,126,.35),#E6007E)}.rg4-lg i.g{background:#F5B544}.rg4-lg i.o{background:#CBD5E1}
+.reg4-none{display:flex;align-items:center;justify-content:center;min-height:160px;border-radius:8px;background:var(--soft4);font-size:12.5px;color:var(--mu4);text-align:center;padding:12px}
+/* 목표층 예상 인원 카드 */
+.tg4{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:28px;align-items:center}
+.tg4-l small{font-size:12px;color:var(--mu4);font-weight:700}
+.tg4-n{margin:4px 0 14px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.tg4-s{display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:var(--mu4)}
+.tg4-s b{color:var(--hot);font-size:15px}
+.tg4-sb{height:10px;border-radius:99px;background:#EEEDF3;overflow:hidden}
+.tg4-sb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#E6007E,#9B3BFF)}
+.tg4-r{display:flex;flex-direction:column;gap:14px}
+.tg4-b{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;font-size:13px}
+.tg4-b span:first-child{color:var(--mu4);font-weight:700}
+.tg4-b .bar4{height:14px}
+.tg4-b.b .bar4 i{background:#C9C6D3}
+.tg4-b.a .bar4 i{background:linear-gradient(90deg,#E6007E,#9B3BFF)}
+.tg4-b b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+.tg4-b.a b{color:var(--hot)}
+/* 가상인터뷰 요약 카드: 말풍선 */
+.iv4n{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.ivq4w{display:flex;flex-direction:column;gap:12px}
+.ivq4{display:grid;grid-template-columns:34px 1fr;gap:10px;margin:0;align-items:start}
+.ivq4:nth-child(even){grid-template-columns:1fr 34px}
+.ivq4:nth-child(even) .av{order:2}
+.ivq4 .av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#FCE7F3,#EDE9FE);display:flex;align-items:center;justify-content:center}
+.ivq4 .av svg{width:18px;height:18px;fill:none;stroke:#7C3AED;stroke-width:1.8}
+.ivq4 blockquote{position:relative;margin:0;background:#fff;border:1px solid var(--ln4);border-radius:4px 14px 14px 14px;padding:11px 14px;font-size:13.5px;line-height:1.6;color:#2A2833;word-break:keep-all;overflow-wrap:anywhere}
+.ivq4:nth-child(even) blockquote{border-radius:14px 4px 14px 14px;background:#FBF8FF}
+.ivq4 figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
+.ivq4:nth-child(even) figcaption{justify-content:flex-end}
+.ivq4 figcaption .tag4{font-size:10.5px;padding:2px 6px}
+.ivt4,.ivi4{font-size:11px;color:#5B5968;background:var(--soft4);border-radius:var(--r-tag);padding:2px 6px}
+.ivq4 figcaption small{font-size:11px;color:var(--mu4)}
+.ivside4{display:flex;flex-direction:column;min-width:0}
+.ivside4 .c4-s:first-child{margin-top:0}
+.ivk4{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:10px;background:#fff;border:1px solid var(--ln4)}
+.ivk4 small{font-size:12px;color:var(--mu4);font-weight:700}
+.ivk4 b{font-size:28px;font-weight:800;color:#6D4AFF;font-variant-numeric:tabular-nums}.ivk4 b span{font-size:13px;color:var(--mu4);margin-left:4px;font-weight:600}
+.ivs4{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px;background:#EEEDF3}
+.ivs4 i,.ivl4 i{display:block}
+.ivs4 i.ok,.ivl4 i.ok{background:#10B981}.ivs4 i.yl,.ivl4 i.yl{background:#F5B544}.ivs4 i.gr,.ivl4 i.gr{background:#CBD5E1}
+.ivl4{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#3D3A47}
+.ivl4 li{display:inline-flex;align-items:center;gap:5px}.ivl4 i{width:8px;height:8px;border-radius:50%}.ivl4 b{font-variant-numeric:tabular-nums}
+.ivside4 .hb4>div{grid-template-columns:minmax(56px,90px) 1fr 44px}
+/* 가상인터뷰 상세 창 */
+.ivd4{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#F7F4FF;font-size:13px;color:#4C3A8C;line-height:1.5}
+.ivm4{display:grid;gap:12px;margin:12px 0 4px}
+.ivm4.n1{grid-template-columns:1fr}.ivm4.n2{grid-template-columns:1fr 1fr}.ivm4.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ivm4 section{background:var(--soft4);border-radius:10px;padding:14px 16px;min-width:0}
+.ivm4 h4{margin:0 0 10px!important;font-size:13px}
+.ivm4 .hb4>div{grid-template-columns:minmax(52px,96px) 1fr 44px}
+.t4.iva4{table-layout:fixed;width:100%}
+.t4.iva4 col.n{width:40px}.t4.iva4 col.i{width:72px}.t4.iva4 col.w{width:104px}.t4.iva4 col.b{width:130px}.t4.iva4 col.c{width:auto}
+.t4.iva4 td{vertical-align:top;line-height:1.55}
+.t4.iva4 td.cm{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.t4.iva4 td small{display:block;color:var(--mu4);font-size:11.5px;margin-top:3px}
+.t4.iva4 td:nth-child(2) small{display:inline;margin-left:1px}
+@media (max-width:860px){.ivm4.n3,.ivm4.n2{grid-template-columns:1fr}}
+@media (max-width:640px){.t4.iva4 col.b{width:96px}.t4.iva4 col.w{width:86px}.t4.iva4 col.i{width:56px}}
+/* 결과 안내: 데모 상태 박스 · 개발자용 상세 */
+.st4{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:#FFF8F1;margin-bottom:16px}
+.st4 b{font-size:13.5px}.st4 .lim4{margin-top:6px}
+#limits h4+.int4{margin:6px 0 14px}
+.dev4{margin-top:12px;border-top:1px solid #F3F2F6;padding-top:8px}
+.dev4 summary{cursor:pointer;font-size:12.5px;color:var(--mu4);font-weight:700;padding:6px 0}
+.dev4 .meta4 li b{font-family:var(--mono,inherit);font-size:12px;color:#475569}
+/* AI 종합 판단 카드: 배지 줄 정리 */
+.dc4 .q .dc4-tg{display:inline-flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+@media (max-width:1100px){.iv4n{grid-template-columns:1fr}.tg4{grid-template-columns:1fr;gap:16px}}
+@media (max-width:560px){.tg4-b{grid-template-columns:84px 1fr;}.tg4-b b{grid-column:1/-1;text-align:left}.rb4 li .nm em{display:none}}
+/* 검증 확인 팝업: 참고·오류 상자 왼쪽 정렬, 행 간격 정리 (UI-002) */
+.dlg .vchk{text-align:left}
+.dlg .vchk ul{list-style:none;padding-left:0;margin:4px 0 0;display:flex;flex-direction:column;gap:4px}
+.dlg .vchk li{position:relative;padding-left:12px}
+.dlg .vchk li::before{content:'';position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6}
+.dlg .vchk li small{display:inline;margin-left:6px}
+.dlg .rows div{padding:11px 0}
+/* AI 종합 판단: 근거 배지를 위 줄로, 질문은 한 줄 전체 폭 (좁은 칸에서 질문이 한 글자씩 꺾이던 문제) */
+html.ent .dc4>div .q{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px}
+html.ent .dc4>div .q>span:first-child{font-size:13px;color:var(--mu4);line-height:1.45}
+.dc4 .q .dc4-tg{justify-content:flex-start}
+.dc4 .q .dc4-tg:empty{display:none}
+/* 다른 시기 카드: 설명을 뺀 뒤 남는 아래 여백 → 타임라인을 세로 가운데로 */
+#c-win>svg{margin:auto 0}
+/* 반응형 보강 (UI-007) */
+.more4{white-space:nowrap;flex:none}
+.c4-h>span:first-child{min-width:0}
+html.ent #heroH{word-break:keep-all}
+.hgoal4 b{white-space:nowrap}
+#c-exp>svg{max-width:560px}
+@media (max-width:640px){
+  .c4-h{flex-wrap:wrap;align-items:flex-start}
+  .c4-h .c4-r{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+  .wd4g{grid-template-columns:1fr!important;justify-items:center;gap:14px}
+  .wd4g .wdl4{width:100%}
+  .du4h,.du4>div:not(.du4h){grid-template-columns:78px 1fr 48px 52px!important;gap:8px}
+  .du4h span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hgoal4{gap:16px}.hgoal4 b{font-size:19px}
+  .ivq4 figcaption small{width:100%}
+}
+
+/* =========================================================
+   11/18 UI-011 상세 창 공통 규칙
+   흰 바탕 · 연한 중립색 · 브랜드색은 강조 한 곳에만 · 그라데이션/글로우 없음
+   순서: 머리(분류·제목·상태 배지) → 핵심 수치 → 시각화 → 표 → 유의사항
+   ========================================================= */
+.m4-box{width:min(920px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;box-shadow:0 18px 48px rgba(15,23,42,.18);border:1px solid var(--ln4);overscroll-behavior:contain}
+.m4-h{position:sticky;top:0;z-index:3;background:#fff;margin:0;padding:20px 24px 14px;border-bottom:1px solid #F1F0F5;align-items:flex-start;gap:16px}
+.m4-h .eb4{color:var(--fa4)!important;font-size:11px;letter-spacing:.12em}
+.m4-h h3{font-size:20px;margin:2px 0 0;letter-spacing:-.01em}
+.m4-bd{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.m4-x{flex:none}
+.m4-x:focus{outline:none}.m4-x:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#m4B{padding:18px 24px 24px}
+#m4B>:first-child{margin-top:0}
+/* 핵심 수치 */
+.mk4{display:grid;gap:10px;margin:0 0 18px}
+.mk4.n1{grid-template-columns:1fr}.mk4.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.mk4.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.mk4.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mk4>div{background:var(--soft4);border-radius:10px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mk4 small{font-size:12px;color:var(--mu4);font-weight:600}
+.mk4 b{font-size:20px;font-weight:800;color:var(--ink4);font-variant-numeric:tabular-nums;letter-spacing:-.01em;overflow-wrap:anywhere}
+.mk4 span{font-size:12px;color:var(--mu4);line-height:1.45}
+.mk4 .hot b{color:var(--hot)}
+/* 소제목 블록 */
+.ms4{margin:0 0 20px}
+.ms4>h4,.m4-body h4.mh4{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:14px;font-weight:800;margin:0 0 10px;color:var(--ink4)}
+.ms4>h4 small{font-size:12px;font-weight:500;color:var(--mu4)}
+.ms4 .t4wrap{margin-top:12px}
+.mt4{margin:0;font-size:13px;color:var(--mu4)}
+/* 표 */
+.m4-body .t4{font-size:13px}
+.m4-body .t4 th{background:#FAFAFC;border-bottom:1px solid var(--ln4)}
+.m4-body .t4 th.n,.m4-body .t4 td.n{text-align:right}
+.m4-body .t4 td{color:#2A2833}
+.m4-body .t4.kv4 td:first-child{color:var(--mu4);width:160px}
+.m4-body .t4.kv4 td{white-space:normal}
+/* 유의사항: 맨 아래 한 상자 */
+.mn4{margin-top:22px;background:#FAFAFC;border:1px solid #F1F0F5;border-radius:10px;padding:12px 16px}
+.mn4>b{display:block;font-size:12.5px;color:#475569;margin-bottom:6px}
+.mn4 ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.mn4 li{position:relative;padding-left:12px;font-size:12.5px;line-height:1.6;color:var(--mu4)}
+.mn4 li::before{content:'';position:absolute;left:0;top:.68em;width:4px;height:4px;border-radius:50%;background:#B8B6C4}
+/* 범례 */
+.ml4{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--mu4)}
+.ml4 span{display:inline-flex;align-items:center;gap:6px}
+.ml4 i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.ml4 i.a{background:var(--hot)}.ml4 i.b{background:#C9C6D3}
+/* 가로 막대 */
+.hbm4{display:flex;flex-direction:column;gap:8px}
+.hbm4>div{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 92px minmax(0,auto);gap:12px;align-items:center;font-size:13px;padding:2px 0}
+.hbm4 .l{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.hbm4 .l small{font-weight:500;color:var(--mu4);font-size:12px}
+.hbm4 .t{height:12px;border-radius:3px;background:#F1F0F5;overflow:hidden}
+.hbm4 .t i{display:block;height:100%;background:#F08CC0;border-radius:3px}
+.hbm4 b{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.hbm4 em{font-style:normal;display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mu4);font-variant-numeric:tabular-nums}
+.hbm4 .cur .t i,.hbm4 .hot .t i{background:var(--hot)}
+.hbm4 .cur .l{color:var(--ink4)}
+.hbm4 .out .t i,.hbm4 .mute .t i{background:#CBD5E1}
+.hbm4 .rk{flex:none;width:18px;height:18px;border-radius:50%;background:#F1F0F5;color:#475569;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.hbm4 .tg,.pbm4 .tg{font-style:normal;font-size:10.5px;font-weight:700;color:#64748B;background:#F1F5F9;border-radius:var(--r-tag);padding:1px 5px}
+/* 두 값 비교 */
+.pbm4{display:flex;flex-direction:column;gap:10px}
+.pbm4>div{display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr) 120px;gap:12px;align-items:center;font-size:13px}
+.pbm4 .l{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbm4 .t{display:flex;flex-direction:column;gap:3px}
+.pbm4 .t i{display:block;height:8px;border-radius:2px;background:#F1F0F5}
+.pbm4 .t i.a{background:var(--hot)}.pbm4 .t i.b{background:#C9C6D3}
+.pbm4 b{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-variant-numeric:tabular-nums;font-size:12.5px}
+.pbm4 b .a{color:var(--ink4);font-weight:800}.pbm4 b .b{color:var(--mu4);font-weight:500}
+/* 양수·음수 */
+.dvm4{display:flex;flex-direction:column;gap:8px;margin-bottom:4px}
+.dvm4>div{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr) minmax(0,1fr) 84px;gap:0;align-items:center;font-size:13px}
+.dvm4 .l{font-weight:600;padding-right:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dvm4 .t{height:14px;display:flex}
+.dvm4 .t.n{justify-content:flex-end;border-right:1.5px solid #CBD5E1}
+.dvm4 .t i{display:block;height:100%;border-radius:2px}
+.dvm4 .t.p i{background:var(--hot)}.dvm4 .t.n i{background:#A9A7B4}
+.dvm4 b{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.dvm4 b.up{color:#B8006A}.dvm4 b.dn{color:#475569}
+/* 범위 */
+.rgm4{display:flex;flex-direction:column;gap:12px}
+.rgm4>div{display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr) 170px;gap:14px;align-items:center;font-size:13px}
+.rgm4 .l{font-weight:600}
+.rgm4 .t{position:relative;height:14px;border-radius:7px;background:#F1F0F5}
+.rgm4 .t i{position:absolute;top:0;bottom:0;border-radius:7px;background:#F7B4D6}
+.rgm4 .mute .t i{background:#D9D7E1}
+.rgm4 .t u{position:absolute;top:-3px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--hot)}
+.rgm4 .mute .t u{background:#64748B}
+.rgm4 b{text-align:right;font-variant-numeric:tabular-nums}
+.rgm4 b small{display:block;font-weight:500;color:var(--mu4);font-size:11.5px}
+/* 주차 묶은 막대 */
+.wbm4{display:flex;gap:28px;align-items:flex-end;justify-content:center;height:200px;padding:20px 8px 0;border-bottom:1px solid var(--ln4)}
+.wbm4>div{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;flex:0 1 160px;position:relative}
+.wbm4 .cols{display:flex;gap:6px;align-items:flex-end;height:100%;width:100%;justify-content:center}
+.wbm4 .cols span{position:relative;width:44px;border-radius:4px 4px 0 0}
+.wbm4 .cols .a{background:var(--hot)}.wbm4 .cols .b{background:#C9C6D3}
+.wbm4 .cols em{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11.5px;font-weight:700;color:#3D3A47;white-space:nowrap}
+.wbm4 small{position:absolute;bottom:-36px;font-size:11.5px;color:var(--mu4);text-align:center;line-height:1.35;white-space:nowrap}
+.ms4 .wbm4+.ml4{margin-top:46px}
+/* 요일 */
+.wdm4{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:start}
+.wdm4 .ms4{margin-bottom:12px}
+/* 목록형 해석 */
+.rd4{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rd4 li{font-size:13px;line-height:1.55;color:#2A2833;background:var(--soft4);border-radius:8px;padding:8px 12px}
+.rd4 li b{margin-right:8px}
+/* 운영 점검 */
+.m4-body .chk4{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.m4-body .chk4 li{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #F1F0F5;border-radius:8px;font-size:13px}
+.m4-body .chk4 li b{font-weight:600}
+/* 인터뷰 · 판단 */
+.m4-body .ivd4{background:var(--soft4);color:#3D3A47;border:1px solid #EEEDF3;margin-bottom:16px}
+.m4-body .ivm4 section{background:#fff;border:1px solid #EEEDF3}
+.m4-body .hb4 .bar4 i{background:#F08CC0}
+.m4-body .dcd4 section{background:#fff}
+/* 요약 화면의 장식 줄이기: 부드러운 카드 배경을 흰색으로 */
+.c4.soft{background:#fff;border-color:var(--ln4)}
+@media (max-width:760px){
+  .m4-box{max-height:calc(100vh - 24px);width:calc(100vw - 16px)}
+  .m4-h{padding:16px 16px 12px}#m4B{padding:14px 16px 20px}
+  .mk4.n3,.mk4.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hbm4>div{grid-template-columns:minmax(0,1fr) 84px;gap:4px 10px}
+  .hbm4 .t{grid-column:1/-1;grid-row:2}.hbm4 em{grid-column:1/-1}
+  .pbm4>div,.rgm4>div{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+  .pbm4 .t,.rgm4 .t{grid-column:1/-1;grid-row:2}
+  .dvm4>div{grid-template-columns:minmax(84px,110px) minmax(0,1fr) minmax(0,1fr) 72px}
+  .wdm4{grid-template-columns:1fr}.wdm4 svg{margin:0 auto;display:block}
+  .wbm4{gap:14px}.wbm4 .cols span{width:32px}
+}
+.m4-body .t4.kv4 thead{display:none}
+.m4-body .t4.kv4{width:100%}
+.m4-body h4.mh4{margin-top:22px}
+.m4-body .lim4+h4.mh4,.m4-body .t4wrap+h4.mh4{margin-top:22px}
+.m4-body .t4.kv4{width:100%!important;table-layout:auto}
+.m4-body .ivm4 .hb4>div{grid-template-columns:minmax(52px,96px) 1fr 44px auto}
+/* 목표층 카드 막대도 단색 (그라데이션 최소화) */
+.tg4-sb i,.tg4-b.a .bar4 i{background:var(--hot)}
+
+/* =========================================================
+   11/18 UI-012 문구·시각 정리
+   ========================================================= */
+/* 상세 창: 영문 분류 표기 숨김 (제목과 중복) */
+.m4-h .eb4{display:none}
+/* 결과 해석 시 유의사항: 항목명 + 한 문장 */
+.nt4{margin:0 0 18px;display:flex;flex-direction:column;border-top:1px solid #F1F0F5}
+.nt4>div{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;padding:11px 0;border-bottom:1px solid #F1F0F5}
+.nt4 dt{font-size:13px;font-weight:700;color:var(--ink4)}
+.nt4 dd{margin:0;font-size:13.5px;line-height:1.6;color:#3D3A47}
+#limits h4{font-size:13px;margin:16px 0 8px;color:var(--ink4)}
+@media (max-width:640px){.nt4>div{grid-template-columns:1fr;gap:2px}}
+/* 히어로 머리: '예상 관람객' 소제목 + 숫자 */
+#heroH .h4-k{display:block;font-size:15px;font-weight:700;color:var(--mu4);letter-spacing:0;margin-bottom:6px}
+.hgoal4-n{display:block;font-size:11.5px;color:var(--mu4);margin-top:4px;line-height:1.45}
+/* 그라데이션 최소화 (UI-012): 버튼·진행 표시·차트는 단색. 핵심 수치 영역·인터뷰 아바타·소개/분석 장식·핑크 그림자는 원래대로(11/18 요청) */
+html.ent .hotbtn,html.ent .hotbtn.cta4,html.ent .intro-cta,html.ent .side4-new,html.ent #dlgGo{background:#E6007E!important;background-image:none!important}
+html.ent .hotbtn:hover:not(:disabled),html.ent .side4-new:hover{background:#C9006E!important}
+html.ent .hotbtn:disabled{background:#E9E7EF!important;color:#9B99A7!important}
+html.ent .sum4-hd{background:#FAFAFC!important}
+html.ent .rg4-lg i.h{background:#E6007E}
+html.ent #pbarI,html.ent #railBar{background:#E6007E!important;background-image:none!important}
+html.ent .stepper .c,html.ent span.c{background-image:none!important}
+html.ent body .hd4 .stp4 :is(.done,[aria-current="step"]) .c{background:#E6007E!important}
+/* 반응형 문구 줄바꿈 (UI-013): 단어 중간 줄바꿈 방지 */
+html.ent h1,html.ent h2,html.ent .dlg h2{word-break:keep-all;overflow-wrap:break-word}
+html.ent .dlg .acts button{white-space:nowrap}
+html.ent .more4-h h2{white-space:nowrap}
+
+/* =========================================================
+   11/19 입력 화면 정리
+   - 설명 칸: 정책상 필수일 때만 (#descWrap)
+   - 달력: 시작·종료일 진한 핑크, 사이 기간 연한 핑크 띠, 시작일만 고른 상태(pend) 구분, 미리보기(pv)
+   - 가상인터뷰 → 요금 종속 배치 (.ivrow4 / .feedep4)
+   - 입력 단계: 선택 사항(opt) · 확인 필요(warn) 상태
+   ========================================================= */
+.policy4[hidden],#descWrap[hidden]{display:none}
+.policy4 .hint4{margin:0}
+.policy4 .hint4[hidden]{display:none}
+
+/* 달력 날짜 — 테마 파일들의 예전 규칙(회색 범위·반쪽 그라데이션)보다 우선 */
+html.ent .calpop .month4 .grid7{gap:3px 0}
+html.ent .calpop .month4 .d{height:32px;border:0;border-radius:6px;background:none;box-shadow:none;outline:0;color:#3D3A47;font-weight:500;text-decoration:none}
+html.ent .calpop .month4 .d:not(:disabled):hover{background:#F1F0F5}
+html.ent .calpop .month4 .d:focus-visible{outline:2px solid var(--ink4);outline-offset:1px}
+html.ent .calpop .month4 .d:disabled{color:#D4D2DB;background:none}
+/* 기간 띠: 운영 기간 안 날짜를 한 줄로 이어 보이게 (모서리 없음) */
+html.ent .calpop .month4 .d.in{background:#FCE7F3;color:#9D174D;border-radius:0}
+html.ent .calpop .month4 .d.in:not(:disabled):hover{background:#F9D4E8}
+/* 시작·종료일: 진한 핑크. 띠의 양 끝만 둥글게 */
+html.ent .calpop .month4 .d.s,html.ent .calpop .month4 .d.e{background:var(--hot);color:#fff;font-weight:800}
+html.ent .calpop .month4 .d.s{border-radius:6px 0 0 6px}
+html.ent .calpop .month4 .d.e{border-radius:0 6px 6px 0}
+html.ent .calpop .month4 .d.one,html.ent .calpop .month4 .d.pend{border-radius:6px}
+html.ent .calpop .month4 .d.s:not(:disabled):hover,html.ent .calpop .month4 .d.e:not(:disabled):hover{background:#C8006B}
+/* 시작일만 고른 상태: 종료일을 기다리는 중임을 테두리 고리로 표시 */
+html.ent .calpop .month4 .d.pend{box-shadow:0 0 0 3px #F9C6E0}
+/* 종료일 미리보기: 가리킨 날짜까지 옅은 띠 + 끝 날짜 점선 */
+html.ent .calpop .month4 .d.pv{background:#FDF2F8;color:#9D174D;border-radius:0}
+html.ent .calpop .month4 .d.pv-e{outline:1.5px dashed var(--hot);outline-offset:-2px;border-radius:0 6px 6px 0}
+/* 휴관: 매주 휴관 = 띠 위 회색 취소선, 특정 휴관일 = 흰 칸 + 핑크 점선 테두리 + 취소선 */
+html.ent .calpop .month4 .d.in.offw{color:#A8A5B4;text-decoration:line-through}
+html.ent .calpop .month4 .d.in.offd{background:#fff;color:var(--hot);text-decoration:line-through;outline:1.5px dashed var(--hot);outline-offset:-3px;border-radius:6px}
+/* 시작·종료일이 휴관일이어도 시작·종료 표시가 우선, 취소선으로 휴관 함께 표시 */
+html.ent .calpop .month4 .d.s.offw,html.ent .calpop .month4 .d.e.offw,html.ent .calpop .month4 .d.s.offd,html.ent .calpop .month4 .d.e.offd{background:var(--hot);color:#fff;outline:0;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.75)}
+/* 휴관일 지정 모드: 고를 수 있는 운영일만 띠로 */
+html.ent .calpop.offmode .month4 .d.in:not(.offd):not(.offw):not(:disabled){background:#FDF2F8;color:#3D3A47}
+html.ent .calpop.offmode .month4 .d.s:not(.offd),html.ent .calpop.offmode .month4 .d.e:not(.offd){background:#FDF2F8;color:#9D174D;font-weight:800}
+/* 범례 · 요약 줄 */
+.cp-lg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:11.5px;color:var(--mu4)}
+.cp-lg[hidden]{display:none}
+.cp-lg span{display:inline-flex;align-items:center;gap:6px}
+.cp-lg i{display:inline-grid;place-items:center;width:18px;height:14px;border-radius:3px;font-style:normal;font-size:9.5px;font-weight:700}
+.cp-lg .lg-se{background:var(--hot)}
+.cp-lg .lg-in{background:#FCE7F3}
+.cp-lg .lg-offw{background:#FCE7F3;color:#A8A5B4;text-decoration:line-through}
+.cp-lg .lg-offd{background:#fff;color:var(--hot);outline:1.2px dashed var(--hot);outline-offset:-1px;text-decoration:line-through}
+#rangeBox{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+#rangeBox .pend4{color:var(--hot);font-weight:700}
+#rangeBox .cnt4{color:var(--mu4)}
+#rangeBox .cnt4 em{font-style:normal;font-weight:800;color:var(--hot)}
+
+/* 가상인터뷰 → 요금 (요금은 인터뷰를 켰을 때만) */
+.ivrow4{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 24px}
+.feedep4{padding-left:24px;border-left:1px solid var(--ln4)}
+.feedep4 .lb4{white-space:nowrap}
+.feedep4 .lb4 small{font-weight:500;color:var(--fa4);margin-left:4px}
+.feedep4.off .lb4{color:var(--fa4)}
+.feedep4.off .seg4{opacity:.5}
+.feedep4.off .seg4 button{cursor:not-allowed}
+.feedep4.off .amt.dis{opacity:.5}
+#feeAdult[aria-invalid="true"]{color:var(--hot)}
+.won4:has(#feeAdult[aria-invalid="true"]){box-shadow:inset 0 0 0 1.5px var(--hot)}
+@media (max-width:640px){.feedep4{padding-left:0;border-left:0;padding-top:12px;border-top:1px solid var(--ln4);width:100%}}
+
+/* 입력 단계 상태: 선택 사항(점선 원) · 확인 필요(주황 테두리 + !) */
+.steps4 li.opt .dt{border-style:dashed;border-color:#C9C7D3;background:#fff}
+.steps4 li.opt b{color:var(--fa4)}
+.steps4 li.warn .dt{border-color:#D97706;background:#fff}
+.steps4 li.warn.warn:not(.done) .dt::after{content:"!";position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:12px;font-weight:800;color:#D97706;line-height:1;width:auto;height:auto;border:0;background:none;border-radius:0}
+.steps4 li.warn b{color:#B45309}
+.steps4 li.done b{color:#16956F}
+html.ent .calpop .month4 .d.pv:not(:disabled):hover{background:#FDF2F8}
+.sum4 .policy4{padding:0 22px 10px}
+.sum4 .policy4 .hint4{color:#B45309}
+.sum4 .policy4 .outbtn{margin-top:6px}
+
+/* =========================================================
+   11/19 결과 화면 구조: ① 핵심 결과 → ② 종합 판단 · 추천 → ③ 상세 분석
+   ========================================================= */
+.judge4{margin-top:36px}
+.judge4 .more4-h{margin-bottom:14px}
+#v-result .judge4 .row4{margin-top:18px}
+#s-more{margin-top:44px}
+/* AI 종합 판단: 질문(작게) → 판단(크게) → 출처 라벨. 판정 라벨 없음 */
+.c4.dc4c{padding:22px 24px}
+.c4.dc4c .c4-t{margin:0 0 14px;font-size:15px;font-weight:700;color:var(--mu4)}
+html.ent #v-result ol.dc4{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+html.ent #v-result ol.dc4>li{background:var(--soft4);border:0;border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+html.ent #v-result ol.dc4 .q{display:block;font-size:12.5px;font-weight:600;color:var(--mu4);line-height:1.45}
+html.ent #v-result ol.dc4 b{font-size:17px;font-weight:800;line-height:1.4;color:var(--ink4);word-break:keep-all}
+html.ent #v-result ol.dc4 .src{margin-top:auto;padding-top:2px}
+html.ent #v-result ol.dc4 .src .tag4{font-size:11px}
+/* 판단 블록이 없을 때: 한 줄 안내 */
+.c4.dc4na{padding:14px 22px}
+.c4.dc4na .c4-h{margin-bottom:6px}
+@media (max-width:1180px){html.ent #v-result ol.dc4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){html.ent #v-result ol.dc4{grid-template-columns:1fr}.judge4{margin-top:24px}}
+
+/* ===== 11/19 결과 카드 최종 배치 =====
+   ② 종합 판단 줄: 왼쪽 AI 종합 판단(2×2) · 오른쪽 지역별 관람객 분포(기존 폭 5/12 유지)
+   ③ 상세: [AI 추천 일정 + 주차별 관람객] 7/12 · 영향 요인 5/12, 가상인터뷰 전체 폭 */
+.jrow4{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px;align-items:stretch}
+.jrow4>div{min-width:0;display:flex}.jrow4>div>.c4,.jrow4>div>.pair4{flex:1;min-width:0}
+html.ent #v-result ol.dc4.n4,html.ent #v-result ol.dc4.n3,html.ent #v-result ol.dc4.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.ent #v-result ol.dc4.n1{grid-template-columns:1fr}
+.c4.dc4c{display:flex;flex-direction:column}
+.c4.dc4c ol.dc4{flex:1;align-content:stretch}
+.c4.dc4c .c4-t small{font-size:12px;font-weight:600}
+.pair4{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:18px;height:100%}
+.pair4>.c4{min-width:0;height:100%}
+/* 가상인터뷰 전체 폭: 대표 응답 3열 → 요약 지표 */
+.ivw4{display:flex;flex-direction:column;gap:20px}
+#c-iv .ivq4w{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+#c-iv .ivq4w.n1{grid-template-columns:minmax(0,1fr)}#c-iv .ivq4w.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#c-iv .ivq4w .ivq4,#c-iv .ivq4w .ivq4:nth-child(even){grid-template-columns:34px minmax(0,1fr)}
+#c-iv .ivq4w .ivq4:nth-child(even) .av{order:0}
+#c-iv .ivq4w .ivq4:nth-child(even) blockquote{border-radius:4px 14px 14px 14px}
+#c-iv .ivq4w .ivq4:nth-child(even) figcaption{justify-content:flex-start}
+.ivst4{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:16px;padding-top:18px;border-top:1px solid var(--ln4)}
+.ivst4.n1{--n:1}.ivst4.n2{--n:2}.ivst4.n3{--n:3}.ivst4.n4{--n:4}
+.ivst4>div{min-width:0}.ivst4 .c4-s{margin-top:0}
+.ivst4-k b{display:block;font-size:28px;font-weight:800;color:#6D4AFF;font-variant-numeric:tabular-nums;line-height:1.2}
+.ivst4-k b span{font-size:13px;color:var(--mu4);margin-left:4px;font-weight:600}
+.ivst4-k small{font-size:12px;color:var(--mu4)}
+.ivst4 .hb4>div{grid-template-columns:minmax(56px,96px) 1fr 44px}
+@media (max-width:1180px){
+  .jrow4{grid-template-columns:1fr}
+  .ivst4.n3,.ivst4.n4{--n:2}
+}
+@media (max-width:900px){#c-iv .ivq4w{grid-template-columns:1fr!important}}
+@media (max-width:720px){.pair4{grid-template-columns:1fr}.ivst4{--n:1!important}}
+html.ent #v-result ol.dc4.n3>li:last-child{grid-column:1/-1}
+@media (max-width:720px){.more4-h{flex-wrap:wrap;gap:4px 12px}}
+
+/* ===== 11/19 결과 첫 화면: 핵심 결과 + AI 종합 판단 + 지역 카드가 한 화면(약 740px 높이)에 들어오도록 압축 ===== */
+.judge4{margin-top:18px}
+@media (min-width:1181px){
+  html.ent #v-result .r4-top{padding-top:12px}
+  html.ent #v-result .r4-head{margin-bottom:10px}
+  html.ent #v-result .r4-head h2{font-size:26px;margin-top:2px}
+  html.ent #v-result .r4-head p{font-size:13px;margin-top:2px}
+  html.ent #v-result .hero4{min-height:0;padding:24px 36px;gap:32px}
+  html.ent #v-result .hero4 h1{font-size:36px;margin-top:10px;line-height:1.25}
+  html.ent #v-result .h4-line{margin:10px 0 12px}
+  html.ent #v-result .h4-r hr{margin:12px 0}
+  html.ent #v-result .c4.dc4c{padding:18px 22px}
+  html.ent #v-result .c4.dc4c .c4-t{margin-bottom:10px}
+  html.ent #v-result ol.dc4{gap:10px}
+  html.ent #v-result ol.dc4>li{padding:12px 16px;gap:6px}
+}
+.dc4-cnt{font-size:12px;color:var(--mu4);white-space:nowrap;align-self:center}
+@media (min-width:1181px){
+  html.ent #v-result .r4-head .eb4{display:none}
+  html.ent #v-result .hero4{padding:20px 36px}
+  html.ent #v-result .h4-r hr{margin:8px 0}
+  html.ent #v-result .hgoal4 svg{width:104px;height:104px}
+  html.ent #v-result #c-reg .rb4{gap:6px}
+  html.ent #v-result #c-reg .reg4>svg{max-height:170px}
+  html.ent #v-result #c-reg .rg4-lg{margin-top:8px}
+}
+@media (min-width:1181px){
+  html.ent #v-result .hero4{padding:18px 36px}
+  html.ent #v-result .hgoal4 b{font-size:22px}
+  html.ent #v-result .hgoal4>div{gap:2px}
+  html.ent #v-result .hgoal4 svg{width:96px;height:96px}
+  html.ent #v-result .r4-head h2{font-size:24px}
+  html.ent #v-result ol.dc4>li{padding:11px 16px}
+}
+/* 가상인터뷰 요약 지표: 평균 관심도 칸은 좁게, 나머지 지표가 넓게 (빈 공간 줄임) */
+@media (min-width:1181px){
+  .ivst4:has(>.ivst4-k){grid-template-columns:minmax(120px,.55fr) repeat(calc(var(--n) - 1),minmax(0,1fr));gap:28px}
+  .ivst4>div+div{padding-left:28px;border-left:1px solid var(--ln4)}
+  .ivst4>div+div{margin-left:-14px}
+}
+/* 11/19 입력 화면: 입력 카드가 오른쪽 요약 패널 높이까지 늘어나 아래 빈 공간 없이 채움 (넘칠 때는 기존과 동일) */
+@media (min-width:1181px){
+  #v-build .b4-form{flex:1 1 auto}
+  #v-build .s4{flex:1 1 auto;justify-content:center;padding-top:22px;padding-bottom:24px}
+  #v-build .s4>.s4-h{margin-bottom:clamp(14px,2.2vh,26px)}
+  #v-build .b4-form,#v-build .b4-main{gap:clamp(14px,1.8vh,20px)}
+}
+/* 첫 화면 카드가 세로로 늘어날 때: 지역 카드 내용은 가운데, 판단 카드 4칸은 높이를 나눠 가짐 */
+@media (min-width:1181px){
+  html.ent #v-result #c-reg{display:flex;flex-direction:column}
+  html.ent #v-result #c-reg .reg4{align-items:center;align-content:center}
+  html.ent #v-result ol.dc4>li{justify-content:center}
+  html.ent #v-result ol.dc4 .src{margin-top:4px}
+}
+/* 11/19 AI 종합 판단 글씨 키움 + 수치 강조 */
+html.ent #v-result ol.dc4 .q{font-size:14px;font-weight:600}
+html.ent #v-result ol.dc4 b{font-size:20px;line-height:1.4}
+html.ent #v-result ol.dc4 b em{font-style:normal;color:var(--hot)}
+html.ent #v-result ol.dc4 .src .tag4{font-size:12px}
+@media (max-width:720px){html.ent #v-result ol.dc4 b{font-size:18px}}
+/* 11/19 가상인터뷰: 세로 여백 넉넉하게 */
+#c-iv.c4{padding-top:26px;padding-bottom:30px}
+#c-iv .c4-h{margin-bottom:20px}
+#c-iv .ivw4{gap:30px}
+#c-iv .ivq4w{row-gap:22px}
+#c-iv .ivq4 blockquote{padding:14px 16px;line-height:1.7}
+#c-iv .ivq4 figcaption{margin-top:10px}
+#c-iv .ivst4{padding-top:26px}
+#c-iv .ivst4 .c4-s{margin-bottom:12px}
+#c-iv .ivst4 .hb4.v{gap:12px}
+#c-iv .ivl4{margin-top:12px}
+#c-iv.c4{padding:30px 26px 34px}
+#c-iv .c4-h{margin-bottom:24px}
+#c-iv .ivw4{gap:36px}
+#c-iv .ivq4 blockquote{font-size:14px;padding:16px 18px}
+#c-iv .ivst4{padding-top:32px}
+#c-iv .ivst4 .c4-s{margin-bottom:14px}
+#c-iv .ivst4 .hb4.v{gap:15px}
+/* 11/19 핵심 결과 문구를 왼쪽 끝에서 조금 안쪽으로 */
+@media (min-width:1181px){html.ent #v-result .hero4>:first-child{padding-left:clamp(16px,3vw,56px)}}
+/* 11/19 핵심 결과 왼쪽 글씨: 카드가 세로로 늘어나는 만큼 화면 높이에 맞춰 키움 */
+@media (min-width:1181px){
+  html.ent #v-result .hero4 h1{font-size:clamp(38px,4.9vh,46px);margin-top:clamp(10px,1.4vh,16px)}
+  html.ent #v-result .hero4 .h4-line{font-size:clamp(15.5px,2vh,17px);margin:clamp(10px,1.4vh,16px) 0 clamp(12px,1.8vh,20px)}
+  html.ent #v-result .hero4 .hchip4{font-size:12.5px;padding:4px 10px}
+  html.ent #v-result .hero4>:first-child .more4{font-size:13px;padding:6px 12px}
+}
+/* 11/19 달력: 예전 화면용 .pv 스타일(여백 14px·flex)이 달력 미리보기 칸에 겹쳐 숫자가 아래로 밀리던 문제 */
+.month4 .d.pv{display:block;padding:1px 6px;border:0;gap:0;flex-direction:row}
+/* 11/19 결과 해석 시 유의사항: 한 카드 · 내용 높이만큼 */
+.note4 .note4c{padding:18px 22px;min-height:0;height:auto}
+.nt4l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.nt4l li{position:relative;padding-left:14px;font-size:13.5px;line-height:1.6;color:#3D3A47;word-break:keep-all}
+.nt4l li::before{content:'';position:absolute;left:2px;top:.65em;width:4px;height:4px;border-radius:50%;background:var(--mu4)}
+.nt4-ap{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--ln4);font-size:12.5px;color:var(--mu4);line-height:1.6}
+.nt4-ap+.nt4-ap{margin-top:4px;padding-top:0;border-top:0}
+.nt4-ap b{color:#3D3A47;font-weight:700;margin-right:8px}
+/* 11/19 소개 '결과 정리' 장면: 포함/미포함 비교를 보여주지 않음 — 막대 한 종류만, 비교 범례·차이 표시 숨김 */
+html.ent .sc-model.play[data-st="compare"] .ba{transform:translateX(-7px) scaleY(1)}
+html.ent .sc-model.play[data-st="compare"] .bb{transform:translateX(7px) scaleY(0)}
+html.ent .sc-model[data-st="compare"] :is(.lg-b,.gapchip){opacity:0}
