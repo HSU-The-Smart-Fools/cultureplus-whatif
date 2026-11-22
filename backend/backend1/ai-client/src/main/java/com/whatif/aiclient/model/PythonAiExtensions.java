@@ -11,6 +11,8 @@ public final class PythonAiExtensions {
  public static final String VERSION="python-ai-extensions.1";
  public static final String DISCLAIMER="본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.";
  private static final JsonMapper JSON=JsonMapper.builder().build();
+ /** segments.sample_quality=LOW (LG sex/age sample under 2,000): segments and simulation.target_audience are withheld, never shown as "reference". */
+ public static final String WITHHELD_LOW_SAMPLE="WITHHELD_LOW_SAMPLE";
  private static final List<String> KEYS=List.of("interview","goal_probability","simulation.target_audience","recommended_plan","decision_card","segments","simulation.lgu_insights");
  private PythonAiExtensions(){}
  /** Without the public L1 blocks and forecast date the decision card cannot be cross-checked: it stays withheld. */
@@ -32,12 +34,16 @@ public final class PythonAiExtensions {
    if(key.equals("interview")&&!Boolean.TRUE.equals(options.interview()))raw=JSON.createObjectNode().put("status","DISABLED").put("reason_code","NOT_REQUESTED");
    if(key.equals("interview")&&(raw.isMissingNode()||raw.isNull()))raw=JSON.createObjectNode().put("status","UNAVAILABLE").put("reason_code","LLM_NOT_CONFIGURED");
    if(raw.isMissingNode()||raw.isNull()){availability.put(key,"NOT_RETURNED_OR_NOT_CALCULABLE");continue;}
+   if(key.equals("segments")&&lowSample(raw)){availability.put(key,WITHHELD_LOW_SAMPLE);continue;}
    try{var value=project(key,raw);if(key.equals("goal_probability")&&value.path("goal").asLong()!=options.goalVisitors())bad();if(key.equals("interview")&&value.path("status").asString().equals("COMPLETED")&&value.path("n_personas").asInt()!=(options.nPersonas()==null?8:options.nPersonas()))bad();blocks.set(key,value);availability.put(key,"PROVIDED_ALLOWLISTED_FIELDS_ONLY");}
    catch(RuntimeException invalid){availability.put(key,"WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE");}
   }
+  // target_audience is built on the same LG sex/age composition: withheld with segments (KEYS order puts it first).
+  boolean low=WITHHELD_LOW_SAMPLE.equals(availability.path("segments").asString());
+  if(low&&blocks.remove("simulation.target_audience")!=null)availability.put("simulation.target_audience",WITHHELD_LOW_SAMPLE);
   // decision_card: only rows whose every number equals an already-public block value (DecisionCardProjection).
   if(publicInsightBlocks!=null&&referenceDate!=null){
-   var card=DecisionCardProjection.project(result.path("decision_card"),merged(publicInsightBlocks,blocks),referenceDate);
+   var card=DecisionCardProjection.project(result.path("decision_card"),merged(publicInsightBlocks,blocks),referenceDate,low);
    if(card!=null){blocks.set("decision_card",card);availability.put("decision_card","PROVIDED_ALLOWLISTED_FIELDS_ONLY");}
   }
   return out;
@@ -66,7 +72,8 @@ public final class PythonAiExtensions {
    case "goal_probability"->{integer(raw,o,"goal",1,1_000_000_000);choice(raw,o,"what",Set.of("총 관람객","목표층 인원"));number(raw,o,"predicted",0,1e12);number(raw,o,"probability_pct",0,100);choice(raw,o,"reading",Set.of("달성 가능성 높음","반반","달성 어려움"));}
    case "simulation.target_audience"->{o.put("label",text(raw,"label",80));for(String k:List.of("share_pct","baseline","with_program"))number(raw,o,k,0,k.equals("share_pct")?100:1e12);
     var w=raw.path("visitor_weighted");if(w.isObject()){var p=o.putObject("visitor_weighted");for(String k:List.of("share_pct","baseline","with_program"))number(w,p,k,0,k.equals("share_pct")?100:1e12);}}
-   case "segments"->{choice(raw,o,"sample_quality",Set.of("OK"));for(String k:List.of("top","all")){var rows=raw.path(k);if(!rows.isArray()||rows.size()>12)bad();var dst=o.putArray(k);for(var row:rows){var v=dst.addObject();String label=text(row,"segment",40);if(!label.matches("(?:20대 미만|20대|30대|40대|50대|60대 이상) (?:남성|여성)"))bad();v.put("segment",label);number(row,v,"expected_visitor_share_pct",0,100);number(row,v,"lg_presence_share_pct",0,100);}}}
+   case "segments"->{choice(raw,o,"sample_quality",Set.of("OK")); // LOW never reaches here (withheld in extract); sample_note is never published
+    for(String k:List.of("top","all")){var rows=raw.path(k);if(!rows.isArray()||rows.size()>12)bad();var dst=o.putArray(k);for(var row:rows){var v=dst.addObject();String label=text(row,"segment",40);if(!label.matches("(?:20대 미만|20대|30대|40대|50대|60대 이상) (?:남성|여성)"))bad();v.put("segment",label);number(row,v,"expected_visitor_share_pct",0,100);number(row,v,"lg_presence_share_pct",0,100);}}}
    case "simulation.lgu_insights"->{var catchment=o.putObject("catchment");var src=raw.path("catchment");for(String k:List.of("seoul_share_pct","outside_seoul_share_pct","same_name_district_unknown_city_pct"))if(src.has(k))number(src,catchment,k,0,100);
     if(raw.path("signal_quality").isObject()){var quality=o.putObject("signal_quality");choice(raw.path("signal_quality"),quality,"level",Set.of("HIGH","LOW"));}
     if(raw.path("promotion_gaps").isObject()){var gaps=o.putObject("promotion_gaps");for(String name:List.of("under_reached","strong_areas")){var values=raw.path("promotion_gaps").path(name);if(!values.isArray()||values.size()>25)bad();var list=gaps.putArray(name);for(var value:values){var item=list.addObject();String district=text(value,"district",30);if(!district.matches("[가-힣]{1,12}[구시군](?:\\(동명 구·시도 불명\\))?"))bad();item.put("district",district);number(value,item,"this_pct",0,100);number(value,item,"same_type_avg_pct",0,100);number(value,item,"index",0,1e6);}}}
@@ -94,15 +101,19 @@ public final class PythonAiExtensions {
   boolean enabled=req.path("interview").asBoolean();Integer n=enabled?req.path("n_personas").asInt():null;Long goal=req.has("goal_visitors")?req.path("goal_visitors").asLong():null;
   if(enabled&&(n<4||n>24)||goal!=null&&(goal<1||goal>1_000_000_000L))bad();
   var source=JSON.createObjectNode();source.putObject("simulation");var blocks=extension.path("blocks");if(!blocks.isObject())bad();
+  var av=extension.path("availability");if(!av.isObject()||av.size()!=KEYS.size())bad();
+  boolean low=WITHHELD_LOW_SAMPLE.equals(av.path("segments").asString());
+  if(WITHHELD_LOW_SAMPLE.equals(av.path("simulation.target_audience").asString())&&!low||low&&blocks.has("simulation.target_audience"))bad();
   var iv=blocks.path("interview");if(iv.isObject()){if(!enabled&&!iv.path("status").asString().equals("DISABLED")||enabled&&iv.path("status").asString().equals("DISABLED"))bad();if(iv.path("status").asString().equals("COMPLETED")&&iv.path("n_personas").asInt()!=n)bad();}
   if(blocks.has("goal_probability")&&(goal==null||blocks.path("goal_probability").path("goal").asLong()!=goal))bad();
   for(var entry:blocks.properties()){String k=entry.getKey();
-   if(k.equals("decision_card")){if(insightBlocks==null||!DecisionCardProjection.validStored(entry.getValue(),merged(insightBlocks,blocks)))bad();continue;}
+   if(k.equals("decision_card")){if(insightBlocks==null||!DecisionCardProjection.validStored(entry.getValue(),merged(insightBlocks,blocks),low))bad();continue;}
    if(!KEYS.contains(k)||!JSON.readTree(project(k,entry.getValue()).toString()).equals(JSON.readTree(entry.getValue().toString())))bad();if(k.startsWith("simulation."))((ObjectNode)source.get("simulation")).set(k.substring(11),entry.getValue());else source.set(k,entry.getValue());}
   var expected=extract(source,new AiOptions(enabled,n,goal));expected.set("blocks",blocks);expected.set("availability",extension.path("availability"));
-  var av=extension.path("availability");if(!av.isObject()||av.size()!=KEYS.size())bad();for(String k:KEYS){String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason))bad();}
+  for(String k:KEYS){String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)&&!(reason.equals(WITHHELD_LOW_SAMPLE)&&Set.of("segments","simulation.target_audience").contains(k)))bad();}
   if(!JSON.readTree(expected.toString()).equals(JSON.readTree(extension.toString())))bad();
  }
+ private static boolean lowSample(JsonNode segments){return segments.path("sample_quality").isString()&&"LOW".equals(segments.path("sample_quality").asString());}
  private static String safe(String s,int max){if(s==null||s.length()>max||s.matches("(?s).*(?:https?://|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|[A-Za-z]:[\\\\/]|(?:010|011)[ -]?[0-9]{3,4}[ -]?[0-9]{4}|(?:sk-|ghp_)[A-Za-z0-9_-]{12,}).*"))bad();return s;}
  private static String text(JsonNode n,String k,int max){if(!n.path(k).isString())bad();return safe(n.get(k).asString(),max);}
  private static void choice(JsonNode n,ObjectNode o,String k,Set<String> allowed){String s=text(n,k,80);if(!allowed.contains(s))bad();o.put(k,s);}

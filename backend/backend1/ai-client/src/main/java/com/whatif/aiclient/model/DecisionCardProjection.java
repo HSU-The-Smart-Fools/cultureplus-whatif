@@ -59,12 +59,21 @@ public final class DecisionCardProjection {
      * @return the reviewed card, or {@code null} when no row can be published (caller keeps the block withheld)
      */
     public static ObjectNode project(JsonNode raw, JsonNode publicBlocks, LocalDate referenceDate) {
+        return project(raw, publicBlocks, referenceDate, false);
+    }
+
+    /**
+     * @param segmentsLowSample segments was withheld as {@code WITHHELD_LOW_SAMPLE}: the "누가 올까" row (sex/age composition %
+     *                          and the target-audience size built on it) is dropped even if it would otherwise cross-check
+     */
+    public static ObjectNode project(JsonNode raw, JsonNode publicBlocks, LocalDate referenceDate, boolean segmentsLowSample) {
         if (raw == null || !raw.isObject() || referenceDate == null || !"A".equals(raw.path("tier").asString(""))) return null;
         JsonNode rows = raw.path("rows");
         if (!rows.isArray() || rows.size() > 12) return null;
         var kept = new ArrayList<ObjectNode>();
         for (JsonNode row : rows) {
             ObjectNode out;
+            if (segmentsLowSample && Q_WHO.equals(row.path("question").asString(""))) continue;
             try { out = row(row, publicBlocks, referenceDate); } catch (RuntimeException unreviewed) { out = null; }
             if (out != null) kept.add(out);
         }
@@ -78,7 +87,9 @@ public final class DecisionCardProjection {
     }
 
     /** Stored value must be exactly what {@link #project} returns for it (no extra fields, no edited numbers). */
-    public static boolean validStored(JsonNode stored, JsonNode publicBlocks) {
+    public static boolean validStored(JsonNode stored, JsonNode publicBlocks) { return validStored(stored, publicBlocks, false); }
+
+    public static boolean validStored(JsonNode stored, JsonNode publicBlocks, boolean segmentsLowSample) {
         try {
             if (stored == null || !stored.isObject()) return false;
             var names = new java.util.HashSet<String>(); stored.propertyNames().forEach(names::add);
@@ -87,7 +98,7 @@ public final class DecisionCardProjection {
                 var keys = new java.util.HashSet<String>(); r.propertyNames().forEach(keys::add);
                 if (!Set.of("question", "answer", "basis", "reliability").containsAll(keys)) return false;
             }
-            var again = project(stored, publicBlocks, LocalDate.parse(stored.path("reference_date").asString()));
+            var again = project(stored, publicBlocks, LocalDate.parse(stored.path("reference_date").asString()), segmentsLowSample);
             return again != null && JSON.readTree(again.toString()).equals(JSON.readTree(stored.toString()));
         } catch (RuntimeException e) { return false; }
     }

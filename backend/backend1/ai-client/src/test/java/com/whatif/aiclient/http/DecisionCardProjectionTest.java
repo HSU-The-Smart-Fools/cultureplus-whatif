@@ -101,6 +101,15 @@ class DecisionCardProjectionTest {
         assertNull(DecisionCardProjection.project(noAnswer, blocks(), REF));
     }
 
+    @Test void lowSampleDropsWhoRowEvenWhenItCrossChecks() {
+        var card = DecisionCardProjection.project(raw(), blocks(), REF, true);
+        assertEquals(4, card.path("rows").size());
+        assertFalse(card.toString().contains("누가 올까"));
+        assertFalse(card.toString().contains("30대 여성"));
+        assertTrue(DecisionCardProjection.validStored(card, blocks(), true));
+        assertFalse(DecisionCardProjection.validStored(DecisionCardProjection.project(raw(), blocks(), REF), blocks(), true));
+    }
+
     @Test void tamperedStoredCardIsRejected() {
         var card = DecisionCardProjection.project(raw(), blocks(), REF);
         var extra = card.deepCopy(); ((ObjectNode) extra.at("/rows/0")).put("lg", "x");
