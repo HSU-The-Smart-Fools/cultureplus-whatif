@@ -53,11 +53,18 @@ class OpenAiInterviewDispatchTest {
             }
         }
     }
-    @Test void tlsFailureInsideTheTunnelIsNotSent()throws Exception{
-        try(var proxy=new RawPeer(c->{try{c.readHead();c.write("HTTP/1.1 200 Connection Established\r\n\r\n");c.write("this is not TLS\r\n\r\n");Thread.sleep(200);}catch(Exception ignored){}})){
-            var ledger=new TestInterviewLedger();var audit=new ArrayList<Map<String,Object>>();
-            var r=viaProxy(proxy.port(),audit,ledger).obtain(expected(true,4),Duration.ofSeconds(10));
-            assertEquals("PROVIDER_UNAVAILABLE",r.path("reason_code").asString());assertEquals("NOT_SENT",audit.getLast().get("dispatch"));assertEquals(0,ledger.used());assertFalse(proxy.seen.toString().contains(KEY));
+    @Test void tlsFailureInsideTheTunnelIsRefundedOnlyIfTheBodyWasUntouched()throws Exception{
+        // java.net.http may request the body while TLS is still negotiating (timing-dependent). Whichever way it goes,
+        // the ledger must agree with the gate, and nothing readable (key/body) can leave before TLS exists.
+        for(boolean waitForClientHello:new boolean[]{false,true}){
+            try(var proxy=new RawPeer(c->{try{c.readHead();c.write("HTTP/1.1 200 Connection Established\r\n\r\n");if(waitForClientHello)c.s().getInputStream().read(new byte[512]);
+                    c.write("this is not TLS\r\n\r\n");Thread.sleep(200);}catch(Exception ignored){}})){
+                var ledger=new TestInterviewLedger();var audit=new ArrayList<Map<String,Object>>();
+                var r=viaProxy(proxy.port(),audit,ledger).obtain(expected(true,4),Duration.ofSeconds(10));
+                assertEquals("PROVIDER_UNAVAILABLE",r.path("reason_code").asString());
+                var dispatch=audit.getLast().get("dispatch");assertTrue(Set.of("NOT_SENT","SENT").contains(dispatch));
+                assertEquals("NOT_SENT".equals(dispatch)?0:1,ledger.used());assertFalse(proxy.seen.toString().contains(KEY));
+            }
         }
     }
     @Test void deadlineBeforeConnectIsNotSent()throws Exception{
@@ -91,6 +98,33 @@ class OpenAiInterviewDispatchTest {
             var ledger=new TestInterviewLedger();var audit=new ArrayList<Map<String,Object>>();
             assertEquals("COMPLETED",direct(server.baseUrl(),audit,ledger).obtain(expected(true,4),Duration.ofSeconds(10)).path("status").asString());
             assertEquals("SENT",audit.getLast().get("dispatch"));assertEquals(1,ledger.used());
+        }
+    }
+    /** Collects what one subscription receives: body bytes, completion, or the refusal error. */
+    static final class Probe implements Flow.Subscriber<java.nio.ByteBuffer>{
+        final StringBuilder body=new StringBuilder();final CompletableFuture<Throwable> end=new CompletableFuture<>();
+        public void onSubscribe(Flow.Subscription s){s.request(Long.MAX_VALUE);}
+        public void onNext(java.nio.ByteBuffer b){body.append(StandardCharsets.UTF_8.decode(b));}
+        public void onError(Throwable t){end.complete(t);}
+        public void onComplete(){end.complete(null);}
+    }
+    @Test void bodyIsHandedOverAtMostOnce()throws Exception{
+        // JDK 21.0.13+ re-sends a POST on its own when an HTTP/2 GOAWAY marks the stream unprocessed (and any JDK does
+        // with jdk.httpclient.enableAllMethodRetry). Such a re-send is a second subscription: it must get no bytes.
+        var gate=new OpenAiInterviewGateway.GatedBody("{\"once\":true}");
+        var first=new Probe();gate.subscribe(first);assertNull(first.end.get(1,TimeUnit.SECONDS));assertEquals("{\"once\":true}",first.body.toString());
+        var second=new Probe();gate.subscribe(second);
+        assertInstanceOf(IOException.class,second.end.get(1,TimeUnit.SECONDS));assertEquals("",second.body.toString());
+        assertFalse(gate.closeIfUnsent());// already sent once: stays SENT, never refunded
+    }
+    @Test void lostResponseIsTransmittedExactlyOnce()throws Exception{
+        var bodies=new java.util.concurrent.atomic.AtomicInteger();
+        try(var peer=new RawPeer(c->{try{var head=c.readHead();if(!head.startsWith("POST"))return;int n=Integer.parseInt(head.lines().filter(l->l.toLowerCase(Locale.ROOT).startsWith("content-length:")).findFirst().orElseThrow().substring(15).trim());
+                if(c.s().getInputStream().readNBytes(n).length==n)bodies.incrementAndGet();}catch(Exception ignored){}})){
+            var ledger=new TestInterviewLedger();var audit=new ArrayList<Map<String,Object>>();
+            direct(URI.create("http://127.0.0.1:"+peer.port()+"/v1/chat/completions"),audit,ledger).obtain(expected(true,4),Duration.ofSeconds(10));
+            Thread.sleep(300);
+            assertEquals(1,bodies.get());assertEquals("SENT",audit.getLast().get("dispatch"));assertEquals(1,ledger.used());
         }
     }
     @Test void closedGateRefusesALateSubscription()throws Exception{

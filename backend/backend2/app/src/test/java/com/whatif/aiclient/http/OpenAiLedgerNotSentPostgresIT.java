@@ -68,6 +68,40 @@ class OpenAiLedgerNotSentPostgresIT {
         // A forged NOT_SENT on a completed row cannot reopen the cap.
         finish(l,"SIM_C1","PROVIDER_UNAVAILABLE","NOT_SENT");assertEquals(3,used());
     }
+    /** One COMPLETED call first, so a double decrement would be visible (greatest(0,..) cannot hide it). */
+    void oneCompletedCall(InterviewCallLedger l){reserve(l,"SIM_DONE");l.finish("SIM_DONE",FP,Map.of("outcome","COMPLETED","usage_known",true,"prompt_tokens",100L,"completion_tokens",200L,"estimated_cost_usd",new BigDecimal("0.00011"),"dispatch","SENT"),PythonInterviewGateway.unavailable("NOT_REQUESTED"));}
+    String state(String id){return db.queryForObject("SELECT state FROM openai_interview_attempt WHERE simulation_id=?",String.class,id);}
+
+    @Test void duplicateNotSentFinishReleasesOnce(){
+        var l=store();oneCompletedCall(l);reserve(l,"SIM_DUP");assertEquals(2,used());
+        finish(l,"SIM_DUP","PROVIDER_UNAVAILABLE","NOT_SENT");finish(store(),"SIM_DUP","PROVIDER_UNAVAILABLE","NOT_SENT");
+        assertEquals(1,used());assertEquals(0,new BigDecimal("0.00011").compareTo(committed()));assertEquals("FAILED",state("SIM_DUP"));
+    }
+    @Test void otherFingerprintCannotReleaseOrChangeTheRow(){
+        var l=store();oneCompletedCall(l);reserve(l,"SIM_FP");
+        l.finish("SIM_FP","b".repeat(64),Map.of("outcome","PROVIDER_UNAVAILABLE","usage_known",false,"dispatch","NOT_SENT"),PythonInterviewGateway.unavailable("PROVIDER_UNAVAILABLE"));
+        assertEquals(2,used());assertEquals("SENT",state("SIM_FP"));
+    }
+    @Test void concurrentNotSentFinishesReleaseExactlyOnce()throws Exception{
+        var l=store();oneCompletedCall(l);reserve(l,"SIM_RACE");
+        var start=new java.util.concurrent.CyclicBarrier(4);var pool=java.util.concurrent.Executors.newFixedThreadPool(4);
+        try{var futures=new ArrayList<java.util.concurrent.Future<?>>();
+            for(int i=0;i<4;i++)futures.add(pool.submit(()->{start.await();try{finish(store(),"SIM_RACE","PROVIDER_UNAVAILABLE","NOT_SENT");}catch(RuntimeException lockTimeout){/* a loser may time out; never refunds */}return null;}));
+            for(var f:futures)f.get(20,java.util.concurrent.TimeUnit.SECONDS);
+        }finally{pool.shutdownNow();}
+        assertEquals(1,used());assertEquals("FAILED",state("SIM_RACE"));
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM openai_interview_attempt WHERE simulation_id='SIM_RACE'",Long.class));
+    }
+    @Test void operatorReleaseRacingAFinishNeverRefundsTwice()throws Exception{
+        // OPENAI_INTERVIEW.md manual procedure: UPDATE ... SET state='FAILED' without touching the budget row.
+        var l=store();oneCompletedCall(l);reserve(l,"SIM_OP");
+        try(var op=source.getConnection()){op.setAutoCommit(false);
+            try(var st=op.prepareStatement("UPDATE openai_interview_attempt SET state='FAILED',outcome='SENT_NO_FINISH;OPERATOR_RELEASED' WHERE simulation_id='SIM_OP' AND state IN ('SENT','UNCERTAIN')")){assertEquals(1,st.executeUpdate());}
+            var finisher=java.util.concurrent.CompletableFuture.runAsync(()->{try{finish(store(),"SIM_OP","PROVIDER_UNAVAILABLE","NOT_SENT");}catch(RuntimeException lockTimeout){/* no refund either way */}});
+            Thread.sleep(300);op.commit();finisher.get(10,java.util.concurrent.TimeUnit.SECONDS);
+        }
+        assertEquals(2,used());assertEquals("SENT_NO_FINISH;OPERATOR_RELEASED",db.queryForObject("SELECT outcome FROM openai_interview_attempt WHERE simulation_id='SIM_OP'",String.class));
+    }
     @Test void gatewayWithRealLedgerKeepsBudgetThroughRefusalsThenStopsAtThree()throws Exception{
         var refused=new OpenAiInterviewGateway(URI.create("http://127.0.0.1:"+closedPort()+"/v1/chat/completions"),"synthetic-only","gpt-6-luna",Duration.ofSeconds(6),3,r->{}).withLedger(store());
         for(int i=0;i<4;i++)assertEquals("PROVIDER_UNAVAILABLE",refused.obtain(OpenAiInterviewGatewayTest.withId(OpenAiInterviewGatewayTest.expected(true,4),"SIM_DOWN_"+i),Duration.ofSeconds(10)).path("reason_code").asString());
