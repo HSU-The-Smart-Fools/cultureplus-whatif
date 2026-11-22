@@ -48,6 +48,13 @@ relay는 비스트리밍 응답을 기다리는 동안 데이터가 오가지 �
 
 로컬 격리 시연은 `deploy/local-ai-demo/compose.openai.yml`을 명시적으로 추가한다. 기본 Compose는 외부에 연결하지 않는다. API 키는 Backend에만 읽기 전용 마운트된다. Python/DB의 network=none을 유지한다. 새 relay는 api.openai.com:443 CONNECT만 허용하고 JVM이 TLS 인증서를 끝까지 검증한다. relay에는 키/모델/LG 자료를 마운트하지 않는다. `DEMO_OPENAI_SECRET_FILE`에는 Git 밖의 Secret 파일 경로, `DEMO_OPENAI_MODEL`에는 모델명을 설정한다. 별도 시험 인스턴스에서 실행한다.
 
+운용은 `start-openai-demo.ps1`와 `demo-ops.ps1`(Linux는 `demo-ops.sh`)로 한다.
+- 최초 기동: `start-openai-demo.ps1 -PrivateDir <dir> -SecretFile <키 파일>`. 현재 소스로 배포본과 인스턴스 전용 이미지(`cultureplus-demo-backend:openai-<id>`)를 만들고, `<dir>/openai.env`에 비밀 파일 경로·모델·이미지 이름과 검증한 이미지 ID·JDK 버전·소스 커밋을 기록한다(키 값은 기록하지 않음).
+- 재기동: `start-openai-demo.ps1 -PrivateDir <dir>`. 기록된 이미지를 그대로 쓰며 Gradle·이미지 빌드를 하지 않는다. 태그가 다른 이미지로 바뀌었으면 기동을 거부한다. 새 이미지는 `-Rebuild`로만 만들며, 이때 backend 컨테이너만 새 이미지로 교체한다. 이전 이미지는 `<tag>-previous`로 남기고, 새 이미지가 기동·검증되기 전에는 `openai.env` 기록을 바꾸지 않는다. Gradle·이미지 빌드가 실패하면 아무것도 바뀌지 않고, 새 이미지가 검사·기동에 실패하면 태그·기록·backend를 이전 이미지로 자동 복귀한다. backend가 기록과 다른 이미지로 떠 있으면 재기동 시 backend만 기록된 이미지로 다시 만든다.
+- `demo-ops.ps1 -Action status|logs|restart-backend|stop`은 `openai.env`가 있으면 `openai-bridge`·`openai-egress`를 함께 다룬다. `stop`은 볼륨을 지우지 않고, 같은 프로젝트의 남은 relay 컨테이너까지 정리한다.
+- 두 PowerShell 스크립트는 Windows PowerShell 5.1에서 출력을 리디렉션해도(`*> log`) Docker 진행 메시지 때문에 중단되지 않는다.
+- Compose는 셸 환경변수를 `--env-file`보다 우선하므로, `DEMO_BACKEND_IMAGE`·`DEMO_OPENAI_*`·`DEMO_INSTANCE_ID` 등 인스턴스 파일이 정하는 변수가 셸에 남아 있으면 세 스크립트(`demo-ops.sh` 포함) 모두 실행을 거부한다.
+
 ## 검증·실패·기록
 
 - 답변 수/연속 index/관심도1~5/방문 의향 enum/필수 문자열·허용 길이·민감 패턴을 검증한다. 부분 답변·반올림한 인원·부족한 인원을 채워 반환하지 않는다.
