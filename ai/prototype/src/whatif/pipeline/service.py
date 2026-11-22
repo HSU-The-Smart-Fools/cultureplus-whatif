@@ -412,7 +412,7 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     parsed.update({"closed": cl, "goal": gl, "closed_text": closed or ""})
     plan = {"facility": fac["facility"], "program_name": program_name or "신규 프로그램", "event_type": "EXHIBITION",
             "start_date": per["start_date"], "end_date": per["end_date"], "days_of_week": cl["days_of_week"],
-            "closed_dates": cl["closed_dates"], "target": gl["target"] or {"ages": ["20대"]}}
+            "closed_dates": cl["closed_dates"], "target": gl["target"]}
     if description:
         plan["description"] = description
     if fee:
@@ -508,13 +508,29 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     out["checks"] = eng.check_plan(plan, retriever=_RET)
     first, last = planning_window()
     out["planning_window"] = {"first_date": first.isoformat(), "last_date": last.isoformat(), "max_program_days": 182}
-    if search_alternatives:
-        out["best_windows"] = eng.best_windows(plan, str(first), str(last),
-                                               objective=gl["objective"], step_days=14)
-    # v3: duration what-if (same start, -4/-2/+2/+4 weeks), validated in exp_duration.py
-    _use_t = bool(gl["target"] and ((sim.get("target_audience") or {}).get("visitor_weighted") or {}).get("with_program")
-                  and gl.get("goal_visitors"))
-    out["duration_options"] = enhance.duration_options(eng, plan, sim, gl.get("goal_visitors"), _use_t, max_end=str(last), max_days=182)
+    exhibition_rec = None
+    if include_program_attendance and _pa_est and gl["objective"] != "delta":
+        import exhibition_planning
+        windows, duration, exhibition_rec = exhibition_planning.compare(
+            eng, pa, plan, closed, first, last, search_alternatives,
+            gl.get("goal_visitors") if not gl.get("target") else None, sim, _pa_est, frame0)
+        if _pa_goal_p is not None:
+            out["goal_probability"] = {
+                "goal": gl["goal_visitors"], "what": "전시 참여자", "predicted": windows["current"]["value"],
+                "probability_pct": _pa_goal_p,
+                "reading": "달성 가능성 높음" if _pa_goal_p >= 70 else "반반" if _pa_goal_p >= 40 else "달성 어려움",
+                "method": "과거 전시 참여자 예측 오차 분포로 계산"}
+        if search_alternatives:
+            out["best_windows"] = windows
+        out["duration_options"] = duration
+    else:
+        if search_alternatives:
+            out["best_windows"] = eng.best_windows(plan, str(first), str(last),
+                                                   objective=gl["objective"], step_days=14)
+        # v3: duration what-if (same start, -4/-2/+2/+4 weeks), validated in exp_duration.py
+        _use_t = bool(gl["target"] and ((sim.get("target_audience") or {}).get("visitor_weighted") or {}).get("with_program")
+                      and gl.get("goal_visitors"))
+        out["duration_options"] = enhance.duration_options(eng, plan, sim, gl.get("goal_visitors"), _use_t, max_end=str(last), max_days=182)
     out["explain"] = X.explain(eng, plan)
     out["sensitivity"] = X.sensitivity(eng, plan)
     out["scorecard"] = X.scorecard(eng, plan["facility"])
@@ -530,7 +546,7 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     out["weekday_contribution"] = integrate.weekday_contribution(eng, plan)
     out["segments"] = integrate.segment_ranking(eng, E.FACILITIES[plan["facility"]][1].lstrip("0"), months)
     out["decision_card"] = integrate.build_card(out, eng)
-    if _pa_est:   # v4: 기존 '목표 인원' 행의 문장에만 전시 기준 수치를 덧붙임(행·키 추가 없음)
+    if _pa_est and not exhibition_rec:   # v4: 기존 '목표 인원' 행의 문장에만 전시 기준 수치를 덧붙임(행·키 추가 없음)
         import program_attendance as PA
         for row in out["decision_card"].get("rows", []):
             if row.get("question") == "목표 인원을 달성할 수 있나" and isinstance(row.get("simulator"), str):
@@ -539,18 +555,17 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     facts["explain"] = out["explain"]["drivers"]
     facts["sensitivity"] = {"robustness": out["sensitivity"]["robustness"], "spread_pct": out["sensitivity"]["max_min_spread_pct"]}
     out["report"] = advisor.llm_report(facts)
-    if _pa_est:   # v4: 보고서에 '이 전시 프로그램 예상 참여 인원' 절 삽입(결론 다음)
+    if _pa_est:   # v4: 전시 참여 추정을 시설 전체 결과보다 먼저 제시
         import program_attendance as PA
         md = PA.markdown(_pa_est, _pa_upd, gl.get("goal_visitors") if _pa_goal_p is not None else None, _pa_goal_p)
         t = out["report"].get("text") or ""
-        mark = "\n**왜 이 숫자인가"
-        out["report"]["text"] = (t.replace(mark, "\n\n" + md + "\n" + mark, 1) if mark in t else t.rstrip() + "\n\n" + md)
+        out["report"]["text"] = md + "\n\n" + t
     card_md = integrate.card_markdown(out["decision_card"])
     if card_md:
         out["report"]["text"] = out["report"]["text"].rstrip() + "\n\n" + card_md
     # v3: 추천 기획안 — validated levers merged into one revised plan and re-simulated (recommend.py)
     import recommend
-    out["recommended_plan"] = _safe_rec(lambda: recommend.recommend_a(out, eng, closed))
+    out["recommended_plan"] = exhibition_rec or _safe_rec(lambda: recommend.recommend_a(out, eng, closed))
     out.setdefault("notices", []).append("미래 예측은 과거 관람 패턴과 평년 날씨에 기반한 참고값입니다. 장기 예측 정확도는 검증되지 않았습니다.")
     rmd = recommend.markdown(out["recommended_plan"])
     if rmd:

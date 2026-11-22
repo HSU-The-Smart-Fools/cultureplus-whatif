@@ -236,10 +236,10 @@ for c in B:
         hp = hist_per_day(fac, months)
         per = s["baseline_visitors"] / max(nind, 1)
         ck["level_plausible_0.3x_3x_of_2025"] = bool(np.isnan(hp) or 0.3 * hp <= per <= 3 * hp)
-        ta = sim["target_audience"]
+        ta = sim.get("target_audience") or {}
         vw = ta.get("visitor_weighted") or {}
         ck["target_le_total"] = (vw.get("with_program") or 0) <= s["with_program_visitors"]
-        if plan["target"].get("ages") and set(plan["target"]["ages"]) == set(E.AGES) and not plan["target"].get("sex"):
+        if (plan.get("target") or {}).get("ages") and set(plan["target"]["ages"]) == set(E.AGES) and not plan["target"].get("sex"):
             ck["all_ages_share_100"] = abs(vw.get("share_pct", 100) - 100) < 1
         bw = o["best_windows"]
         vals = [x["objective_value"] for x in bw["top"]]

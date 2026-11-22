@@ -225,6 +225,9 @@ def markdown(r: dict) -> str:
     if not r or r.get("status") != "COMPLETED":
         return ""
     c, n = r["result"]["current"], r["result"]["recommended"]
+    if "participants" in c:
+        return (f"## 추천 기획안 · 예상 전시 참여자\n- 현재안 {c['start_date']}~{c['end_date']}: {c['participants']:,}명"
+                f"\n- 추천안 {n['start_date']}~{n['end_date']}: {n['participants']:,}명")
     fmt80 = lambda m: (f" (80% 범위 {m['visitors_80'][0]:,}~{m['visitors_80'][1]:,}명)" if m.get("visitors_80") else
                        f" (80% 참고구간 {m['band80'][0]:,}~{m['band80'][1]:,}명)" if m.get("band80") else "")
     L = ["## 추천 기획안 (현재안 → 추천안, 다시 계산)", "", f"**판단: {r['verdict']}**", "",

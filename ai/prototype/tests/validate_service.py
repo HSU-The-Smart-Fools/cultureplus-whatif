@@ -135,7 +135,8 @@ for c in CASES:
             ck["interval_contains_point"] = sim["uncertainty"]["baseline_80"][0] <= s["baseline_visitors"] <= sim["uncertainty"]["baseline_80"][1]
             if exp.get("ages"):
                 ck["goal_to_target"] = o["plan"]["target"]["ages"] == exp["ages"]
-            ck["target_visitor_weighted"] = sim["target_audience"].get("visitor_weighted") is not None
+            target = sim.get("target_audience")
+            ck["target_visitor_weighted"] = (target or {}).get("visitor_weighted") is not None if p["goal"]["target"] else target is None
             ck["best_windows_objective"] = o["best_windows"]["objective"] == p["goal"]["objective"] and len(o["best_windows"]["top"]) > 0
             ck["checks_present"] = len(o["checks"]["items"]) >= 3
             ck["explain_drivers"] = len(o["explain"]["drivers"]) == 5
@@ -148,9 +149,9 @@ for c in CASES:
             ck["card_rows_ge_4"] = len(rows) >= 4
             wc = o.get("weekday_contribution", {})
             ck["weekday_sum_matches_total"] = abs(sum(r["visitors"] for r in wc.get("rows", [])) - s["with_program_visitors"]) <= 10 * len(wc.get("rows", [1]))
-            vw = sim["target_audience"].get("visitor_weighted") or {}
+            vw = (target or {}).get("visitor_weighted") or {}
             who = next((r for q, r in rows.items() if q.startswith("누가")), None)
-            ck["card_target_number_from_simulator"] = who is not None and f"{vw.get('with_program', 0):,}명" in who["answer"]
+            ck["card_target_number_from_simulator"] = who is not None and (f"{vw['with_program']:,}명" in who["answer"] if vw else "목표층 약" not in who["answer"])
             when = next((r for q, r in rows.items() if q.startswith("언제")), None)
             ck["card_period_not_from_interview"] = when is not None and "사용 안 함" in when["interview"]
             ck["segments_sum_100"] = abs(sum(x["expected_visitor_share_pct"] for x in o.get("segments", {}).get("all", [])) - 100) < 1.5

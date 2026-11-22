@@ -63,7 +63,7 @@ public final class PythonAiExtensions {
     for(String k:List.of("intent_pct","barrier_pct","channel_pct")){var src=s.path(k);if(!src.isObject())continue;var dst=summary.putObject(k);if(src.size()>20)bad();for(var entry:src.properties()){safe(entry.getKey(),80);if(!entry.getValue().isNumber())bad();double v=entry.getValue().doubleValue();if(!Double.isFinite(v)||v<0||v>100)bad();dst.set(entry.getKey(),entry.getValue());}}
     if(s.path("quotes").isArray()){var quotes=summary.putArray("quotes");int i=0;for(var q:s.path("quotes")){if(++i>5)break;quotes.add(q.isString()?safe(q.asString(),600):text(q,"text",600));}}
    }
-   case "goal_probability"->{integer(raw,o,"goal",1,1_000_000_000);choice(raw,o,"what",Set.of("총 관람객","목표층 인원"));number(raw,o,"predicted",0,1e12);number(raw,o,"probability_pct",0,100);choice(raw,o,"reading",Set.of("달성 가능성 높음","반반","달성 어려움"));}
+   case "goal_probability"->{integer(raw,o,"goal",1,1_000_000_000);choice(raw,o,"what",Set.of("총 관람객","목표층 인원","전시 참여자"));number(raw,o,"predicted",0,1e12);number(raw,o,"probability_pct",0,100);choice(raw,o,"reading",Set.of("달성 가능성 높음","반반","달성 어려움"));}
    case "simulation.target_audience"->{o.put("label",text(raw,"label",80));for(String k:List.of("share_pct","baseline","with_program"))number(raw,o,k,0,k.equals("share_pct")?100:1e12);
     var w=raw.path("visitor_weighted");if(w.isObject()){var p=o.putObject("visitor_weighted");for(String k:List.of("share_pct","baseline","with_program"))number(w,p,k,0,k.equals("share_pct")?100:1e12);}}
    case "segments"->{choice(raw,o,"sample_quality",Set.of("OK"));for(String k:List.of("top","all")){var rows=raw.path(k);if(!rows.isArray()||rows.size()>12)bad();var dst=o.putArray(k);for(var row:rows){var v=dst.addObject();String label=text(row,"segment",40);if(!label.matches("(?:20대 미만|20대|30대|40대|50대|60대 이상) (?:남성|여성)"))bad();v.put("segment",label);number(row,v,"expected_visitor_share_pct",0,100);number(row,v,"lg_presence_share_pct",0,100);}}}
@@ -74,7 +74,12 @@ public final class PythonAiExtensions {
    case "recommended_plan"->{String status=text(raw,"status",30);choice(raw,o,"status",Set.of("COMPLETED","NOT_AVAILABLE"));if(!status.equals("COMPLETED"))break;choice(raw,o,"tier",Set.of("A"));integer(raw,o,"adopted_changes",0,20);
     String verdict=text(raw,"verdict",100);if(!verdict.matches("현재안 유지 권장\\(검증 기준을 넘는 개선 없음\\)|[0-9]{1,2}개 항목 조정 권장"))bad();o.put("verdict",verdict);
     var rp=raw.path("recommended_plan");var p=o.putObject("recommended_plan");for(String k:List.of("start_date","end_date")){String d=text(rp,k,10);java.time.LocalDate.parse(d);p.put(k,d);}integer(rp,p,"operating_days",0,366);
-    var res=o.putObject("result");for(String k:List.of("current","recommended")){var src=raw.path("result").path(k);var dst=res.putObject(k);for(String f:List.of("visitors","operating_days","target_visitors","goal_probability_pct"))if(src.has(f)&&!src.get(f).isNull())number(src,dst,f,0,f.equals("goal_probability_pct")?100:1e12);}for(String k:List.of("visitors_change_pct","target_change_pct"))if(raw.path("result").has(k)&&!raw.path("result").get(k).isNull())number(raw.path("result"),res,k,-1e12,1e12);
+    if(raw.has("lg_comparison")){
+     var comparison=raw.get("lg_comparison");var lg=o.putObject("lg_comparison");
+     for(String k:List.of("start_date","end_date"))lg.put(k,java.time.LocalDate.parse(text(comparison,k,10)).toString());
+     for(String k:List.of("current_pct","alternative_pct"))number(comparison,lg,k,0,100);
+    }
+    var res=o.putObject("result");for(String k:List.of("current","recommended")){var src=raw.path("result").path(k);var dst=res.putObject(k);for(String f:List.of("visitors","participants","operating_days","target_visitors","goal_probability_pct"))if(src.has(f)&&!src.get(f).isNull())number(src,dst,f,0,f.equals("goal_probability_pct")?100:1e12);}for(String k:List.of("visitors_change_pct","target_change_pct"))if(raw.path("result").has(k)&&!raw.path("result").get(k).isNull())number(raw.path("result"),res,k,-1e12,1e12);
    }
    default->bad();
   }return o;

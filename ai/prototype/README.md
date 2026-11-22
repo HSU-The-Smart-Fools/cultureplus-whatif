@@ -179,6 +179,9 @@ python -X utf8 scripts/cli.py health        # 실행 환경 점검 (JSON)
 | `program_name`, `description`, `fee` | | 문자열 | 가상인터뷰와 판단표 점검에 사용 |
 | `interview` | | true/false (기본 true) | 가상인터뷰 실행 여부 |
 | `n_personas` | | 정수 4~24 (기본 8) | 인터뷰 인원 |
+| `include_program_attendance` | | true/false (기본 false) | 완전 시뮬레이션에서 전시 참여 추정값을 개별 필드로 요청 |
+
+`include_program_attendance: true`이면 완전 시뮬레이션의 `result.program_attendance`에 전시 예상 참여 인원(`predicted`, 명), 전시 참여 목표(`goal`, 명), 추정 달성 확률(`probability_pct`, %)을 반환합니다. 목표 인원이 없거나 연령·성별 목표층을 지정하면 전시 전체의 `predicted`만 제공하고 나머지 두 값은 null입니다. 전시 추정에 실패하면 블록 전체가 null입니다. 기존 `simulation.summary`는 시설 방문 기준이며, `goal_probability.what`은 기존 확률의 대상(총 관람객 또는 시설 목표층 인원)을 표시합니다. 목표층 미입력 시 `simulation.target_audience`는 null입니다.
 
 제한: 본문 64KB, 문자열 항목 1,000자. 알 수 없는 항목은 무시하고 `warnings`에 알립니다.
 

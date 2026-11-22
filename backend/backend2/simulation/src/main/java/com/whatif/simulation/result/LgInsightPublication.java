@@ -66,6 +66,7 @@ public final class LgInsightPublication {
             if (rows.isEmpty()) withhold(blocks, availability, "decision_card");
         }
 
+        if (blocks.get("recommended_plan") instanceof ObjectNode recommendation) recommendation.remove("lg_comparison");
         JsonNode plan = blocks.path("recommended_plan").path("result");
         if (plan.isObject()) {
             for (String side : List.of("current", "recommended")) {
@@ -78,6 +79,7 @@ public final class LgInsightPublication {
     }
 
     private static boolean hasLgContent(JsonNode blocks) {
+        if (blocks.path("recommended_plan").has("lg_comparison")) return true;
         for (String key : LG_BLOCKS) if (blocks.has(key)) return true;
         if (TARGET_GOAL.equals(blocks.path("goal_probability").path("what").asString(""))) return true;
         JsonNode plan = blocks.path("recommended_plan").path("result");
