@@ -16,6 +16,9 @@ services:
     image: cultureplus-demo-edge:local
     network_mode: service:ai
     depends_on: [openai-egress]
+    # Same policy as the core services: come back after a Docker/host restart. Restarting the relay never
+    # re-sends a request (the JVM does not retry), and a request that never reached it is recorded NOT_SENT.
+    restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -27,6 +30,7 @@ services:
   openai-egress:
     image: cultureplus-demo-ai:3.2
     networks: [openai-egress]
+    restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

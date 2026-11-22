@@ -7,6 +7,9 @@ import socket
 import socketserver
 
 SOCKET = '/run/openai/proxy.sock'
+# A non-streaming completion sends no bytes until it is done. The tunnel must outlive the Backend's
+# HTTP deadline (DEMO_OPENAI_TIMEOUT_MS <= 120 s); a shorter idle cut drops a paid answer mid-flight.
+IDLE_SECONDS = 130
 
 
 def allowed(line):
@@ -32,7 +35,7 @@ class Relay(socketserver.BaseRequestHandler):
                 remote.setblocking(False)
                 # JVM validates OpenAI's hostname and certificate through this opaque TLS tunnel.
                 while True:
-                    ready, _, _ = select.select([self.request, remote], [], [], 35)
+                    ready, _, _ = select.select([self.request, remote], [], [], IDLE_SECONDS)
                     if not ready:
                         return
                     for source in ready:

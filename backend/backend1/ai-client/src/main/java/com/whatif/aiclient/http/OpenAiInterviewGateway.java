@@ -90,6 +90,10 @@ public final class OpenAiInterviewGateway implements InterviewGateway {
         }catch(Exception unavailable){return PythonInterviewGateway.unavailable("BUDGET_UNAVAILABLE");}
         long started=optionalStarted;var record=new LinkedHashMap<String,Object>();record.put("model",model);record.put("attempt",claim.ordinal());record.put("quality_policy",InterviewOutputQuality.VERSION);record.put("data_basis",BASIS);record.put("usage_known",false);record.put("estimated_cost_usd",null);
         var active=new AtomicReference<InputStream>();var pool=Executors.newVirtualThreadPerTaskExecutor();Future<JsonNode> task=null;
+        // The request body is the only thing a provider can bill for. java.net.http asks for it only after the TCP
+        // connection and the proxy tunnel succeeded (it may ask while TLS is still negotiating; that case stays SENT).
+        // Closing this gate is atomic: once closed, it never opens.
+        var gated=new GatedBody(body.toString());
         JsonNode answer=null;
         try{
             record.put("n_personas",expected.scenario().aiOptions().nPersonas()==null?8:expected.scenario().aiOptions().nPersonas());
@@ -99,7 +103,7 @@ public final class OpenAiInterviewGateway implements InterviewGateway {
             record.put("outcome","DISPATCHING");audit.accept(Collections.unmodifiableMap(record));
             var client=HttpClient.newBuilder().proxy(proxy).connectTimeout(Duration.ofSeconds(3)).followRedirects(HttpClient.Redirect.NEVER).build();
             var request=HttpRequest.newBuilder(endpoint).timeout(dispatchBudget).header("Content-Type","application/json").header("Authorization","Bearer "+key)
-                    .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+                    .POST(gated).build();
             task=pool.submit(()->{
                 var response=client.send(request,HttpResponse.BodyHandlers.ofInputStream());
                 try(var stream=response.body()){active.set(stream);byte[] bytes=stream.readNBytes(1024*1024+1);if(bytes.length>1024*1024)throw new Failure("INVALID_INTERVIEW_RESULT");
@@ -124,7 +128,10 @@ public final class OpenAiInterviewGateway implements InterviewGateway {
         }catch(TimeoutException timeout){record.put("outcome","INTERVIEW_TIMEOUT");answer=PythonInterviewGateway.unavailable("INTERVIEW_TIMEOUT");}
         catch(Exception failed){String code=failed instanceof Failure f?f.code:failed instanceof ExecutionException e&&e.getCause() instanceof Failure f?f.code:failed instanceof ExecutionException e&&e.getCause() instanceof java.net.http.HttpTimeoutException?"INTERVIEW_TIMEOUT":"PROVIDER_UNAVAILABLE";
             if(failed instanceof InterruptedException)Thread.currentThread().interrupt();if(Set.of("AUTH_FAILED","BILLING_LIMIT").contains(code))fenced.set(true);record.put("outcome",code);answer=PythonInterviewGateway.unavailable(code);}
-        finally{if(task!=null)task.cancel(true);var stream=active.get();if(stream!=null)try{stream.close();}catch(Exception ignored){}pool.shutdownNow();pool.close();record.put("elapsed_ms",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started));try{var storedRaw=PythonSimulateMapper.JSON.createObjectNode();storedRaw.set("interview",answer);answer=PythonAiExtensions.extract(storedRaw,new AiOptions(true,people,null)).path("blocks").get("interview");ledger.finish(expected.simulationId(),fingerprint,Collections.unmodifiableMap(record),answer);record.put("ledger_recorded",true);}catch(RuntimeException unavailable){fenced.set(true);record.put("ledger_recorded",false);}try{audit.accept(Collections.unmodifiableMap(record));}catch(RuntimeException ignored){fenced.set(true);}}
+        // NOT_SENT only when the body was provably never handed over (connect or proxy-tunnel failure, or a deadline
+        // before that). A TLS failure is NOT_SENT only if it happened before the body was requested.
+        // Everything else stays SENT: an uncertain call is never refunded or re-sent.
+        finally{record.put("dispatch",gated.closeIfUnsent()?"NOT_SENT":"SENT");if(task!=null)task.cancel(true);var stream=active.get();if(stream!=null)try{stream.close();}catch(Exception ignored){}pool.shutdownNow();pool.close();record.put("elapsed_ms",TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started));try{var storedRaw=PythonSimulateMapper.JSON.createObjectNode();storedRaw.set("interview",answer);answer=PythonAiExtensions.extract(storedRaw,new AiOptions(true,people,null)).path("blocks").get("interview");ledger.finish(expected.simulationId(),fingerprint,Collections.unmodifiableMap(record),answer);record.put("ledger_recorded",true);}catch(RuntimeException unavailable){fenced.set(true);record.put("ledger_recorded",false);}try{audit.accept(Collections.unmodifiableMap(record));}catch(RuntimeException ignored){fenced.set(true);}}
         return answer;
     }
     private static String error(int status,JsonNode root){
@@ -140,4 +147,30 @@ public final class OpenAiInterviewGateway implements InterviewGateway {
         var rate=new java.math.BigDecimal(model.equals("gpt-6-luna")?"0.10":"1.00");record.put("estimated_cost_usd",rate.multiply(java.math.BigDecimal.valueOf(input.asLong()).add(java.math.BigDecimal.valueOf(output.asLong()).multiply(java.math.BigDecimal.valueOf(5)))).movePointLeft(6));
     }
     private static final class Failure extends RuntimeException{final String code;Failure(String code){super(code);this.code=code;}}
+
+    /**
+     * Request body that records whether the HTTP client ever subscribed to it. java.net.http subscribes only after the
+     * TCP connection and proxy tunnel are established, so an unsubscribed body proves the provider never received a
+     * billable request. The converse is not claimed: the client may subscribe while TLS is still negotiating (JDK 21.0.2
+     * and 21.0.13 both do), so such a TLS failure is conservatively treated as SENT.
+     * {@link #closeIfUnsent()} atomically refuses any later subscription.
+     * The body is handed over at most ONCE: one ledger reservation, one transmission. A second subscription means the
+     * client is re-sending the POST on its own (e.g. JDK 21.0.13+ retries HTTP/2 streams a GOAWAY marks unprocessed,
+     * or jdk.httpclient.enableAllMethodRetry); it is refused so the attempt fails as SENT/uncertain instead.
+     */
+    static final class GatedBody implements HttpRequest.BodyPublisher {
+        private static final int IDLE=0,OPENED=1,CLOSED=2;
+        private final HttpRequest.BodyPublisher delegate;
+        private final AtomicInteger state=new AtomicInteger(IDLE);
+        GatedBody(String body){delegate=HttpRequest.BodyPublishers.ofString(body);}
+        @Override public long contentLength(){return delegate.contentLength();}
+        @Override public void subscribe(Flow.Subscriber<? super java.nio.ByteBuffer> subscriber){
+            if(state.compareAndSet(IDLE,OPENED)){delegate.subscribe(subscriber);return;}
+            subscriber.onSubscribe(new Flow.Subscription(){public void request(long n){} public void cancel(){}});
+            subscriber.onError(new java.io.IOException(state.get()==OPENED?"Interview request body already sent once; automatic re-send refused"
+                    :"Interview dispatch closed before the request body was sent"));
+        }
+        /** True only when the body was never handed to the client; the body can then never be sent. */
+        boolean closeIfUnsent(){return state.compareAndSet(IDLE,CLOSED);}
+    }
 }
