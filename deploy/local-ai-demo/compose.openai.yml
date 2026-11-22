@@ -1,7 +1,8 @@
 # Explicit opt-in. Python/DB stay network=none; only an isolated relay can CONNECT to api.openai.com:443.
 services:
   backend:
-    image: cultureplus-demo-backend:openai-pilot
+    # start-openai-demo.ps1 sets a per-instance tag; the default keeps existing pilot instances unchanged.
+    image: ${DEMO_BACKEND_IMAGE:-cultureplus-demo-backend:openai-pilot}
     environment:
       DEMO_OPENAI_INTERVIEW_ENABLED: "true"
       DEMO_OPENAI_API_KEY_FILE: /run/private/openai_api_key
