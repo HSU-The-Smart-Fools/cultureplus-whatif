@@ -181,6 +181,7 @@ function view(R) {
     B: nz(P.baseline_total) ? P.baseline_total : null, A: nz(P.with_program_total) ? P.with_program_total : null,
     d: nz(cmp.absolute_change) ? cmp.absolute_change : null, pc: nz(cmp.percent_change) ? cmp.percent_change : null, pcWhy: cmp.reason_code,
     lo: nz(P.lower) ? P.lower : null, hi: nz(P.upper) ? P.upper : null, loWhy: P.interval_reason_code,
+    PP: nz(P.program_participants) ? P.program_participants : null,   // 기획안 참여 예상 인원 (백엔드 prediction.period_reported.program_participants)
     unc, weeks, P,
     blk: (...ks) => { for (const k of ks) if (has(k)) return b[k]; return null; }, avail
   };
@@ -249,7 +250,7 @@ function renderHero() {
   const { A, lo, hi, unc } = V, sc = R.plan?.scenario || {}, st = sc.start_date ? parseD(sc.start_date) : null;
   const chips = [TM.metric, st && !isNaN(st) && SEASON(st.getMonth()), `${KIND === 'legacy' ? '운영 주차' : '7일 구간'} ${V.weeks.length}개`];
   if (R.data_mode === 'MOCK') chips.push('예시 데이터'); else if (KIND === 'local' || NOTE?.unverified) chips.push('정확도 검증 전');
-  const head = nz(A) ? `이 기획안의 예상 관람객은<br><em>약 <span id="heroN">${fmtN(A)}</span>명</em>입니다.` : '예상 관람객을<br>받지 못했습니다.';
+  const head = nz(A) ? `운영 기간 시설 예상 관람객은<br><em>약 <span id="heroN">${fmtN(A)}</span>명</em>입니다.` : '예상 관람객을<br>받지 못했습니다.';
   const line = nz(lo) && nz(hi) ? `80% 범위 <b>${fmtN(lo)} ~ ${fmtN(hi)}명</b>`
     : unc ? `AI 참고 80% 범위 <b>${fmtN(unc.with_program_80[0])} ~ ${fmtN(unc.with_program_80[1])}명</b> <span class="tag4 vio">일정별 미검증</span>`
     : `80% 범위 <b class="na">미검증</b> <small>${esc(why(V.loWhy))}</small>`;
@@ -262,7 +263,7 @@ function renderHero() {
   let low = '';
   if (g && nz(g.probability_pct)) low = `<div class="hgoal4"><div><b>목표 달성 확률</b><span class="hgoal4-t"><span class="tag4 vio">AI 참고 · 미검증</span></span><span>${g.what && /^목표/.test(g.what) ? esc(g.what) : `목표 ${esc(g.what || '')}`.trim()} ${N0(g.goal)}명 · 예측 ${N0(g.predicted)}명</span><small class="hgoal4-n">모델 기준 추정치이며 달성을 보장하지 않습니다.</small></div>${ring(Math.max(0, Math.min(100, Math.round(g.probability_pct))))}</div>`;
   $('s-sum').innerHTML = `<div class="h4-l"><div class="hchips4">${chips.filter(Boolean).map(c => `<span class="hchip4">${esc(c)}</span>`).join('')}</div>
-      <h1 id="heroH">${head}</h1><p class="h4-line">${line}</p>${more('total')}</div>
+      <h1 id="heroH">${head}</h1>${nz(V.PP) ? `<p class="h4-pp">참여 예측 인원은 <b>약 ${fmtN(V.PP)}명</b>입니다.</p>` : ''}<p class="h4-line">${line}</p>${more('total')}</div>
     <div class="h4-r">${rng}${low ? `<hr>${low}` : ''}</div>`;
   if (nz(A) && !reduce) { const el = $('heroN'), t0 = performance.now(); const stp = t => { const k = Math.min(1, (t - t0) / 1400); el.textContent = fmtN(A * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(stp); }; requestAnimationFrame(stp); }
 }
@@ -726,9 +727,10 @@ const DETAIL = {
     /* 목표층 예상 인원(보조 정보): AI가 준 값 그대로. 관람 성향을 반영한 값(visitor_weighted)이 있으면 그것을, 없으면 기본 구성비 값 */
     const ta = V.blk('simulation.target_audience'), tw = ta?.visitor_weighted, tv = tw && nz(tw.with_program) ? tw : ta && nz(ta.with_program) ? ta : null;
     const tgt = tv ? sec('목표층 예상 인원', kpis([['목표층', esc(ta.label || '선택 목표층')], ['예상 인원', `${fmtN(tv.with_program)}명`, '참고 추정', 'hot'], nz(tv.share_pct) && ['전체 예상 관람객 중', pctTxt(tv.share_pct)]]), 'LG U+ 성·연령 구성비 적용') : '';
-    return ['SUMMARY', '예상 관람객', `
-    ${kpis([['예상 관람객', `${N0(V.A)}명`, '', 'hot'], g && nz(g.probability_pct) && ['목표 달성 확률', `${Math.round(g.probability_pct)}%`, `목표 ${N0(g.goal)}명 · 참고 추정`]])}
-    ${sec('80% 범위', rangeRows(ranges) || `<p class="mt4">${esc(why(V.loWhy) || '예측 범위가 제공되지 않았습니다')}</p>`, V.unc && !(nz(V.lo) && nz(V.hi)) ? '공식 범위 미검증 · AI 참고 범위만 표시' : '')}
+    return ['SUMMARY', nz(V.PP) ? '시설 예상 관람객 · 참여 예측 인원' : '예상 관람객', `
+    ${kpis([['시설 예상 관람객', `${N0(V.A)}명`, '운영 기간 시설 전체', 'hot'], nz(V.PP) && ['참여 예측 인원', `${N0(V.PP)}명`, '이 기획안 참여·관람'], g && nz(g.probability_pct) && ['목표 달성 확률', `${Math.round(g.probability_pct)}%`, `목표 ${N0(g.goal)}명 · 참고 추정`]])}
+    ${nz(V.PP) ? sec('두 수치의 구분', tbl(['구분', '의미', '예상 인원'], [['<b>시설 예상 관람객</b>', '운영 기간 동안 시설 전체를 찾는 관람객 (다른 전시·상설 관람 포함)', `${N0(V.A)}명`], ['<b>참여 예측 인원</b>', '그 기간에 이 기획안(전시)에 참여·관람할 것으로 예상되는 인원', `${N0(V.PP)}명`]])) : ''}
+    ${sec(nz(V.PP) ? '시설 예상 관람객 80% 범위' : '80% 범위', rangeRows(ranges) || `<p class="mt4">${esc(why(V.loWhy) || '예측 범위가 제공되지 않았습니다')}</p>`, V.unc && !(nz(V.lo) && nz(V.hi)) ? '공식 범위 미검증 · AI 참고 범위만 표시' : '')}
     ${tgt}
     ${sec('집계 기준', tbl(['항목', '내용'], [['집계', `${esc(TM.metric)} · ${esc(TM.unit)}`], ['집계 날짜', `${md(V.P.aggregated_start_date)} ~ ${md(V.P.aggregated_end_date)}`], ['기간 처리', esc(why(V.P.aggregation_note_code) || '—')], ['공식 80% 범위', nz(V.lo) && nz(V.hi) ? `${fmtN(V.lo)} ~ ${fmtN(V.hi)}명` : esc(why(V.loWhy) || '제공되지 않음')]], 'kv4'))}
     ${notes([V.unc && 'AI 참고 범위는 AI가 산출한 값으로, 이 일정에 대해 검증되지 않았습니다.', tgt && '목표층 예상 인원은 LG U+ 구성비를 적용한 참고 추정치이며, 목표층 실측값이 아닙니다.', g && '목표 달성 확률은 모델 기준 추정치이며 달성을 보장하지 않습니다.'])}`, V.unc && !(nz(V.lo) && nz(V.hi)) ? UNV : ''];
