@@ -41,9 +41,11 @@ public class JdbcInterviewCallLedger implements InterviewCallLedger {
             var row=jdbc.queryForMap("SELECT * FROM openai_interview_budget WHERE budget_id=1");
             long used=((Number)row.get("used_calls")).longValue();var committed=(BigDecimal)row.get("committed_usd");
             if(used>=((Number)row.get("max_calls")).longValue()||committed.add(reserve).compareTo((BigDecimal)row.get("max_cost_usd"))>0)return new Claim(Decision.BUDGET_LIMIT,0,null);
-            jdbc.update("INSERT INTO openai_interview_attempt(simulation_id,fingerprint,model,n_personas,ordinal,state,reserve_usd,committed_usd) VALUES(?,?,?,?,?,'SENT',?,?)",id,fingerprint,model,people,used+1,reserve,reserve);
+            // Attempt ordinals are never reused, even after a NOT_SENT release lowered used_calls.
+            long ordinal=jdbc.queryForObject("SELECT coalesce(max(ordinal),0)+1 FROM openai_interview_attempt",Long.class);
+            jdbc.update("INSERT INTO openai_interview_attempt(simulation_id,fingerprint,model,n_personas,ordinal,state,reserve_usd,committed_usd) VALUES(?,?,?,?,?,'SENT',?,?)",id,fingerprint,model,people,ordinal,reserve,reserve);
             jdbc.update("UPDATE openai_interview_budget SET used_calls=used_calls+1,committed_usd=committed_usd+? WHERE budget_id=1",reserve);
-            return new Claim(Decision.SEND,used+1,null);
+            return new Claim(Decision.SEND,ordinal,null);
         });
     }
     public void finish(String id,String fingerprint,Map<String,Object> audit,tools.jackson.databind.JsonNode result){
@@ -55,10 +57,20 @@ public class JdbcInterviewCallLedger implements InterviewCallLedger {
             var old=(BigDecimal)rows.getFirst().get("committed_usd");boolean known=Boolean.TRUE.equals(audit.get("usage_known"))&&audit.get("estimated_cost_usd") instanceof Number;
             var next=known?new BigDecimal(audit.get("estimated_cost_usd").toString()).setScale(8,java.math.RoundingMode.CEILING):old;
             String outcome=String.valueOf(audit.getOrDefault("outcome","PROVIDER_UNAVAILABLE"));
+            // Provably unsent (the gateway never handed the body to the HTTP client): give back this one reservation.
+            // Only a live SENT row qualifies; stale/uncertain rows and anything with usage stay charged. The row and its
+            // public result remain, so the same simulation is answered from the ledger and is never re-sent.
+            if("NOT_SENT".equals(audit.get("dispatch"))&&"SENT".equals(rows.getFirst().get("state"))&&!known&&!outcome.equals("COMPLETED")&&result!=null){
+                jdbc.update("UPDATE openai_interview_attempt SET state='FAILED',usage_known=false,committed_usd=0,outcome=?,result_jsonb=cast(? AS jsonb),finished_at=now() WHERE simulation_id=? AND fingerprint=? AND state='SENT'",
+                    left("NOT_SENT:"+outcome),result.toString(),id,fingerprint);
+                jdbc.update("UPDATE openai_interview_budget SET used_calls=greatest(0,used_calls-1),committed_usd=greatest(0,committed_usd-?) WHERE budget_id=1",old);
+                return;
+            }
             String state=outcome.equals("COMPLETED")?"COMPLETED":result==null||outcome.equals("INTERVIEW_TIMEOUT")||outcome.equals("PROVIDER_UNAVAILABLE")?"UNCERTAIN":"FAILED";
             jdbc.update("UPDATE openai_interview_attempt SET state=?,usage_known=?,prompt_tokens=?,completion_tokens=?,estimated_cost_usd=?,committed_usd=?,outcome=?,result_jsonb=cast(? AS jsonb),finished_at=now() WHERE simulation_id=? AND fingerprint=? AND (state='SENT' OR (state='UNCERTAIN' AND outcome='STALE_SENT_RELEASED'))",
                 state,known,audit.get("prompt_tokens"),audit.get("completion_tokens"),known?next:null,next,outcome,result==null?null:result.toString(),id,fingerprint);
             jdbc.update("UPDATE openai_interview_budget SET committed_usd=greatest(0,committed_usd+?) WHERE budget_id=1",next.subtract(old));
         });
     }
+    private static String left(String text){return text.length()<=80?text:text.substring(0,80);}
 }

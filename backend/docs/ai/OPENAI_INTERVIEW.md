@@ -38,6 +38,10 @@ whatif.ai.openai-interview.max-cost-usd=0.05
 
 호출 전에 독립 트랜잭션으로 예약을 확정한다. 동일 simulation_id와 요청 해시의 완료 결과는 재사용하고, 다른 입력이나 미확정 호출은 재전송하지 않는다. 진행 중인 SENT 인터뷰가 있으면 다른 인터뷰는 INTERVIEW_BUSY로 보류한다. 타임아웃·응답 유실(UNCERTAIN)이 다른 인터뷰를 막는지는 아래 "타임아웃 뒤 상태와 운영자 해제"를 본다. DB/장부 오류 시 메모리 카운터로 대체하지 않고 외부 호출을 막되 기본 방문객 예측은 유지한다. 키가 없거나 인터뷰 OFF이면 예약·네트워크 호출0회다.
 
+**확실한 미전송(NOT_SENT)만 예약 반환.** Gateway는 요청 본문을 HTTP 클라이언트에 넘기는 순간을 기록한다(`GatedBody`). java.net.http는 연결·프록시 터널·TLS가 성립한 뒤에만 본문을 구독하므로, 본문이 한 번도 넘어가지 않은 실패(relay/bridge 중단으로 연결 거부, 터널 거부, TLS 실패, 연결 전 시간 초과)는 공급자에게 과금 가능한 요청이 존재하지 않는다. 이때만 감사 기록에 `dispatch=NOT_SENT`를 남기고, 장부는 그 작업의 SENT 행을 `FAILED`/`NOT_SENT:<사유>`로 바꾸며 used_calls와 예약 비용을 1건만 되돌린다. 행과 공개 결과는 남으므로 같은 작업은 재전송되지 않고, 새 작업만 다시 시도할 수 있다. 본문이 넘어간 뒤의 모든 실패(응답 유실·타임아웃·5xx 등)는 기존대로 SENT/UNCERTAIN이며 환급·재전송하지 않는다. 5분 격리로 이미 UNCERTAIN(STALE_SENT_RELEASED)이 된 행, usage가 있는 행, COMPLETED 행은 NOT_SENT여도 되돌리지 않는다. 3회·$0.05 상한과 "설정은 낮추기만" 규칙은 그대로다. 공개 사유 코드는 바뀌지 않는다(PROVIDER_UNAVAILABLE 또는 INTERVIEW_TIMEOUT).
+
+relay는 비스트리밍 응답을 기다리는 동안 데이터가 오가지 않으므로 유휴 종료 시간(`IDLE_SECONDS=130`)이 Backend HTTP 상한(최대120초)보다 길어야 한다. 이전 값35초는 35초 넘게 생성되는 응답을 끊어 과금만 되고 결과를 잃을 수 있었다. `openai-egress`·`openai-bridge`는 다른 서비스와 같이 `restart: unless-stopped`이다.
+
 기존 P08 OpenAI 완료 결과도 마이그레이션에서 소급 계산한다. 과거 토큰 정보는 P08에 없으므로 각 건에 보수적인$0.05를 예약하고 LEGACY/usage_unknown으로 기록한다. 실제 과거 청구액을$0.05라고 주장하는 것이 아니다. 이전3회 결과가 있는 DB를 업그레이드하면 한도가 소진된 상태로 시작한다. 임의 삭제나 초기화 대신 담당자가 기존 usage/청구 기록을 확인하고 명시적으로 예산을 조정해야 한다. 이 코드에는 자동 해제/초기화 API가 없다.
 
 입력 정책의 configured는 키 설정 여부일 뿐 권한·잔액·건강성 검증이 아니다. `openai_interview_budget`은 횟수·예상 비용을, `openai_interview_attempt`는 작업별 예약/결과/usage를 저장한다. committed_usd는 알려진 표준 예상 비용과 미확인 예약의 합계이며 실제 청구액이 아니다. 출력 토큰 한도와 입력 바이트 수+여유를 사용해 호출 전 비용을 예약하고, usage 확인 후에만 실제 보고 토큰 기준의 표준 예상 비용으로 정산한다. timeout/응답 유실은0원으로 처리하지 않는다.
