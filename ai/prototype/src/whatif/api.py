@@ -27,7 +27,7 @@ from . import config as C
 _LOCK = threading.RLock()
 
 FIELDS = {"facility": str, "period": str, "closed": str, "goal": str, "program_name": str, "description": str,
-          "fee": str, "interview": bool, "n_personas": int}
+          "fee": str, "interview": bool, "n_personas": int, "include_program_attendance": bool}
 REQUIRED = ("facility", "period")
 MAX_TEXT = 1000
 
