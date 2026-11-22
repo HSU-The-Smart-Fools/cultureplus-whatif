@@ -38,6 +38,15 @@ def _metrics_a(eng, plan: dict, sim: dict, goal: float | None, use_t: bool) -> d
     return m
 
 
+def _gain_txt(bw: dict, pct: float, ref: bool = False) -> str:
+    """추천 근거 문장(화면 표시용): 판정 등급·프로그램 포함/미포함·LG 품질 표현 없이 '현재안 대비 얼마'만. 등급은 best_windows.top[].reliability 에 있음."""
+    if ref:
+        what = "목표층 참고 추정 인원" if bw.get("objective") == "target" else "참고 추정 관람객"
+    else:
+        what = "목표층 예상 인원" if bw.get("objective") == "target" else "예상 관람객"
+    return f"현재안보다 {what} {pct:+.0f}%"
+
+
 def _barrier_src(iv: dict) -> dict:
     """v5: caveats[4] 고정 표지·패널별 출처 문장에서 걸림돌 출처를 읽는다. 표지가 없으면(v4 이전 형식) 가상 응답으로 본다."""
     cav = iv.get("caveats") or []
@@ -112,17 +121,17 @@ def recommend_a(out: dict, eng, closed_text: str) -> dict:
     if top and bw.get("objective") == "delta":
         # effect-size objective: only the direction of program effects is validated -> never moves the plan
         changes.append({"item": "운영 기간", "current": f"{plan['start_date']}~{plan['end_date']}", "recommended": "유지",
-                        "why": (f"효과 증가분 기준 최선 대안 {top['start_date']}~{top['end_date']}({top['vs_current_pct']:+.0f}%)은 "
-                                "효과 크기가 검증되지 않아(방향만 신뢰) 반영하지 않음 — 참고만"), "source": "시뮬레이터 기간 비교"})
+                        "why": (f"효과가 가장 클 것으로 보이는 기간 대안({top['start_date']}~{top['end_date']})은 "
+                                "효과 크기가 검증되지 않아 반영하지 않음(참고만)"), "source": "시뮬레이터 기간 비교"})
     elif top and top["reliability"] in ("순위 신뢰 가능", "우세 가능성") and top["vs_current_pct"] >= 10 and top["start_date"] != plan["start_date"]:
         cl = _closed_for(closed_text, top["start_date"], top["end_date"])
         rec.update(start_date=top["start_date"], end_date=top["end_date"], days_of_week=cl["days_of_week"], closed_dates=cl["closed_dates"])
         changes.append({"item": "운영 기간", "current": f"{plan['start_date']}~{plan['end_date']}", "recommended": f"{top['start_date']}~{top['end_date']}",
-                        "why": f"{bw.get('objective_label')} 기준 {top['vs_current_pct']:+.0f}% ({top['reliability']})", "source": "시뮬레이터 기간 비교"})
+                        "why": _gain_txt(bw, top["vs_current_pct"]), "source": "시뮬레이터 기간 비교"})
     elif top:
         changes.append({"item": "운영 기간", "current": f"{plan['start_date']}~{plan['end_date']}", "recommended": "유지",
                         "why": ("현재안이 가장 좋음" if top["start_date"] == plan["start_date"] or top["vs_current_pct"] < 0.5 else
-                                f"최선 대안과 차이 {top['vs_current_pct']:+.0f}%로 작아 이동 근거 부족({top['reliability']})"), "source": "시뮬레이터 기간 비교"})
+                                f"가장 나은 기간 대안과 차이가 {top['vs_current_pct']:+.0f}%로 작아 기간을 옮기지 않음"), "source": "시뮬레이터 기간 비교"})
     sim_r = eng.simulate(rec)
     if sim_r.get("status") != "COMPLETED":
         return {"status": "NOT_AVAILABLE", "reason": "추천안 재계산 실패"}
@@ -141,7 +150,7 @@ def recommend_a(out: dict, eng, closed_text: str) -> dict:
                 rec.update(end_date=o["end_date"], days_of_week=cl["days_of_week"], closed_dates=cl["closed_dates"])
                 sim_r = eng.simulate(rec)
                 changes.append({"item": "운영 길이", "current": f"~{prev_end}", "recommended": f"~{o['end_date']} ({o['change_days'] // 7}주 연장)",
-                                "why": f"목표 {int(goal):,}명 달성 확률 {m['goal_probability_pct']}% → {o['goal_probability_pct']}% ({o['reliability']})",
+                                "why": f"목표 {int(goal):,}명 달성 확률 {m['goal_probability_pct']}% → {o['goal_probability_pct']}%",
                                 "source": "시뮬레이터 기간 길이 비교"})
             else:
                 changes.append({"item": "운영 길이", "current": "유지", "recommended": "유지(연장으로는 부족)",
@@ -150,7 +159,7 @@ def recommend_a(out: dict, eng, closed_text: str) -> dict:
         du = enhance.duration_options(eng, rec, sim_r, None, False, changes=(14,), max_end=(out.get("planning_window") or {}).get("last_date"), max_days=182)
         for o in (du or {}).get("options", []):
             if o["added_days_vs_current_avg"] > 1 and "판단 불가" not in o["reliability"]:
-                optional.append(f"선택: 2주 연장 시 {o['change_pct']:+.0f}% — {o['reading']} ({o['reliability']})")
+                optional.append(f"선택: 2주 연장 시 {o['change_pct']:+.0f}% — {o['reading']}")
     wc = out.get("weekday_contribution") or {}
     if wc.get("least_loss_weekday"):
         optional.append(f"운영 인력이 부족하면 {wc['least_loss_weekday']}요일 추가 휴관의 손실이 가장 작음(하루 약 {wc['least_loss_per_closure_day']:,}명)")
@@ -187,12 +196,12 @@ def recommend_b(out: dict, tb, closed_text: str) -> dict:
         cl = _closed_for(closed_text, top["start_date"], top["end_date"])
         rec.update(start_date=top["start_date"], end_date=top["end_date"], days_of_week=cl["days_of_week"], closed_dates=cl["closed_dates"])
         changes.append({"item": "운영 기간", "current": f"{plan['start_date']}~{plan['end_date']}", "recommended": f"{top['start_date']}~{top['end_date']}",
-                        "why": f"{bw.get('objective_label')} 기준 {top['vs_current_pct']:+.0f}% ({top['reliability']}, {bw.get('validation_basis', '')})",
+                        "why": _gain_txt(bw, top["vs_current_pct"], ref=True),
                         "source": "참고 추정 기간 비교"})
     elif top:
         changes.append({"item": "운영 기간", "current": f"{plan['start_date']}~{plan['end_date']}", "recommended": "유지",
                         "why": "현재안이 가장 좋음" if top["start_date"] == plan["start_date"] or top["vs_current_pct"] < 0.5 else
-                               f"최선 대안과 차이 {top['vs_current_pct']:+.0f}%로 이동 기준({need}%) 미만",
+                               f"가장 나은 기간 대안과 차이가 {top['vs_current_pct']:+.0f}%로 이동 기준({need}%) 미만이라 기간을 옮기지 않음",
                         "source": "참고 추정 기간 비교"})
     o = tb.estimate(ref["facility"], rec["start_date"], rec["end_date"], rec["days_of_week"], rec["closed_dates"], ages)
     if o.get("status") != "REFERENCE_ESTIMATE":
