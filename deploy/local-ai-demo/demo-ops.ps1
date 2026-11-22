@@ -3,6 +3,9 @@ $ErrorActionPreference='Stop'
 $dockerCommand=Get-Command docker -ErrorAction SilentlyContinue
 $dockerExe=if($dockerCommand){$dockerCommand.Source}else{Join-Path $env:LOCALAPPDATA 'Programs/DockerDesktop/resources/bin/docker.exe'}
 $privatePath=(Resolve-Path -LiteralPath $PrivateDir).Path
+# Compose lets shell variables override --env-file values; a leftover one could address another instance's project.
+foreach($name in 'DEMO_BACKEND_IMAGE','DEMO_OPENAI_SECRET_FILE','DEMO_OPENAI_MODEL','DEMO_INSTANCE_ID','DEMO_PRIVATE_DIR','DEMO_ARTIFACT_DIR','DEMO_HTTP_PORT'){
+ if([Environment]::GetEnvironmentVariable($name)){throw "Unset $name in this shell first; the instance files define it."}}
 $argsCompose=@('compose','--env-file',(Join-Path $privatePath 'compose.env'),'-f',(Join-Path $PSScriptRoot 'compose.yml'))
 # An instance started with start-openai-demo.ps1 also owns openai-bridge/openai-egress; manage them together.
 $openaiEnv=Join-Path $privatePath 'openai.env'

@@ -11,6 +11,9 @@ $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $privatePath=(Resolve-Path -LiteralPath $PrivateDir).Path
 if(!(Test-Path -LiteralPath (Join-Path $privatePath 'instance.json'))){throw 'Prepare a new isolated demo instance first'}
 $instance=Get-Content -Raw (Join-Path $privatePath 'instance.json') | ConvertFrom-Json
+# Compose lets shell variables override --env-file values; a leftover one would silently select another image/secret.
+foreach($name in 'DEMO_BACKEND_IMAGE','DEMO_OPENAI_SECRET_FILE','DEMO_OPENAI_MODEL','DEMO_INSTANCE_ID','DEMO_PRIVATE_DIR','DEMO_ARTIFACT_DIR','DEMO_HTTP_PORT'){
+ if([Environment]::GetEnvironmentVariable($name)){throw "Unset $name in this shell first; the instance files define it."}}
 $dockerCommand=Get-Command docker -ErrorAction SilentlyContinue
 $dockerExe=if($dockerCommand){$dockerCommand.Source}else{Join-Path $env:LOCALAPPDATA 'Programs/DockerDesktop/resources/bin/docker.exe'}
 
@@ -70,21 +73,42 @@ if($build){
  $source='unknown'
  if(Get-Command git -ErrorAction SilentlyContinue){$source=([string](Invoke-Native 'git' @('-C',$repo,'rev-parse','HEAD') 'git failed'|Select-Object -Last 1)).Trim()
   if(Invoke-Native 'git' @('-C',$repo,'status','--porcelain','--','backend','deploy') 'git failed'){$source+='-dirty'}}
- Write-OpenAiEnv '' '' $source
+ # Until the new image is built AND running, the record keeps describing the previous verified image (if any).
+ # (A legacy record without image_id falls back to the image currently behind the per-instance tag.)
+ $previousId=if($recordedId){$recordedId}else{$currentId};$previousJava=$prev.java_runtime;$previousSource=$prev.built_from
+ if($previousId -and !$previousJava){$previousJava=Get-JavaRuntime $image}
+ Write-OpenAiEnv $previousId $previousJava $previousSource
+ # Keep the previous verified image tagged so a failed rebuild can return to it (and pruning cannot drop it).
+ if($previousId){Invoke-Native $dockerExe @('tag',$previousId,"$image-previous") 'Could not keep the previous image'}
  # Only the backend is built; AI/edge images come from prepare-demo and are shared, so they are not rebuilt here.
- Invoke-Native $dockerExe ($compose+@('build','backend')) 'Backend image build failed'
+ Invoke-Native $dockerExe ($compose+@('build','backend')) 'Backend image build failed (previous image, record and containers unchanged)'
  $recordedId=Get-ImageId $image
  if(!$recordedId){throw "Built image $image not found"}
- Write-OpenAiEnv $recordedId (Get-JavaRuntime $image) $source
 }else{
  $java=if($prev.java_runtime){$prev.java_runtime}else{Get-JavaRuntime $image}
  Write-OpenAiEnv $recordedId $java $prev.built_from
  Write-Output "Reusing verified image $image ($recordedId; $java). No Gradle run, no image build."
 }
-Invoke-Native $dockerExe ($compose+@('up','-d','--no-build','--pull','never','--wait','--wait-timeout','180')) 'OpenAI pilot startup failed; inspect only this isolated instance'
-# Compose keeps an existing container when only the image behind the same tag changed; after a build, swap the backend
-# (only) onto the new image. DB/AI/relay containers and all volumes stay as they are.
-if($build){Invoke-Native $dockerExe ($compose+@('up','-d','--no-build','--pull','never','--no-deps','--force-recreate','--wait','--wait-timeout','180','backend')) 'Backend recreate failed'}
-$running=([string](Invoke-Native $dockerExe @('inspect','--format','{{.Image}}',"cp-demo-$($instance.id)-backend-1") 'Backend container not found'|Select-Object -Last 1)).Trim()
-if($running -ne $recordedId){throw "Backend runs $running, expected verified image $recordedId"}
+function Get-RunningImage{([string](Invoke-Native $dockerExe @('inspect','--format','{{.Image}}',"cp-demo-$($instance.id)-backend-1") '' -AllowFailure|Select-Object -Last 1)).Trim()}
+# Compose keeps an existing container when only the image behind the same tag changed, so the backend (only) is
+# recreated whenever it does not run the verified image. DB/AI/relay containers and all volumes stay as they are.
+function Start-Verified([string]$Expected){
+ Invoke-Native $dockerExe ($compose+@('up','-d','--no-build','--pull','never','--wait','--wait-timeout','180')) 'OpenAI pilot startup failed; inspect only this isolated instance'
+ if((Get-RunningImage) -ne $Expected){Invoke-Native $dockerExe ($compose+@('up','-d','--no-build','--pull','never','--no-deps','--force-recreate','--wait','--wait-timeout','180','backend')) 'Backend recreate failed'}
+ $running=Get-RunningImage
+ if($running -ne $Expected){throw "Backend runs $running, expected verified image $Expected"}
+}
+if($build){
+ # The new image is recorded only after it is inspected, up and verified; any failure returns to the previous image.
+ try{$java=Get-JavaRuntime $image;Start-Verified $recordedId;Write-OpenAiEnv $recordedId $java $source}
+ catch{
+  $failure=$_.Exception.Message
+  if(!$previousId -or $previousId -eq $recordedId){throw "Rebuild failed: $failure"}
+  Write-Output "Rebuild failed ($failure). Returning to previous verified image $previousId."
+  Invoke-Native $dockerExe @('tag',$previousId,$image) 'Rollback tag failed'
+  Write-OpenAiEnv $previousId $previousJava $previousSource
+  try{Start-Verified $previousId}catch{throw "Rebuild failed and rollback did not start ($($_.Exception.Message)). Previous image stays tagged as $image-previous ($previousId)."}
+  throw "Rebuild failed: $failure. Rolled back to previous verified image $previousId; the new image $recordedId is not recorded."
+ }
+}else{Start-Verified $recordedId}
 Write-Output "Started instance $($instance.id): backend image $recordedId. Manage it with demo-ops.ps1 -PrivateDir <same dir>; start again with this script (add -Rebuild only to build a new image)."
