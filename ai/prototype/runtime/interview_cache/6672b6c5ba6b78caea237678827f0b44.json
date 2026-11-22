@@ -1,0 +1,1 @@
+{"interest": 3, "intent": "안 가겠다", "when": "주중 저녁", "channel": "포털 검색·블로그", "comment": "(mock 응답)", "would_change_mind": "(mock)", "barrier_top3": [{"barrier": "관심 있는 프로그램이 없다", "prob": 60}, {"barrier": "가까운 곳에 시설이 없다(거리)", "prob": 25}, {"barrier": "함께 갈 사람이 없다", "prob": 15}]}

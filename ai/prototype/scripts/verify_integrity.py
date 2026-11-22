@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
-SKIP_TOP = {"runtime", "output", ".git", ".venv", "venv", ".vscode", ".idea"}
+SKIP_TOP = {"runtime", "output", "predictions", ".git", ".venv", "venv", ".vscode", ".idea"}
 
 
 def tracked():
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     man = BASE / "MANIFEST.json"
     if "--make" in sys.argv:
         files = {rel: sha(p) for rel, p in tracked()}
-        man.write_text(json.dumps({"source": "ai_prototype v3.2", "files": files},
+        man.write_text(json.dumps({"source": "ai_prototype v5", "files": files},
                                   ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"MANIFEST: {len(files)} files")
         sys.exit(0)

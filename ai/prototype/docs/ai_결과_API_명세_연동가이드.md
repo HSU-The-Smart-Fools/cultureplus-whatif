@@ -241,7 +241,14 @@
 | `summary.barrier_top`, `channel_top` | 최다 응답 `value`, `support_pct`, `stable` |
 | `summary.quotes` | 대표 발언 |
 | `answers[]` | 페르소나별 `age`, `sex`, `district`, `visit_probability`, `interest`, `intent`, `barrier`, `channel`, `comment` |
-| `caveats[]` | 해석 주의 문구 |
+| `caveats[]` | 해석 주의 문구 (항상 5개, v5부터 문장 앞에 고정 출처 표지 — `docs/v5_화면_가이드.md` 0절) |
+
+**v5 값의 출처(필드 이름·개수는 같음):**
+- `barrier_pct`·`barrier_top`: 실측(컨셉 테스트)이 있으면 실측, 없으면 국민조사 표 49(전국값, 패널 성·연령 가중).
+- `when_pct`: LG U+ 구성(휴관 요일 반영). '가지 않음' = 100 − `visit_probability_mean`.
+- `intent_pct`·`interest_mean`: 실측이 있으면 실측, 없으면 가상 응답 합산(참고, 표시 안 함 권장).
+- `channel_pct`·`answers[]`·`quotes`: 가상 응답.
+- `*_top.value`는 항상 같은 분포의 1위입니다.
 
 ### 6-9. 신뢰도 관련 필드
 결과의 확실성 정도를 나타내는 필드입니다. 값은 사람이 읽는 한국어 문구입니다.

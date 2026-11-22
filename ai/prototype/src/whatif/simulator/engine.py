@@ -370,6 +370,7 @@ class Engine:
         s20 = np.nanmean(share) if np.isfinite(share).any() else np.nan
         r = lambda x: int(round(float(x), -1))
         self._last_frame = frame
+        self._last_schedule = both          # v4: 전시 참여 인원(동시 전시 수) 계산용 내부 값 — 응답에는 넣지 않음
         A, C = self.metrics["A_sema_leave_one_month_out"], self.metrics["C_opening_test"]
         warnings_ = []
         if plan.get("event_type", "EXHIBITION") != "EXHIBITION":

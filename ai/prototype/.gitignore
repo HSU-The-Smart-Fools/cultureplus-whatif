@@ -8,7 +8,7 @@
 secrets/
 
 # ── LG U+ 기반 집계 (비공개: git에 올리지 않고 팀원에게 별도 전달) ──
-# 실행에 필요합니다. 받은 4개 파일을 assets/data/ 에 넣으세요 (README 5절).
+# 실행에 필요합니다. 받은 5개 파일을 assets/data/ 에 넣으세요 (README 5절).
 assets/data/lgu_*
 lgu_*.zip
 assets/data/README_*.txt

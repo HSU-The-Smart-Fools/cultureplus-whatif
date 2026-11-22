@@ -103,12 +103,36 @@ def _top_txt(label: str, top: dict | None, dist: dict) -> str:
     return f"{label}: 1위 판단 보류 — 후보 " + ", ".join(f"{k} {v}%" for k, v in list(dist.items())[:2])
 
 
+def _mark(iv: dict, key: str) -> bool:
+    """v5: caveats 의 고정 표지로 출처 판별(문장이 바뀌어도 표지는 고정, persona_interview.MARK)."""
+    import persona_interview as PI
+    m = PI.MARK[key]
+    return any(m in str(c) for c in (iv.get("caveats") or []))
+
+
+def _when_from_lg(iv: dict) -> bool:
+    return _mark(iv, "when_lg")
+
+
+def _survey_barrier_txt(label: str, dist: dict, top: dict | None, iv: dict) -> str:
+    """v5: 걸림돌 분포와 1위(barrier_top)는 같은 출처(설문 기준 또는 실측). 가상 응답 출처면 기존 문장."""
+    survey, measured = _mark(iv, "barrier_survey"), _mark(iv, "barrier_measured") or _mark(iv, "barrier_mixed")
+    if not (survey or measured):
+        return _top_txt(label, top, dist)
+    head = ", ".join(f"{k} {v}%" for k, v in list(dist.items())[:3])
+    sup = ((f", 1위 재표본 지지 {top['support_pct']}%" + ("" if top.get("stable") else "(불안정)")) if top and top.get("value") else "") if measured else ""
+    src = "실측(컨셉 테스트)·설문 기준 — caveats 참고" if measured else "국민조사 표 49 전국값 기준(패널 성·연령 가중)"
+    return f"{label}: {head} — {src}{sup}"
+
+
 def _check_txt(iv: dict) -> list[str]:
     out = []
     for lab, sm in (("예상관람층", iv.get("summary") or {}), ("비관람층", ((iv.get("non_visitor_panel") or {}).get("summary") or {}))):
         c = sm.get("answer_check")
         if c:
-            out.append(f"{lab} 답변 규칙 점검 {c['passed']}/{c['n']} 통과" + (f" (제외: {c['by_type']})" if c["by_type"] else ""))
+            # v4: 위반 유형을 파이썬 dict 표기 그대로 쓰던 표시 오류 수정 → "의향_확률_모순 3건, ..." (문자열 값만 변경)
+            bt = ", ".join(f"{k} {v}건" for k, v in (c["by_type"] or {}).items())
+            out.append(f"{lab} 답변 규칙 점검 {c['passed']}/{c['n']} 통과" + (f" (제외: {bt})" if bt else ""))
     return out
 
 
@@ -181,8 +205,10 @@ def build_card(out: dict, eng) -> dict:
                      "answer": " / ".join(ans) or "-",
                      "simulator": (f"주말 1일 관람객 = 평일의 {wc['weekend_vs_weekday_per_day']}배" if wc.get("weekend_vs_weekday_per_day") else "-"),
                      "lg": (f"목표층 비중 주말/주중 {aud.get('weekend_vs_weekday_ratio')}배" if aud.get("weekend_vs_weekday_ratio") else "-"),
-                     "interview": (f"응답자 중 주말 선호 {iv_we:.0f}% — 시기 응답은 검증 실패(LG 실제 주말/평일 1일당 "
-                                   f"{t.get('truth_overall_ratio')}배인데 인터뷰는 모델·조건에 따라 5~18배로 흔들림), 판단에 쓰지 않음"
+                     "interview": ((f"방문 시기 구성 중 주말 {iv_we:.0f}% — LLM 응답이 아니라 LG U+ 같은 시설·같은 달 구성에 기획안 특성 조정"
+                                    f"(±10%p 이내)만 더한 값(v4.1)" if _when_from_lg(iv) else
+                                    f"응답자 중 주말 선호 {iv_we:.0f}% — 시기 응답은 검증 실패(LG 실제 주말/평일 1일당 "
+                                    f"{t.get('truth_overall_ratio')}배인데 인터뷰는 모델·조건에 따라 5~18배로 흔들림), 판단에 쓰지 않음")
                                    if iv_we is not None else "-"),
                      "reliability": ("참고(요일 구성은 검증시설 평균·LG 패턴 기반)" if tier_b else
                                      "높음(시뮬레이터 요일 구성 오차 0.4%p)") + (
@@ -203,11 +229,11 @@ def build_card(out: dict, eng) -> dict:
             dc = PI.diff_ci(ok(iv.get("target_panel", {}).get("answers", [])), ok(iv.get("answers", [])))
             tp_, vp_ = tpanel["visit_probability_mean"], vpanel["visit_probability_mean"]
             verdict = (dc or {}).get("verdict", "판단 보류(차이가 패널 표본 오차 안)")
-            rel = (f"가상 방문 확률 목표층 패널 {tp_}% vs 전체 예상관람층 {vp_}%"
+            rel = (f"방문 가능성(데이터 모델) 목표층 패널 {tp_}% vs 전체 예상관람층 {vp_}%"
                    + (f" (차이 80% 범위 {dc['ci80'][0]:+.1f}~{dc['ci80'][1]:+.1f}%p)" if dc else "") + " — "
                    + ("목표층 반응이 더 좋음" if verdict == "높음" else "목표층 반응이 더 낮음 → 목표층 맞춤 요소 보강 검토"
                       if verdict == "낮음" else "차이 판단 보류(패널 표본 오차 안)")
-                   + " (패널 간 상대 비교, 실제 관람 경험과 순위상관 0.62, 반복 패널 검증에서 범위 기준 판단은 충돌 0%)")
+                   + " (패널 간 상대 비교, 실제 서울시민 응답 기반 모델: 관람 여부 판별 AUC 0.76, 반복 패널 검증에서 범위 기준 판단은 충돌 0%)")
         elif tpanel and vpanel and tpanel.get("interest_mean") is not None:
             ti, vi = tpanel["interest_mean"], vpanel.get("interest_mean")
             rel = (f"관심도(1~5) 목표층 패널 {ti} vs 전체 예상관람층 {vi} — "
@@ -235,7 +261,7 @@ def build_card(out: dict, eng) -> dict:
                 ch = "; ".join(f"{r}: {g.channel.mode().iat[0]}" for r, g in A.groupby("region") if len(g))
         chs = (iv.get("summary") or {}).get("channel_top") or {}
         if chs:
-            ch = (f"주된 정보 경로 {chs['value']}(재표본 지지 {chs['support_pct']}%)" if chs.get("stable") else
+            ch = (f"참고(가상 응답 합산): 주된 정보 경로 {chs['value']}(재표본 지지 {chs['support_pct']}%)" if chs.get("stable") else
                   f"주된 정보 경로 판단 보류 — 후보 {', '.join(chs.get('candidates', []))}(패널 {chs['n']}명으로는 1위가 불안정)")
         rows.append({"question": "어디에·무엇으로 알릴까",
                      "answer": f"핵심 배후지 {top_d}" + (f" / 주말에 더 오는 지역 {wl}" if wl else "") +
@@ -257,13 +283,14 @@ def build_card(out: dict, eng) -> dict:
         if near and near >= 60 and _pct(vb, "거리") >= 25:
             flags.append(f"LG상 방문자 {near}%가 상위 3개 지역 거주 — '거리' 응답은 원거리 잠재층 이야기로 해석")
         rows.append({"question": "무엇이 걸림돌인가 / 무엇을 바꿀까",
-                     "answer": (_top_txt("예상관람층", iv["summary"].get("barrier_top"), vb) +
-                                (" / " + _top_txt("비관람층", ((iv.get("non_visitor_panel") or {}).get("summary") or {}).get("barrier_top"), nb) if nb else "")),
+                     "answer": (_survey_barrier_txt("예상관람층", vb, iv["summary"].get("barrier_top"), iv) +
+                                (" / " + _survey_barrier_txt("비관람층", nb, ((iv.get("non_visitor_panel") or {}).get("summary") or {}).get("barrier_top"), iv)
+                                 if nb else "")),
                      "simulator": ("민감도: " + str(out["sensitivity"]["robustness"])) if (out.get("sensitivity") or {}).get("robustness") else "-",
                      "lg": "인터뷰 대상자 구성(성·연령·거주지·주중/주말) = LG 같은 시설·기간",
                      "interview": "; ".join(iv["summary"].get("change_mind", [])[:2]) or "-",
                      "consistency": (flags or ["기획안 조건·LG 사실과 어긋나는 응답 없음"]) + _check_txt(iv),
-                     "reliability": "참고(정성 의견)"})
+                     "reliability": "참고(정성 의견)"})   # v4.1: 범주값은 그대로(걸림돌 출처 설명은 answer 문장에)
     for r in rows:   # label the numeric source honestly for Tier B
         r["source_label"] = simlab
     return {"rows": rows, "tier": "B" if tier_b else "A",
