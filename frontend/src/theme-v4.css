@@ -1110,3 +1110,6 @@ html.ent #v-result ol.dc4 .src .tag4{font-size:12px}
 html.ent .sc-model.play[data-st="compare"] .ba{transform:translateX(-7px) scaleY(1)}
 html.ent .sc-model.play[data-st="compare"] .bb{transform:translateX(7px) scaleY(0)}
 html.ent .sc-model[data-st="compare"] :is(.lg-b,.gapchip){opacity:0}
+/* 11/22 기획안 참여 예상 인원 (핵심 결과 보조 줄) */
+.h4-pp{margin:6px 0 0;font-size:16px;font-weight:600;color:#3D3A47}
+.h4-pp b{font-size:18px;font-weight:800;color:var(--hot);font-variant-numeric:tabular-nums}

@@ -101,6 +101,8 @@ function fromCompat(c) {
     period_summary: {
       baseline_total: num(per.before),
       with_program_total: num(per.after),
+      /* 11/22 백엔드 추가: 기획안(전시) 참여 예상 인원 — 시설 전체 관람객(after)과 다른 값. 없거나 null이면 표시 안 함 */
+      program_participants: num(per.program_participants),
       lower: null, upper: null,
       interval_reason_code: p.interval_reason_code || 'INTERVAL_NOT_VALIDATED_FOR_SCHEDULE',
       aggregation_note_code: 'REQUEST_OPERATING_DAYS_ONLY',
