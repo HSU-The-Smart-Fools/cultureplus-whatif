@@ -399,7 +399,7 @@ def planning_window(today=None):
 
 def run(facility: str, period: str, closed: str = "", goal: str = "", program_name: str | None = None,
         description: str | None = None, fee: str | None = None, interview: bool = True, n_personas: int = 8,
-        search_alternatives: bool = True) -> dict:
+        search_alternatives: bool = True, include_program_attendance: bool = False) -> dict:
     eng = _engine()
     fac, per = parse_facility(facility), parse_period(period)
     parsed = {"facility": fac, "period": per}
@@ -466,7 +466,7 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
         return out
     if sim["status"] != "COMPLETED":
         return out
-    # v4: 전시 프로그램 참여 인원 + 운영 중 갱신 — 내부 계산만, 응답 필드 추가 없음(보고서·판단표 문장으로만 제공)
+    # Capture this plan before simulations for alternative dates replace the daily frame.
     _pa_est = _pa_upd = _pa_goal_p = None
     try:
         frame0, sched0 = getattr(eng, "_last_frame", None), getattr(eng, "_last_schedule", None)
@@ -474,11 +474,21 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
             pa = _program_attendance(eng)
             _pa_est = pa.estimate(plan["facility"], frame0, sched0, plan)
             names = [plan["facility"], E.FACILITIES[plan["facility"]][0], *ALIASES.get(plan["facility"], [])]
-            _pa_upd = pa.update(_pa_est, pa.load_actuals(), names)
             if gl.get("goal_visitors") and not gl.get("target"):
                 _pa_goal_p = pa.goal_probability(_pa_est, float(gl["goal_visitors"]))
+            _pa_upd = pa.update(_pa_est, pa.load_actuals(), names)
     except Exception:  # noqa: BLE001  (실패해도 기존 결과는 그대로)
-        _pa_est = _pa_upd = _pa_goal_p = None
+        # Optional goal or actuals processing must not erase the original point estimate.
+        pass
+    if include_program_attendance:
+        out["program_attendance"] = None
+        if _pa_est:
+            from program_attendance import r10
+            out["program_attendance"] = {
+                "predicted": r10(_pa_est["point"]),
+                "goal": gl["goal_visitors"] if _pa_goal_p is not None else None,
+                "probability_pct": _pa_goal_p,
+            }
     # v2: span-specific calibrated intervals + goal achievement probability (enhance.py, exp_intervals_v2.py)
     import enhance
     S_ = sim["summary"]

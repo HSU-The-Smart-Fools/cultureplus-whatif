@@ -14,6 +14,7 @@ class PythonSyncPublicContractTest {
         var canonical=Public14TestData.sample();var source=JSON.createObjectNode();var sim=source.putObject("simulation");
         sim.put("status","COMPLETED");sim.putObject("facility").put("id","SeMA_북서울미술관");
         var summary=sim.putObject("summary");summary.put("baseline_visitors",300);summary.put("with_program_visitors",340);summary.put("delta",30);summary.put("delta_pct",10);
+        source.putObject("program_attendance").put("predicted",80);
         var weeks=sim.putArray("weekly");for(var w:canonical.get("weekly_predictions")){
             var v=weeks.addObject();var days=w.at("/week/program_operating_days");v.set("week",w.at("/week/window_index"));v.put("days",days.size());
             v.set("start",days.get(0));v.set("end",days.get(days.size()-1));v.set("baseline",w.get("baseline"));v.set("with_program",w.at("/with_program/estimate"));v.put("delta_pct",10);
@@ -24,8 +25,14 @@ class PythonSyncPublicContractTest {
         var d=root.putObject("deployment_declaration");d.put("model_version","official_"+"1".repeat(64));d.put("data_snapshot_id","snapshot_"+"2".repeat(64));d.put("execution_verified",false);return root;
     }
     @Test void explicitCompatibilityPreservesMismatch(){var root=sample();assertEquals(List.of(),PublicResultContract.check(root));
+        assertEquals(80,root.at("/prediction/period_reported/program_participants").intValue());
         assertEquals(340,root.at("/prediction/period_reported/after").asInt());assertEquals(330,root.at("/prediction/consistency/after_weekly_sum").asInt());
         assertFalse(root.at("/prediction/consistency/after_period_matches_weekly_sum").asBoolean());assertFalse(root.at("/prediction/consistency/delta_matches_reported_period").asBoolean());
+    }
+    @Test void acceptsUnavailableAndHistoricalAttendance(){
+        var root=sample();var period=(ObjectNode)root.at("/prediction/period_reported");
+        period.putNull("program_participants");assertEquals(List.of(),PublicResultContract.check(root));
+        period.remove("program_participants");assertEquals(List.of(),PublicResultContract.check(root));
     }
     @Test void canonicalPublic14IsStillStrict(){var root=sample();root.put("contract_version","1.4.0");assertFalse(PublicResultContract.check(root).isEmpty());}
     @TestFactory Stream<DynamicTest> rejectsFalseClaimsAndCorruption(){return Stream.of("metadata","raw","interval","consistency","extra","version","bounds","target").map(name->DynamicTest.dynamicTest(name,()->{

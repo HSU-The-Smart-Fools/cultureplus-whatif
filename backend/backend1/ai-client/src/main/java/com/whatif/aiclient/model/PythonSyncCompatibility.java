@@ -21,6 +21,9 @@ public final class PythonSyncCompatibility {
         var p=JSON.createObjectNode();p.put("transport_contract",VERSION);
         var period=p.putObject("period_reported");
         period.put("before",visitor(summary.get("baseline_visitors"),false));period.put("after",visitor(summary.get("with_program_visitors"),false));
+        var attendance=result.path("program_attendance");
+        if(attendance.isMissingNode() || attendance.isNull())period.putNull("program_participants");
+        else period.put("program_participants",visitor(attendance.get("predicted"),false));
         period.put("absolute_change",visitor(summary.get("delta"),true));period.set("percent_change",percent(summary.get("delta_pct")));
         period.put("percent_reason_code",summary.get("delta_pct").isNull()?"PYTHON_PERCENT_NOT_PROVIDED_OR_NONFINITE":null);
         var source=simulation.path("weekly");if(!source.isArray()||source.isEmpty()||source.size()>27)bad();
@@ -75,7 +78,12 @@ public final class PythonSyncCompatibility {
         if(!VERSION.equals(p.get("transport_contract").asString())||!"VISITORS_NEAREST_10_PERCENT_ONE_DECIMAL".equals(p.get("rounding").asString())
                 ||!p.get("raw_daily_available").isBoolean()||p.get("raw_daily_available").asBoolean()||!p.get("prediction_interval").isNull()
                 ||!"INTERVAL_NOT_VALIDATED_FOR_SCHEDULE".equals(p.get("interval_reason_code").asString()))bad();
-        var period=p.get("period_reported");keys(period,"before","after","absolute_change","percent_change","percent_reason_code");percentReason(period);
+        var period=p.get("period_reported");
+        if(period!=null && period.has("program_participants")){
+            keys(period,"before","after","program_participants","absolute_change","percent_change","percent_reason_code");
+            if(!period.get("program_participants").isNull())visitor(period.get("program_participants"),false);
+        }else keys(period,"before","after","absolute_change","percent_change","percent_reason_code");
+        percentReason(period);
         BigDecimal before=visitor(period.get("before"),false),after=visitor(period.get("after"),false),delta=visitor(period.get("absolute_change"),true);percent(period.get("percent_change"));
         var weeks=p.get("weekly_reported");if(!weeks.isArray()||weeks.isEmpty()||weeks.size()>27)bad();
         BigDecimal b=BigDecimal.ZERO,a=BigDecimal.ZERO;int previous=0;
