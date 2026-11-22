@@ -105,10 +105,11 @@ class LGInsights:
         g = self.L[self.L.FACL_ID == fid]
         if months is not None:
             g = g[g.month.isin(list(months))]
-        ages = ages or ["20대"]
+        allage = g.groupby("wp").apply(lambda h: {a: round(100 * float(np.average(h[f"age_{a}"], weights=h.frth)), 1) for a in AGES})
+        if not ages:
+            return {"target": None, "age_mix_pct_by_weekpart": allage.to_dict()}
         cols = [f"age_{a}" for a in ages]
         w = g.groupby("wp").apply(lambda h: np.average(h[cols].sum(1), weights=h.frth))
-        allage = g.groupby("wp").apply(lambda h: {a: round(100 * float(np.average(h[f"age_{a}"], weights=h.frth)), 1) for a in AGES})
         out = {"target": "·".join(ages), "share_pct_by_weekpart": {k: round(100 * float(v), 1) for k, v in w.items()},
                "age_mix_pct_by_weekpart": allage.to_dict(),
                "note": "LG 성·연령 구성(성·연령 미상 포함 분모). 수준은 관람객 조사와 다르므로 비교·방향 참고용"}

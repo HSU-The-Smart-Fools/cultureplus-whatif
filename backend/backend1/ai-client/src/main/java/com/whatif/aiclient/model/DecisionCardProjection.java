@@ -37,10 +37,10 @@ public final class DecisionCardProjection {
     static final String Q_WHEN = "언제 여는 것이 좋은가(기간)", Q_GOAL = "목표 인원을 달성할 수 있나",
             Q_LENGTH = "기간을 늘리거나 줄이면", Q_WEEKDAY = "어느 요일에 힘을 줄까(주중/주말)",
             Q_WHO = "누가 올까 / 목표층 규모", Q_WHERE = "어디에·무엇으로 알릴까";
-    private static final Set<String> RANK_LABELS = Set.of("순위 신뢰 가능", "우세 가능성", "차이 불확실");
+    private static final Set<String> RANK_LABELS = Set.of("순위 신뢰 가능", "우세 가능성", "차이 불확실", "전시별 순위 미검증");
     private static final String NUM = "([0-9][0-9,]*(?:\\.[0-9]+)?)";
-    private static final Pattern WHEN = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})~(\\d{4}-\\d{2}-\\d{2})가 (?:총 예상 관람객|목표층 참고값|프로그램 증가분) 기준 ([+-]\\d+)%");
-    private static final Pattern GOAL = Pattern.compile("(총 관람객|목표층 인원) " + NUM + "명 목표 → 달성 확률 약 " + NUM
+    private static final Pattern WHEN = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})~(\\d{4}-\\d{2}-\\d{2})가 (?:총 예상 관람객|목표층 참고값|프로그램 증가분|예상 전시 참여자) 기준 ([+-]\\d+)%");
+    private static final Pattern GOAL = Pattern.compile("(총 관람객|목표층 인원|전시 참여자) " + NUM + "명 목표 → 달성 확률 약 " + NUM
             + "% \\((달성 가능성 높음|반반|달성 어려움), 예측 " + NUM + "명\\)");
     private static final Pattern EXTEND = Pattern.compile("(\\d+)주 연장 시 ([+-]\\d+)%\\(" + NUM + "명\\), (.+)");
     private static final Pattern SHRINK = Pattern.compile("(\\d+)주 단축 시 ([+-]\\d+)%");
@@ -112,8 +112,8 @@ public final class DecisionCardProjection {
     private static ObjectNode when(String a, String reliability, JsonNode bw, LocalDate ref) {
         JsonNode top = bw.path("top").path(0);
         String objective=bw.path("objective").asString("");
-        if (!Set.of("with_program","target","delta").contains(objective) || !top.isObject()) return null;
-        if(!a.equals("현재안 유지 가능")&&!a.contains(switch(objective){case "target"->"목표층 참고값 기준";case "delta"->"프로그램 증가분 기준";default->"총 예상 관람객 기준";}))return null;
+        if (!Set.of("with_program","target","delta","program_participants").contains(objective) || !top.isObject()) return null;
+        if(!a.equals("현재안 유지 가능")&&!a.contains(switch(objective){case "program_participants"->"예상 전시 참여자 기준";case "target"->"목표층 참고값 기준";case "delta"->"프로그램 증가분 기준";default->"총 예상 관람객 기준";}))return null;
         if (!RANK_LABELS.contains(reliability) || !reliability.equals(top.path("reliability").asString(""))) return null;
         BigDecimal gap = top.path("vs_current_pct").decimalValue();
         if (a.equals("현재안 유지 가능")) {

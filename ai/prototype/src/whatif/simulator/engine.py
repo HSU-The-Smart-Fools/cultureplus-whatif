@@ -279,8 +279,9 @@ class Engine:
         """API-contract style: which inputs changed the numbers (APPLIED) and which were only stored."""
         st = lambda reason: {"status": "STORED", "reason_code": reason}
         ap = {"status": "APPLIED"}
-        out = {"facility": ap, "start_date": ap, "end_date": ap, "days_of_week": ap, "closed_dates": ap,
-               "target": {"status": "APPLIED", "note": "방문층 규모 계산에만 반영(프로그램이 구성비를 바꾸지는 않음)"}}
+        out = {"facility": ap, "start_date": ap, "end_date": ap, "days_of_week": ap, "closed_dates": ap}
+        if plan.get("target"):
+            out["target"] = {"status": "APPLIED", "note": "방문층 규모 계산에만 반영(프로그램이 구성비를 바꾸지는 않음)"}
         out["event_type"] = ap if plan.get("event_type", "EXHIBITION") == "EXHIBITION" else st("TYPE_NOT_VALIDATED")
         for k, reason in [("fee_type", "NO_FEE_DATA_IN_TRAINING"), ("operating_hours", "DAILY_GRAIN_ONLY"),
                           ("indoor_outdoor", "NOT_VALIDATED"), ("description", "TEXT_NOT_USED_IN_MODEL")]:
@@ -343,17 +344,19 @@ class Engine:
         withp = without * np.minimum(ratio, self.uplift_cap)               # effect model (monotone life-cycle), capped
         # target audience (any age groups x optional sex), share of the same facility/month/weekpart
         fid = FACILITIES[fac][1]
-        tgt = plan.get("target") or {"ages": ["20대"]}
+        tgt = plan.get("target") or {}
         ages, sex = tgt.get("ages") or AGES, tgt.get("sex")
         bad = [a for a in ages if a not in AGES]
         if bad or sex not in (None, "FEMALE", "MALE"):
             return {"status": "INVALID_INPUT", "reason": f"target.ages는 {AGES}, target.sex는 FEMALE/MALE/null 입니다."}
-        aud = self.aud.reset_index()
-        aud = aud[aud.age.isin(ages) & ((aud.sex == sex) if sex else True)]
-        aud = aud[aud.FACL_ID == fid].groupby(["month", "BTWK_WKND_DIVS_NM"]).share.sum()
-        share = np.array([aud.get((d.month, "주말" if d.weekday() >= 5 else "주중"), np.nan) for d in op])
+        share = np.full(len(op), np.nan)
         vshare = np.full(len(op), np.nan)
-        if self.visit_w:
+        if tgt:
+            aud = self.aud.reset_index()
+            aud = aud[aud.age.isin(ages) & ((aud.sex == sex) if sex else True)]
+            aud = aud[aud.FACL_ID == fid].groupby(["month", "BTWK_WKND_DIVS_NM"]).share.sum()
+            share = np.array([aud.get((d.month, "주말" if d.weekday() >= 5 else "주중"), np.nan) for d in op])
+        if tgt and self.visit_w:
             a2 = self.aud.reset_index()
             a2 = a2[a2.FACL_ID == fid].copy()
             a2["w"] = [self.visit_w.get((a, x), np.nan) for a, x in zip(a2.age, a2.sex)]
@@ -408,9 +411,9 @@ class Engine:
                                     "with_program": r(np.nansum(frame["with"] * frame.vs)),
                                     "method": "LG 성·연령 구성 × 같은 성·연령 서울시민의 연간 전시·박물관 관람 횟수(서울서베이 2025, 34,184명) 가중",
                                     "validation": "보정 방향 확인: 미술관 4곳 20~30대 비중 28~31% → 32~42% (관람객 조사 60~70%에는 못 미침, 부분 보정)"}
-                                    if np.isfinite(frame.vs).any() else None)},
+                                    if np.isfinite(frame.vs).any() else None)} if tgt else None,
             "uncertainty": self._uncertainty(fac, B, P, len(op)),
-            "lgu_insights": (self.lgu.for_plan(self.lgu.lg_id(fid), sorted({d.month for d in op}), ages)
+            "lgu_insights": (self.lgu.for_plan(self.lgu.lg_id(fid), sorted({d.month for d in op}), tgt.get("ages"))
                              if self.lgu is not None else None),
             "input_application": self._application(plan),
             "evidence": {
@@ -553,6 +556,8 @@ class Engine:
                      step_days: int = 7, top: int = 3) -> dict:
         """Slide the same-length plan over [search_from, search_to] and rank start dates (ref. ② Barcelona scheduling).
         objective: with_program (총 관람객) | delta (프로그램 효과) | target (목표층 참고값)."""
+        if objective == "target" and not plan.get("target"):
+            return {"status": "INVALID_INPUT", "reason": "비교할 목표층을 지정해 주세요.", "top": []}
         cur = self.simulate(plan)
         if cur["status"] != "COMPLETED":
             return {"status": cur["status"], "top": []}
@@ -585,6 +590,8 @@ class Engine:
 
     def compare(self, plans: list[dict], objective: str = "with_program") -> dict:
         """A/B/C what-if comparison on a common baseline model (ref. ④ Amazon Forecast what-if)."""
+        if objective == "target" and any(not p.get("target") for p in plans):
+            return {"status": "INVALID_INPUT", "reason": "각 기획안에 비교할 목표층을 지정해 주세요.", "ranking": []}
         sims = [self.simulate(p) for p in plans]
         ok = [(i, s) for i, s in enumerate(sims) if s["status"] == "COMPLETED"]
         ok.sort(key=lambda x: -self._objective(x[1], objective))
@@ -624,7 +631,8 @@ if __name__ == "__main__":
         s, a = o["summary"], o["target_audience"]
         print(f"\n■ {o['program']['name']} @ {o['facility']['name']} ({o['program']['period']}, 운영 {o['program']['operating_days']}일)")
         print(f"  미포함 {s['baseline_visitors']:,} → 포함 {s['with_program_visitors']:,} ({s['delta']:+,}, {s['delta_pct']:+.1f}%)")
-        print(f"  {a['label']}(비중 {a['share_pct']}%): {a['baseline']:,} → {a['with_program']:,}")
+        if a:
+            print(f"  {a['label']}(비중 {a['share_pct']}%): {a['baseline']:,} → {a['with_program']:,}")
         for w in o["weekly"][:6]:
             print(f"   {w['week']}주차 {w['start']}~{w['end']} ({w['days']}일): {w['baseline']:,} → {w['with_program']:,} ({w['delta_pct']:+.1f}%)")
         print("  ", o["warnings"])

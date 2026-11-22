@@ -27,7 +27,7 @@ SYSTEM_PROMPT = """너는 문화시설 프로그램 기획 의사결정을 돕�
 1. 아래 FACTS JSON에 있는 숫자만 쓴다. 새 숫자를 계산·추정·반올림해 만들지 않는다.
 2. 예측은 인과효과가 아니라 과거 패턴 기반 예측이라고 밝힌다.
 3. 경고(warnings)와 신뢰도(confidence)가 있으면 반드시 언급한다.
-4. 방문층(연령·성별) 수치는 '참고'로만 표현한다.
+4. summary의 관람객 수와 증감은 시설 전체 기준이라고 명시한다. target_audience가 null이면 목표층을 제시하지 않는다. 방문층(연령·성별) 수치는 '참고'로만 표현한다.
 5. 구성: ① 한 줄 결론 ② 예상 효과와 범위 ③ 운영 조건 점검 ④ 대안 기간 ⑤ 유사 사례 ⑥ 주의사항. 8~14문장."""
 
 NUM = re.compile(r"(?<![\w.])[-+]?\d[\d,]*(?:\.\d+)?")
@@ -144,7 +144,7 @@ def build_facts(sim: dict, checks: dict | None = None, windows: dict | None = No
         "facility": sim["facility"]["name"], "program": sim["program"],
         "summary": s, "range_80": sim.get("uncertainty"),
         "target_audience": {**{k: sim["target_audience"][k] for k in ("label", "share_pct", "baseline", "with_program")},
-                            "visitor_weighted": sim["target_audience"].get("visitor_weighted")},
+                            "visitor_weighted": sim["target_audience"].get("visitor_weighted")} if sim.get("target_audience") else None,
         "confidence": sim["evidence"]["effect_confidence"],
         "weekly": [{k: w[k] for k in ("week", "start", "end", "baseline", "with_program", "delta_pct")} for w in sim["weekly"]],
         "warnings": sim["warnings"],
@@ -191,7 +191,7 @@ def build_facts(sim: dict, checks: dict | None = None, windows: dict | None = No
 def template_report(f: dict) -> str:
     s, c = f["summary"], f["confidence"]
     L = [f"## {f['facility']} · {f['program']['name'] or '신규 프로그램'} ({f['program']['period']}, 운영 {f['program']['operating_days']}일)"]
-    L.append(f"**결론:** 프로그램 포함 시 예상 관람객 {s['with_program_visitors']:,}명으로, 미포함 {s['baseline_visitors']:,}명 대비 "
+    L.append(f"**결론:** 프로그램 운영 기간의 시설 전체 예상 관람객 {s['with_program_visitors']:,}명으로, 미포함 {s['baseline_visitors']:,}명 대비 "
              f"{s['delta']:+,}명({s['delta_pct']:+.1f}%)입니다. 효과 신뢰도는 {c['level']}입니다(이 시설의 검증된 과거 개막 {c['validated_openings_at_facility']}건).")
     if f.get("range_80"):
         u = f["range_80"]
@@ -200,7 +200,7 @@ def template_report(f: dict) -> str:
         e = u["effect_error_reference"]
         L.append(f"- 증가율 정확도 참고: 과거 개막 효과 재현 시 평균 오차 {e['opening_effect_MAE_pp']}%p, 증감 방향 일치 {e['direction_hit_pct']}%")
     ta = f["target_audience"]
-    if ta["share_pct"] is not None:
+    if ta and ta["share_pct"] is not None:
         L.append(f"- 목표층({ta['label']}) 참고값: {ta['baseline']:,} → {ta['with_program']:,}명 (Culture+ 구성비 {ta['share_pct']}%, 실제 관람객 구성과 다를 수 있음)")
         vw = ta.get("visitor_weighted")
         if vw:

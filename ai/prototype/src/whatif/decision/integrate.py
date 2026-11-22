@@ -163,8 +163,8 @@ def build_card(out: dict, eng) -> dict:
     if gp:
         rows.append({"question": "목표 인원을 달성할 수 있나",
                      "answer": f"{gp['what']} {gp['goal']:,}명 목표 → 달성 확률 약 {gp['probability_pct']}% ({gp['reading']}, 예측 {gp['predicted']:,}명)",
-                     "simulator": gp["method"], "lg": "목표층이면 LG 성·연령 구성 x 서울서베이 보정 인원 기준" if gp["what"] != "총 관람객" else "-",
-                     "interview": "-", "reliability": "확률 보정 검증 ECE 0.013"})
+                     "simulator": gp["method"], "lg": "목표층이면 LG 성·연령 구성 x 서울서베이 보정 인원 기준" if gp["what"] == "목표층 인원" else "-",
+                     "interview": "-", "reliability": "과거 전시 오차 기반 참고값" if gp["what"] == "전시 참여자" else "확률 보정 검증 ECE 0.013"})
 
     # Q1c 기간 길이 (v3, exp_duration.py) ----------------------------------
     du = out.get("duration_options")
@@ -181,7 +181,7 @@ def build_card(out: dict, eng) -> dict:
         rows.append({"question": "기간을 늘리거나 줄이면",
                      "answer": du.get("goal_advice") or " / ".join(parts),
                      "simulator": " / ".join(parts) if du.get("goal_advice") else (du.get("validation") or "-"),
-                     "lg": "목표층 기준이면 LG 성·연령 구성으로 기간별 목표층 인원 계산" if du["what"] != "총 관람객" else "-",
+                     "lg": "목표층 기준이면 LG 성·연령 구성으로 기간별 목표층 인원 계산" if du["what"] == "목표층 인원" else "-",
                      "interview": "-",
                      "reliability": (ext[0]["reliability"] if ext else shr[0]["reliability"]) + " · " + du["note"]})
 
