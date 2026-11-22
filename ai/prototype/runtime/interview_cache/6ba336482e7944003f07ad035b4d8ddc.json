@@ -1,0 +1,1 @@
+{"interest": 2, "intent": "안 가겠다", "when": "가지 않음", "channel": "현수막·지하철 광고", "comment": "(mock 응답)", "would_change_mind": "(mock)", "barrier_top3": [{"barrier": "특별한 걸림돌 없음", "prob": 60}, {"barrier": "문화예술 자체에 관심이 없다", "prob": 25}, {"barrier": "함께 갈 사람이 없다", "prob": 15}]}

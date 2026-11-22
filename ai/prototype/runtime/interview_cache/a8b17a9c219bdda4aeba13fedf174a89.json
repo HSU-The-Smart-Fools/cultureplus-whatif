@@ -1,0 +1,1 @@
+{"interest": 4, "intent": "안 가겠다", "when": "주중 저녁", "channel": "포털 검색·블로그", "comment": "(mock 응답)", "would_change_mind": "(mock)", "barrier_top3": [{"barrier": "건강·체력 문제", "prob": 60}, {"barrier": "문화예술 자체에 관심이 없다", "prob": 25}, {"barrier": "가까운 곳에 시설이 없다(거리)", "prob": 15}]}

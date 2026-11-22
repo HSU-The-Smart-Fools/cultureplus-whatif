@@ -1,0 +1,1 @@
+{"interest": 4, "intent": "안 가겠다", "when": "가지 않음", "channel": "기관 홈페이지", "comment": "(mock 응답)", "would_change_mind": "(mock)", "barrier_top3": [{"barrier": "시간이 없다", "prob": 60}, {"barrier": "정보가 부족하다", "prob": 25}, {"barrier": "문화예술 자체에 관심이 없다", "prob": 15}]}

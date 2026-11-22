@@ -466,6 +466,19 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
         return out
     if sim["status"] != "COMPLETED":
         return out
+    # v4: 전시 프로그램 참여 인원 + 운영 중 갱신 — 내부 계산만, 응답 필드 추가 없음(보고서·판단표 문장으로만 제공)
+    _pa_est = _pa_upd = _pa_goal_p = None
+    try:
+        frame0, sched0 = getattr(eng, "_last_frame", None), getattr(eng, "_last_schedule", None)
+        if frame0 is not None and sched0 is not None:
+            pa = _program_attendance(eng)
+            _pa_est = pa.estimate(plan["facility"], frame0, sched0, plan)
+            names = [plan["facility"], E.FACILITIES[plan["facility"]][0], *ALIASES.get(plan["facility"], [])]
+            _pa_upd = pa.update(_pa_est, pa.load_actuals(), names)
+            if gl.get("goal_visitors") and not gl.get("target"):
+                _pa_goal_p = pa.goal_probability(_pa_est, float(gl["goal_visitors"]))
+    except Exception:  # noqa: BLE001  (실패해도 기존 결과는 그대로)
+        _pa_est = _pa_upd = _pa_goal_p = None
     # v2: span-specific calibrated intervals + goal achievement probability (enhance.py, exp_intervals_v2.py)
     import enhance
     S_ = sim["summary"]
@@ -507,10 +520,21 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     out["weekday_contribution"] = integrate.weekday_contribution(eng, plan)
     out["segments"] = integrate.segment_ranking(eng, E.FACILITIES[plan["facility"]][1].lstrip("0"), months)
     out["decision_card"] = integrate.build_card(out, eng)
-    facts = advisor.build_facts(sim, out["checks"], out.get("best_windows"), None, out.get("interview"))
+    if _pa_est:   # v4: 기존 '목표 인원' 행의 문장에만 전시 기준 수치를 덧붙임(행·키 추가 없음)
+        import program_attendance as PA
+        for row in out["decision_card"].get("rows", []):
+            if row.get("question") == "목표 인원을 달성할 수 있나" and isinstance(row.get("simulator"), str):
+                row["simulator"] = row["simulator"] + " (시설 전체 기준)" + PA.card_sentence(_pa_est, _pa_upd, _pa_goal_p)
+    facts = advisor.build_facts(sim, out["checks"], out.get("best_windows"), None, out.get("interview"), plan=out.get("plan"))   # v5: 체크리스트용 기획안
     facts["explain"] = out["explain"]["drivers"]
     facts["sensitivity"] = {"robustness": out["sensitivity"]["robustness"], "spread_pct": out["sensitivity"]["max_min_spread_pct"]}
     out["report"] = advisor.llm_report(facts)
+    if _pa_est:   # v4: 보고서에 '이 전시 프로그램 예상 참여 인원' 절 삽입(결론 다음)
+        import program_attendance as PA
+        md = PA.markdown(_pa_est, _pa_upd, gl.get("goal_visitors") if _pa_goal_p is not None else None, _pa_goal_p)
+        t = out["report"].get("text") or ""
+        mark = "\n**왜 이 숫자인가"
+        out["report"]["text"] = (t.replace(mark, "\n\n" + md + "\n" + mark, 1) if mark in t else t.rstrip() + "\n\n" + md)
     card_md = integrate.card_markdown(out["decision_card"])
     if card_md:
         out["report"]["text"] = out["report"]["text"].rstrip() + "\n\n" + card_md
@@ -522,6 +546,17 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     if rmd:
         out["report"]["text"] = out["report"]["text"].rstrip() + "\n\n" + rmd
     return out
+
+
+_PA = None
+
+
+def _program_attendance(eng):
+    global _PA
+    if _PA is None:
+        import program_attendance as PA
+        _PA = PA.ProgramAttendance(eng.progs, eng.fd)
+    return _PA
 
 
 def _safe_rec(fn):

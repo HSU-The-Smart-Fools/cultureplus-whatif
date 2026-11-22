@@ -1,4 +1,4 @@
-# What-if U+ — AI 프로토타입 (v3.2)
+# What-if U+ — AI 프로토타입 (v3.2 → v5)
 
 서울 문화시설의 **시설·운영 기간·휴관일·목표**를 넣으면
 
@@ -73,7 +73,7 @@ AI 모듈은 **별도 서버로 띄우고 백엔드가 HTTP로 호출**하는 �
 
 ### 3-1. 준비물
 - **Python 3.11** (3.12 이상 불가: 저장된 모델이 고정 버전 라이브러리로 만들어짐). Windows는 python.org 설치 파일로 설치하면 `py -3.11` 명령이 생깁니다.
-- 담당자에게 받은 **LG 집계 압축 파일** `lgu_aggregates_v3.2.zip` (5절)
+- 담당자에게 받은 **LG 집계 압축 파일** `lgu_aggregates_v5.zip` (5절)
 - (선택) 가상인터뷰용 **Gemini API 키** (6절)
 
 명령은 모두 **`ai_prototype` 폴더 안에서** 실행합니다. 아래는 Windows PowerShell 기준이고, macOS·Linux는 각 단계의 주석을 보세요.
@@ -91,8 +91,8 @@ python -m pip install -r requirements.txt
 #    macOS·Linux 서버는 추가로: python -m pip install lightgbm==4.5.0 holidays==0.108
 
 # 3) LG 집계 파일 넣기 (압축 파일 경로는 받은 위치로)
-Expand-Archive -Path C:\받은위치\lgu_aggregates_v3.2.zip -DestinationPath assets\data -Force
-#    macOS·Linux: unzip -o ~/받은위치/lgu_aggregates_v3.2.zip -d assets/data
+Expand-Archive -Path C:\받은위치\lgu_aggregates_v5.zip -DestinationPath assets\data -Force
+#    macOS·Linux: unzip -o ~/받은위치/lgu_aggregates_v5.zip -d assets/data
 python -X utf8 scripts/verify_integrity.py        # "ok": true 면 받은 파일이 원본과 같음
 
 # 4) 가상인터뷰 키 (선택): .env 를 만들고 GEMINI_API_KEY= 뒤에 키 입력
@@ -202,7 +202,7 @@ python -X utf8 scripts/cli.py health        # 실행 환경 점검 (JSON)
 ---
 
 ## 5. LG U+ 집계 파일 (git에 없음)
-LG U+ Culture+ 제공 데이터에서 만든 **시설 단위 집계표 4개**입니다. 원본(개별 기록 CSV)은 들어 있지 않고, 실행에는 이 집계만 필요합니다.
+LG U+ Culture+ 제공 데이터에서 만든 **시설 단위 집계표 5개**입니다. 원본(개별 기록 CSV)은 들어 있지 않고, 실행에는 이 집계만 필요합니다.
 
 | 파일 (`assets/data/`) | 내용 | 쓰는 곳 |
 |---|---|---|
@@ -210,9 +210,10 @@ LG U+ Culture+ 제공 데이터에서 만든 **시설 단위 집계표 4개**입
 | `lgu_monthly.parquet` | 시설 × 월 방문 신호 | 시설 진단, 참고 추정 시설의 월별 패턴, 인터뷰 패널 |
 | `lgu_catchment.parquet` | 시설별 방문자 거주지(구·시) 분포 | 배후지·홍보 공백 지역, 인터뷰 인물의 거주지 |
 | `lgu_dow.parquet` | 시설 × 요일 신호 | 주중·주말 판단, 신호 품질 |
+| `lgu_timeslot.parquet` | 시설 × 월 × 주중/주말 낮·저녁 비중 (v4.1~) | 가상인터뷰 방문 시기(`when_pct`) — 없으면 LG 기준 계산을 건너뜀 |
 
-- **기밀이라 git에 올리지 않습니다** (`.gitignore`의 `assets/data/lgu_*`). 담당자가 압축 파일(`lgu_aggregates_v3.2.zip`, 설치 안내와 지문 포함)을 **팀원 전용 경로**(사내 메신저, 권한을 제한한 팀 드라이브)로 직접 전달합니다. 메일 첨부·공개 링크·외부 AI 서비스 업로드는 금지, 프로젝트가 끝나면 삭제합니다.
-- 받은 4개 파일을 `assets/data/`에 넣고 `scripts/verify_integrity.py`를 실행하면 `MANIFEST.json`의 지문(SHA-256)과 비교해 원본과 같은지 확인합니다.
+- **기밀이라 git에 올리지 않습니다** (`.gitignore`의 `assets/data/lgu_*`). 담당자가 압축 파일(`lgu_aggregates_v5.zip`, 설치 안내와 지문 포함)을 **팀원 전용 경로**(사내 메신저, 권한을 제한한 팀 드라이브)로 직접 전달합니다. 메일 첨부·공개 링크·외부 AI 서비스 업로드는 금지, 프로젝트가 끝나면 삭제합니다.
+- 받은 5개 파일을 `assets/data/`에 넣고 `scripts/verify_integrity.py`를 실행하면 `MANIFEST.json`의 지문(SHA-256)과 비교해 원본과 같은지 확인합니다.
 - 파일이 없으면 `check_env.py`와 `verify_integrity.py`가 "LG 집계 파일 없음, 담당자에게 받아 넣으세요"라고 안내합니다.
 - 응답에는 **집계 비율과 지역 분포만** 나갑니다. LG 인원 수 자체는 응답에 넣지 않습니다.
 - 외부 AI(Gemini)에는 연령대·성별·거주 구·주중/주말 같은 **범주 정보만** 전달하고, LG 수치는 보내지 않습니다.
@@ -353,6 +354,14 @@ ai_prototype/
 | `WHATIF_GEMINI_MODEL` | `gemini-3.5-flash-lite` | 가상인터뷰 Gemini 모델 |
 | `WHATIF_LLM_FALLBACK` | `none` | Gemini 실패 시 대체. `openai:gpt-5.4-mini`로 켜면 `OPENAI_API_KEY`로 유료 호출 |
 | `WHATIF_LLM_BUDGET_USD` | `6.80` | OpenAI 대체 호출 누적 상한 (달러) |
+| `WHATIF_BARRIER_LLM_ADJUST` | `0` | `1`이면 걸림돌 비율 기준값에 LLM 보정 추가(패널당 1회). v5: 기획안에 가격·운영 요일·시간 요소가 있을 때만 작동. 검증에서 이득 미확인 → 기본 꺼짐 |
+| `WHATIF_BARRIER_ADJUST_CAP` | `5` | v4.1: 걸림돌 LLM 보정의 항목별 최대 변화(%p) |
+| `WHATIF_WHEN_LLM_ADJUST` | `0` | 방문 시기(LG 구성 기반)에 기획안 특성 LLM 조정(실행당 1회 호출, LG 수치 미전송). v5 기본 꺼짐(검증: 조정 시 LG 대비 오차 0 → 2%p) |
+| `WHATIF_CONCEPT_RAKE_RESIDENCE` | `0` | v5: `1`이면 컨셉 테스트 사후 가중에 LG 거주지 마진도 사용(LG 거주지는 주변 방문인구라 가중 손실이 큼 — 기본은 성·연령만) |
+| `WHATIF_WHEN_MAX_SHIFT` | `5` | 방문 시기 LLM 조정 최대 폭(주말·저녁 비중, %p). v5에서 10 → 5(35번: LLM 이 주말을 올리는 경향) |
+| `WHATIF_CONCEPT_ALLOW_SYNTHETIC` | `0` | v5: `1`이면 SYNTHETIC(가상 샘플) 컨셉 테스트 응답도 읽음 — 시험용, 운영에서 켜지 말 것 |
+| `WHATIF_CONCEPT_SEND_FREETEXT` | `0` | v5: `1`이면 컨셉 테스트 자유응답 원문을 donor 근거로 LLM 에 보냄(기본은 범주형 응답만) |
+| `WHATIF_IV_FOLLOWUP` | `0` | v5: `1`이면 가상인터뷰 꼬리질문(첫 답을 근거로 자기 점검 → 고친 답을 최종 답으로). 인터뷰 LLM 호출 2배. 응답 필드는 그대로, `caveats[0]`에 `[꼬리질문 적용] n명 중 m명` 표시. 38번 시험: 비관람 이유 분포 현실성↑(오차 9.4→6.7%p), 개인 적중↓ |
 | `WHATIF_RUNTIME_DIR` | `./runtime` | 인터뷰 응답 저장소, 비용 장부, 로그 위치 |
 | `WHATIF_ENV_FILE` | `./.env` | API 키 파일 위치 |
 | `WHATIF_CORS_ORIGIN` | (없음) | 브라우저에서 HTTP 서버를 직접 부를 때만 허용할 출처 |
@@ -377,6 +386,9 @@ ai_prototype/
 ## 12. 변경 이력
 | 버전 | 날짜 | 내용 |
 |---|---|---|
+| v4 | 2026-11-21 | **API·응답 필드 변경 없음**(요청 9개 항목, 응답 키 이름·개수·타입·`model_version` 값 그대로). 바뀐 것은 문장과 인터뷰 값뿐: ① 보고서(`report.text`)에 **'이 전시 프로그램 예상 참여 인원'** 절, 판단표 '목표 인원' 행 `simulator` 문장에 전시 기준 인원·달성 확률 추가(서울시립미술관 중앙 오차 23~29%, 시설 숫자를 전시로 읽을 때 252%) ② **운영 중 갱신**: `runtime/actuals.csv`(facility,date,visitors[,program]) 가 있으면 같은 요청의 보고서·판단표 문장에 갱신값(14일 실측 시 전시 참여 중앙 오차 23%→10%) ③ 가상인터뷰 `visit_probability` 를 LLM 대신 데이터 모델(서울서베이 실제 응답 + LG 거주지 접근성)로 계산, LLM 은 그 숫자에 맞춘 이유만 답함 · 걸림돌 분포(`barrier_pct`)를 '상위 3개 + 확률'로 집계 · LLM 응답 키 고정. 근거: `assets/evidence/program_attendance_v4.json`, `whatif_consulting_experiments/32_v4_build/`, 점검 `tests/test_v4_program.py` |
+| v4.1 | 2026-11-21 | **API·응답 필드 변경 없음**(키 이름·개수·타입 그대로, `caveats` 5개 유지 — 문장만 변경). ① 가상인터뷰 `barrier_pct` = 2025 국민문화예술활동조사 표 49(전국값을 패널 성·연령으로 가중; 관람층·비관람층·목표층 구분 없음, 표에 없는 보기는 비어 있음). LLM 보정은 옵션 `WHATIF_BARRIER_LLM_ADJUST=1`(항목별 ±`WHATIF_BARRIER_ADJUST_CAP`=5%p), 기본 꺼짐 ② `when_pct` = LG U+ 같은 시설·같은 달 주중/주말·시간대 구성(코드 계산, 시간대 경계 추정) + '가지 않음' = 100 − 방문 가능성 평균, LLM 은 기획안 특성 조정만(±`WHATIF_WHEN_MAX_SHIFT`=10%p, `WHATIF_WHEN_LLM_ADJUST=0` 으로 끔), LG 수치는 LLM 에 보내지 않음 ③ 의향·정보 경로(페르소나 합산) 비율은 보고서·판단표에서 '참고'로 표시 ④ 주의 문구: 구체적 이유(비용·어색함) 과대, '이유 없음' 과소 경향 ⑤ 방문 가능성 AUC 대표값 0.76(3.4만 명 교차검증). 새 자산: `assets/evidence/barrier_prior_t49.json`, `assets/data/lgu_timeslot.parquet`. 근거: `whatif_consulting_experiments/35_v4_1_build/` |
+| v5 (v4.1 기반) | 2026-11-21 | **API·응답 필드 변경 없음**(`caveats` 5개 유지 — 문장만). '새 기획안 반응' 가상인터뷰: ① 컨셉 테스트 실측 층 `src/whatif/concept/`(설문지 `surveys/concept_test_v1.md`, CSV 스키마, 동의 문구, LG 성·연령·거주지 raking, 세그먼트 가중 집계) — `runtime/concept_tests/{plan_id}.csv` 가 있으면 `intent_pct`·`interest_mean`·`barrier_pct`를 실측 값으로, 페르소나는 실측 응답자를 근거(donor)로 답함, 없으면 '실측 응답 없음'·반응 수치 미표시 ② 걸림돌 LLM 보정 옵션은 가격·운영 요일·시간 요소가 있을 때만 작동 ③ `when_pct` 휴관 요일을 LG 요일별 분포로 코드 반영, LLM 조정 상한 기본 5%p ④ 인터뷰 프롬프트가 '특별한 이유 없음·관심 없음'을 정상 답으로 허용 ⑤ 보고서: 기획 점검 체크리스트 → [데이터 수치]/[실측 반응]/[AI 가설], 숫자마다 출처 라벨 ⑥ 변형안 `scripts/concept_whatif.py`, 사전 등록 `scripts/prereg_save.py`·`prereg_evaluate.py`(`predictions/`, 해시). 검색 트렌드 '화제성 신호'는 검증 불채택으로 넣지 않음. 화면: `docs/v5_화면_가이드.md`. 근거: `whatif_consulting_experiments/36_v5_build/` |
 | v3.2 | 2026-11-15 | LG 원본 CSV 없이 번들 집계만으로 실행 (전환 전후 대표 입력 16개 결과 동일) · 보안 강화(유료 대체 기본 꺼짐, 오류는 분류·ID만 응답, LG 집계·키 git 제외) · 표시 오류 2건 수정(`excluded_user_closed_days` 중복 계산, `segments.all` 11개 → 항상 12개) · `segments.sample_quality` 추가 · 시설별 정확도·조건 조합·보안 테스트 추가 |
 | v3.1 | 2026-11-14 | 시연 테스트 결과 반영(입력 해석·보고서 문구 개선) |
 
@@ -392,8 +404,11 @@ ai_prototype/
 | `chongram_*.parquet` | 문화체육관광부 전국 문화기반시설 총람 2023~2025 | 제공처 안내 |
 | `kopis_*` | 공연예술통합전산망(KOPIS) | 출처 표기 |
 | `tour_seoul_monthly_2015_2025.csv`, `level_2025_known.csv` | 한국관광 데이터랩 주요관광지점 입장객 통계, 기관 보도자료 | 제공처 안내 |
-| `seoul_survey_culture.parquet` | 서울 열린데이터광장 서울서베이 2025 (OA-15564) | 제공처 안내 |
+| `seoul_survey_culture.parquet` | 서울특별시 공공데이터 — 서울서베이 도시정책지표조사 2025, 서울 열린데이터광장(OA-15564), 저작권자 서울특별시 | **공공누리 제1유형(출처표시)** |
 | `seoul_culture_events.csv` | 서울 열린데이터광장 서울시 문화행사 정보 | 제공처 안내 |
 | `nemotron_personas.parquet` | NVIDIA Nemotron-Personas-Korea (합성 페르소나) | CC BY 4.0 (출처 표기 필요) |
+
+**가상인터뷰가 LLM에 보내는 자료:** 인물마다 ① LG U+ 구성비에 맞춰 뽑은 가상 속성(연령대·성별·거주구·주중/주말) — LG 수치·원자료는 보내지 않음, ② 같은 성·연령·거주구의 서울서베이 응답자 1명의 응답(학력·소득·직업·관람 횟수·여가 등, 응답자 식별자 없음, 공공누리 제1유형), ③ 합성 인물 서사(Nemotron-Personas-Korea, CC BY 4.0), ④ 사용자가 입력한 기획안, ⑤ 국민문화예술활동조사 공개 통계.
+본 프로그램은 서울특별시 공공데이터(서울서베이 도시정책지표조사)를 활용했습니다.
 
 번들 라이브러리(`assets/vendor/`): `holidays`(MIT), `lightgbm`(MIT). 각 폴더에 라이선스 파일이 있습니다.

@@ -38,6 +38,21 @@ def _metrics_a(eng, plan: dict, sim: dict, goal: float | None, use_t: bool) -> d
     return m
 
 
+def _barrier_src(iv: dict) -> dict:
+    """v5: caveats[4] 고정 표지·패널별 출처 문장에서 걸림돌 출처를 읽는다. 표지가 없으면(v4 이전 형식) 가상 응답으로 본다."""
+    cav = iv.get("caveats") or []
+    c4 = str(cav[4]) if len(cav) > 4 else ""
+    if not c4.startswith("[걸림돌 출처:"):
+        return {"visitors": "llm", "non_visitors": "llm"}
+    out = {}
+    for key, label in (("visitors", "예상 관람층"), ("non_visitors", "비관람층")):
+        i = c4.find(label)
+        j = c4.find(",", i) if i >= 0 else -1
+        seg = (c4[i:j] if j > i else c4[i:i + 60]) if i >= 0 else ""
+        out[key] = "measured" if "실측" in seg else "survey" if "설문 기준" in seg else "llm" if "가상 응답" in seg else "survey"
+    return out
+
+
 def _actions(out: dict) -> list[dict]:
     """Who / where / what — LG U+ facts and stable, rule-checked interview findings (qualitative)."""
     acts = []
@@ -64,14 +79,18 @@ def _actions(out: dict) -> list[dict]:
     if ch.get("stable"):
         acts.append({"area": "홍보 채널", "action": f"{ch['value']} 우선", "source": "가상인터뷰(재표본 지지 " + str(ch["support_pct"]) + "%)",
                      "reliability": "참고(가상 응답)"})
+    # v5: 걸림돌 제안은 그 패널의 걸림돌 출처에 맞게 — 설문 기준(표 49 전국값)은 패널(관람층·비관람층) 구분이 없어 '이 패널의 걸림돌'로 제안하지 않음
+    bsrc = _barrier_src(iv)
     bt = sm.get("barrier_top") or {}
-    if bt.get("stable"):
-        acts.append({"area": "걸림돌 대응", "action": f"예상관람층의 주된 걸림돌 '{bt['value']}' 해소 방안 마련", "source": "가상인터뷰(재표본 지지 "
-                     + str(bt["support_pct"]) + "%)", "reliability": "참고(가상 응답)"})
+    if bt.get("stable") and bsrc.get("visitors") in ("measured", "llm"):
+        acts.append({"area": "걸림돌 대응", "action": f"예상관람층의 주된 걸림돌 '{bt['value']}' 해소 방안 마련",
+                     "source": ("컨셉 테스트 실측(재표본 지지 " if bsrc["visitors"] == "measured" else "가상인터뷰(재표본 지지 ") + str(bt["support_pct"]) + "%)",
+                     "reliability": "참고" if bsrc["visitors"] == "measured" else "참고(가상 응답)"})
     nb = ((iv.get("non_visitor_panel") or {}).get("summary") or {}).get("barrier_top") or {}
-    if nb.get("stable"):
+    if nb.get("stable") and bsrc.get("non_visitors") in ("measured", "llm"):
         acts.append({"area": "신규층 유입", "action": f"비관람층의 주된 걸림돌 '{nb['value']}' — 신규 관람객 유입 조건으로 검토",
-                     "source": "가상인터뷰 비관람층(재표본 지지 " + str(nb["support_pct"]) + "%)", "reliability": "참고(가상 응답)"})
+                     "source": ("컨셉 테스트 실측 비관람 응답자(재표본 지지 " if bsrc["non_visitors"] == "measured" else "가상인터뷰 비관람층(재표본 지지 ")
+                     + str(nb["support_pct"]) + "%)", "reliability": "참고" if bsrc["non_visitors"] == "measured" else "참고(가상 응답)"})
     ideas = [x for x in (sm.get("change_mind") or []) if isinstance(x, str) and len(x) > 5][:3]
     if ideas:
         acts.append({"area": "콘텐츠 보완 아이디어", "action": " / ".join(ideas), "source": "가상인터뷰(규칙 점검 통과 응답)",

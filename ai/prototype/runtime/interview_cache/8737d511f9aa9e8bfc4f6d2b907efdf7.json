@@ -1,0 +1,1 @@
+{"interest": 4, "intent": "잘 모르겠다", "when": "주말 저녁", "channel": "기관 홈페이지", "comment": "(mock 응답)", "would_change_mind": "(mock)", "barrier_top3": [{"barrier": "정보가 부족하다", "prob": 60}, {"barrier": "특별한 걸림돌 없음", "prob": 25}, {"barrier": "관심 있는 프로그램이 없다", "prob": 15}]}

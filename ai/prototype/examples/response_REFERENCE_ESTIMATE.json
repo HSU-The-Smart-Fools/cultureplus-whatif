@@ -3,7 +3,7 @@
   "api_version": "1.0",
   "model_version": "3.2",
   "status": "REFERENCE_ESTIMATE",
-  "elapsed_sec": 1.25,
+  "elapsed_sec": 1.04,
   "warnings": [],
   "result": {
     "status": "REFERENCE_ESTIMATE",
@@ -840,10 +840,10 @@
           "lg_presence_share_pct": 2.9
         }
       ],
-      "method": "LG U+ 같은 시설·기간 성·연령 인원 x 서울서베이 2025 성·연령별 연간 전시·박물관 관람 횟수",
-      "validation": "성·연령 집단별 관람 성향 순위상관 0.72(실제 응답자 144명) — 인터뷰 LLM(0.06~0.71)보다 안정적",
       "sample_quality": "OK",
-      "sample_note": null
+      "sample_note": null,
+      "method": "LG U+ 같은 시설·기간 성·연령 인원 x 서울서베이 2025 성·연령별 연간 전시·박물관 관람 횟수",
+      "validation": "성·연령 집단별 관람 성향 순위상관 0.72(실제 응답자 144명) — 인터뷰 LLM(0.06~0.71)보다 안정적"
     },
     "decision_card": {
       "rows": [

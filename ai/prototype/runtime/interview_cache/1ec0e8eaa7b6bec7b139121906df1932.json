@@ -1,0 +1,1 @@
+{"interest": 2, "intent": "잘 모르겠다", "when": "가지 않음", "channel": "유튜브", "comment": "(mock 응답)", "would_change_mind": "(mock)", "barrier_top3": [{"barrier": "건강·체력 문제", "prob": 60}, {"barrier": "특별한 걸림돌 없음", "prob": 25}, {"barrier": "시간이 없다", "prob": 15}]}

@@ -3,7 +3,7 @@
  "api_version": "1.0",
  "model_version": "3.2",
  "status": "SCALE_BENCHMARK",
- "elapsed_sec": 0.37,
+ "elapsed_sec": 0.34,
  "warnings": [],
  "result": {
   "status": "SCALE_BENCHMARK",

@@ -79,8 +79,66 @@ def guard(text: str, facts: dict) -> list[str]:
 
 
 # ------------------------------------------------------------------ facts
+CHECK_ITEMS = {   # v5 기획 점검 체크리스트 — 34번 트랙 C 코드북의 변별 테마(동반·공간·매체·체험 등)와 대응
+    "동반·가족": r"아이|가족|아들|딸|친구|혼자|같이|함께|동반",
+    "공간·편의": r"주차|휴식|의자|좌석|화장실|카페|편의|쉴|공간",
+    "접근성": r"멀|거리|교통|지하철|버스|가까|이동|오기 힘",
+    "가격": r"비용|가격|유료|무료|요금|입장료|비싸|돈",
+    "설명·안내": r"설명|안내|해설|정보|이해|어렵|도슨트|라벨",
+    "체험 요소": r"체험|참여|만들|인터랙|직접|해 보|만져",
+    "혼잡": r"붐비|혼잡|사람이 많|줄 서|북적|대기",
+    "매체": r"영상|미디어|디지털|앱|SNS|인스타|사진|화면",
+}
+
+
+def checklist(plan: dict | None, f: dict, interview: dict | None) -> list[dict]:
+    """항목마다 [데이터 근거(출처 라벨)] + [페르소나 의견(연령별, 가설)]. 숫자는 데이터에서만."""
+    plan = plan or {}
+    desc = f"{plan.get('program_name') or ''} {plan.get('description') or ''}"
+    fee = str(plan.get("fee_type") or "")
+    iv = (interview or {}).get("summary") or {}
+    bp = iv.get("barrier_pct") or {}
+    cav = " ".join(str(c) for c in ((interview or {}).get("caveats") or []))
+    measured = "[실측 반응 있음]" in cav
+    bsrc = ("실측" if "[걸림돌 출처: 실측]" in cav else "실측+설문 기준" if "[걸림돌 출처: 실측+설문 기준]" in cav
+            else "설문 기준(표 49, 전국값)" if "[걸림돌 출처: 설문 기준]" in cav else "가상 응답 합산")
+    wp = iv.get("when_pct") or {}
+    go = 100 - wp.get("가지 않음", 0)
+    we = round(100 * sum(v for k, v in wp.items() if k.startswith("주말")) / go) if go > 0 else None
+    lg = f.get("lgu") or {}
+    top3 = round(sum(d.get("share_pct", 0) for d in (lg.get("top_districts") or [])[:3]), 1) if lg.get("top_districts") else None
+    weekly = f.get("weekly") or []
+    peak = max(weekly, key=lambda w: w.get("with_program") or 0) if weekly else None
+    mean_w = (sum(w.get("with_program") or 0 for w in weekly) / len(weekly)) if weekly else None
+    data = {
+        "동반·가족": (f"방문자 중 주말 {we}% [LG]" if we is not None else "-") + (" · 기획안 목표층 " + "·".join((plan.get("target") or {}).get("ages") or []) if (plan.get("target") or {}).get("ages") else ""),
+        "공간·편의": "휴게·편의 정보가 기획안에 " + ("있음" if re.search(CHECK_ITEMS["공간·편의"], desc) else "없음 → 점검 필요") + " [기획안]",
+        "접근성": (f"상위 3개 거주지 비중 {top3}%, 서울 거주 {lg.get('seoul_share_pct')}% [LG]" if top3 is not None else "-")
+                + (f" · '거리' 걸림돌 {bp.get('가까운 곳에 시설이 없다(거리)')}% [{bsrc}]" if bp.get("가까운 곳에 시설이 없다(거리)") is not None else ""),
+        "가격": (f"요금 {fee or '미기재'} [기획안]") + (f" · '비용' 걸림돌 {bp.get('비용이 많이 든다')}% [{bsrc}]" if bp.get("비용이 많이 든다") is not None else ""),
+        "설명·안내": (f"'정보 부족' 걸림돌 {bp.get('정보가 부족하다')}% [{bsrc}]" if bp.get("정보가 부족하다") is not None else "-")
+                   + " · 해설·안내 계획 " + ("있음" if re.search(r"해설|도슨트|안내|오디오", desc) else "기획안에 없음") + " [기획안]",
+        "체험 요소": "체험·참여 요소 " + ("있음" if re.search(CHECK_ITEMS["체험 요소"], desc) else "기획안에 없음") + " [기획안]",
+        "혼잡": (f"가장 붐비는 주 {peak.get('start')}~{peak.get('end')} 예상 {peak.get('with_program'):,}명(주 평균의 {peak.get('with_program') / mean_w:.1f}배) [데이터 모델]"
+               if peak and mean_w else "-"),
+        "매체": "영상·디지털 요소 " + ("있음" if re.search(CHECK_ITEMS["매체"], desc) else "기획안에 없음") + " [기획안]",
+    }
+    ans = (interview or {}).get("answers") or []
+    out = []
+    for item, pat in CHECK_ITEMS.items():
+        ops = []
+        for a in ans:
+            if a.get("violations"):
+                continue
+            txt = f"{a.get('comment') or ''} {a.get('would_change_mind') or ''}"
+            if re.search(pat, txt):
+                ops.append(f"[{a.get('age')} {a.get('sex')}] {str(a.get('comment') or a.get('would_change_mind'))[:90]}")
+        out.append({"item": item, "data": data[item], "persona": ops[:2], "persona_n": len(ops)})
+    return out
+
+
 def build_facts(sim: dict, checks: dict | None = None, windows: dict | None = None, rag: dict | None = None,
-                interview: dict | None = None) -> dict:
+                interview: dict | None = None, plan: dict | None = None) -> dict:
     s = sim["summary"]
     f = {
         "facility": sim["facility"]["name"], "program": sim["program"],
@@ -121,7 +179,10 @@ def build_facts(sim: dict, checks: dict | None = None, windows: dict | None = No
                               "barrier_pct": interview["target_panel"]["summary"].get("barrier_pct"),
                               "quotes": interview["target_panel"]["summary"].get("quotes", [])[:2]}
                              if interview.get("target_panel") else None),
-            "caveats": interview["caveats"]}
+            "caveats": interview["caveats"],
+            "visit_probability_mean": sm.get("visit_probability_mean"),
+            "measured": any("[실측 반응 있음]" in str(c) for c in interview["caveats"])}
+        f["checklist"] = checklist(plan, f, interview)
     if rag:
         f["similar_cases"] = rag
     return f
@@ -186,22 +247,44 @@ def template_report(f: dict) -> str:
     if f.get("virtual_interview"):
         v = f["virtual_interview"]
         top = lambda d: ", ".join(f"{k} {x}%" for k, x in list((d or {}).items())[:3])
-        L.append(f"**가상 인터뷰 — 예상 관람층 패널 {v['n']}명 (합성 의견, 실제 서울시민 응답 근거)**")
-        L.append(f"- 반응: {top(v['intent_pct'])} (관심도 평균 {v['interest_mean']}/5, 수요 예측 아님)")
-        L.append(f"- 걸림돌: {top(v['barrier_pct'])} / 선호 시간: {top(v['when_pct'])} / 접할 경로: {top(v['channel_pct'])}")
-        L += [f"- \"{q}\"" for q in v["quotes"][:3]]
-        if v.get("change_mind"):
-            L.append("- 이렇게 바뀌면 가겠다: " + " / ".join(v["change_mind"][:3]))
-        if v.get("target_panel"):
-            t = v["target_panel"]
-            L.append(f"- 목표층({'·'.join(t['ages'])}) 패널 반응: {top(t['intent_pct'])}, 걸림돌 {top(t['barrier_pct'])}")
+        cav = " ".join(str(c) for c in (v.get("caveats") or []))
+        v41 = "[걸림돌 출처: 설문 기준]" in cav or "[걸림돌 출처: 실측" in cav
+        lgw = "[방문 시기 출처: LG U+]" in cav
+        bsrc_all = ("실측" if "[걸림돌 출처: 실측]" in cav else "실측+설문 기준(패널별, 주의 문구 참고)" if "[걸림돌 출처: 실측+설문 기준]" in cav
+                    else "설문 기준: 국민조사 표 49, 전국값·패널 성연령 가중" if "[걸림돌 출처: 설문 기준]" in cav else "가상 응답 합산")
+        meas = v.get("measured")
+        bsrc = bsrc_all
+        if f.get("checklist"):   # v5: 기획 점검 체크리스트를 먼저
+            L.append("**기획 점검 체크리스트** (항목별 데이터 근거 → 페르소나 의견은 보조 설명·가설)")
+            for c in f["checklist"]:
+                L.append(f"- **{c['item']}**: {c['data']}" + (f" / 페르소나(가설): " + " · ".join(c["persona"]) if c["persona"] else ""))
+        L.append("**[데이터 수치]**")
+        if v.get("visit_probability_mean") is not None:
+            L.append(f"- 예상 관람층 방문 가능성 평균 {v['visit_probability_mean']}% [데이터 모델: 서울서베이 실제 응답 + LG 거주지 접근성, AUC 0.76]")
+        L.append(f"- 걸림돌: {top(v['barrier_pct'])} [{bsrc}]")
+        L.append(f"- 방문 시기: {top(v['when_pct'])} [{'LG U+ 구성' + (' + AI 보정(제한 폭)' if 'AI 보정' in cav else '') if lgw else '가상 응답 합산'}]")
         if v.get("non_visitors"):
             nv = v["non_visitors"]
-            L.append(f"**가상 인터뷰 — 주변 비관람층 패널 {nv['n']}명 (지난 1년 전시·박물관 0회 실제 응답 근거)**")
-            L.append(f"- 안 오는 이유: {top(nv['barrier_pct'])} / 닿을 경로: {top(nv['channel_pct'])}")
-            if nv.get("change_mind"):
-                L.append("- 이렇게 바뀌면 와 볼 의향: " + " / ".join(nv["change_mind"]))
+            L.append(f"- 주변 비관람층 걸림돌: {top(nv['barrier_pct'])} [{bsrc}]")
+        L.append("**[실측 반응]**")
+        if meas:
+            L.append(f"- 방문 의향: {top(v['intent_pct'])} · 관심도 평균 {v['interest_mean']}/5 [실측: 컨셉 테스트, LG 구성으로 가중]")
+            if v.get("target_panel"):
+                t = v["target_panel"]
+                L.append(f"- 목표층({'·'.join(t['ages'])}) 의향: {top(t['intent_pct'])} [실측(표본이 충분할 때) 또는 가상 응답 합산 — caveats 참고]")
+        else:
+            L.append("- 이 기획안의 컨셉 테스트(실측) 응답이 없어 반응 수치(의향·관심도)는 표시하지 않습니다.")
+        L.append("**[AI 가설]** (실제 응답이 아닌 합성 서술 — 확인이 필요한 가설)")
+        L += [f"- \"{q}\"" for q in v["quotes"][:3]]
+        if v.get("change_mind"):
+            L.append("- 이렇게 바뀌면 가겠다(가설): " + " / ".join(v["change_mind"][:3]))
+        if v.get("non_visitors") and v["non_visitors"].get("change_mind"):
+            L.append("- 비관람층이 와 볼 조건(가설): " + " / ".join(v["non_visitors"]["change_mind"]))
+        L.append(f"- 접할 경로(참고: 가상 응답 합산): {top(v['channel_pct'])}")
         L.append("- " + v["caveats"][0])
+        if len(v["caveats"]) > 4:
+            L.append("- " + v["caveats"][4])
+        L.append("- " + v["caveats"][2])
     L.append("**주의:** 과거 패턴 기반 예측이며 인과효과가 아닙니다.")
     L += [f"- {w}" for w in f["warnings"]]
     return "\n".join(L)

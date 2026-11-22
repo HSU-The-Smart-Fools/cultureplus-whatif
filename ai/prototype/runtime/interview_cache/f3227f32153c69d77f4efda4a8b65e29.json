@@ -1,0 +1,1 @@
+{"interest": 5, "intent": "잘 모르겠다", "when": "주말 낮", "channel": "문자·카카오 알림", "comment": "(mock 응답)", "would_change_mind": "(mock)", "barrier_top3": [{"barrier": "시간이 없다", "prob": 60}, {"barrier": "건강·체력 문제", "prob": 25}, {"barrier": "가까운 곳에 시설이 없다(거리)", "prob": 15}]}
