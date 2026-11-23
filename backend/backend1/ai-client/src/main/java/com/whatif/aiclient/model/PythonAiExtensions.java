@@ -146,8 +146,9 @@ public final class PythonAiExtensions {
  private static boolean targetGoal(JsonNode goalProbability){return TARGET_GOAL.equals(goalProbability.path("what").asString(""));}
  /** Python recommend_a use_t (goal on 목표층) or a best_windows ranking on the target objective; read from the raw result. */
  private static boolean targetPlan(JsonNode result){return targetGoal(result.path("goal_probability"))||targetDuration(result)||targetWindows(result);}
- private static boolean hasTarget(JsonNode plan){var r=plan.path("result");return r.has("target_change_pct")||r.path("current").has("target_visitors")||r.path("recommended").has("target_visitors");}
- private static void stripTarget(ObjectNode plan){if(!(plan.get("result") instanceof ObjectNode r))return;r.remove("target_change_pct");for(String side:List.of("current","recommended"))if(r.get(side) instanceof ObjectNode row)row.remove("target_visitors");}
+ // lg_comparison (#34) = LG sex/age target-audience share of the current vs alternative dates: same LOW sample as target_visitors.
+ private static boolean hasTarget(JsonNode plan){var r=plan.path("result");return plan.has("lg_comparison")||r.has("target_change_pct")||r.path("current").has("target_visitors")||r.path("recommended").has("target_visitors");}
+ private static void stripTarget(ObjectNode plan){plan.remove("lg_comparison");if(!(plan.get("result") instanceof ObjectNode r))return;r.remove("target_change_pct");for(String side:List.of("current","recommended"))if(r.get(side) instanceof ObjectNode row)row.remove("target_visitors");}
  private static void withholdLow(ObjectNode blocks,ObjectNode availability,String key){if(blocks.remove(key)!=null)availability.put(key,WITHHELD_LOW_SAMPLE);}
  private static boolean lowSample(JsonNode segments){return segments.path("sample_quality").isString()&&"LOW".equals(segments.path("sample_quality").asString());}
  private static String safe(String s,int max){if(s==null||s.length()>max||s.matches("(?s).*(?:https?://|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|[A-Za-z]:[\\\\/]|(?:010|011)[ -]?[0-9]{3,4}[ -]?[0-9]{4}|(?:sk-|ghp_)[A-Za-z0-9_-]{12,}).*"))bad();return s;}
