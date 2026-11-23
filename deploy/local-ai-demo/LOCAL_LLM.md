@@ -2,6 +2,8 @@
 
 For the separately opted-in external OpenAI minimum-information mode, see `../../backend/docs/ai/OPENAI_INTERVIEW.md` and `compose.openai.yml`. That mode does not forward the Python LG/survey-grounded prompt. This document continues to describe the original isolated local-provider route, which remains available and is not silently replaced.
 
+For the Python interview process calling an external LLM API (Gemini / OpenAI / public https endpoint) through an allow-listed relay, see `LLM_EGRESS.md` and `compose.llm-egress.yml`. That overlay cannot be combined with this file or with `compose.openai.yml`.
+
 Default compose does not invoke an LLM. An interview request returns UNAVAILABLE/LLM_NOT_CONFIGURED while the prediction completes. Python mock interviews are never published as real generated answers.
 
 For a later local LLM deployment set:

@@ -1,0 +1,97 @@
+# Explicit opt-in: Python interview process -> external LLM API through an allow-listed CONNECT relay.
+# Load with compose.yml only. NOT together with compose.openai.yml or compose.local-llm.yml (see LLM_EGRESS.md).
+# ai/db/backend/interview-ai stay network=none (shared ai namespace); only llm-egress has an outside network and it
+# relays CONNECT to DEMO_EGRESS_ALLOW hosts only. TLS stays end-to-end in Python.
+# Keys live only in ${DEMO_PRIVATE_DIR}/llm.env (read by Python via WHATIF_ENV_FILE). Never put GEMINI_API_KEY or
+# OPENAI_API_KEY in `environment` here, not even empty: Python loads the file with os.environ.setdefault, so any
+# value set by Compose (including "") wins over the file.
+services:
+  backend:
+    environment:
+      DEMO_INTERVIEW_ENABLED: "true"
+      DEMO_INTERVIEW_BASE_URL: http://127.0.0.1:8001
+  interview-ai:
+    image: cultureplus-demo-ai:3.2
+    network_mode: service:ai
+    depends_on:
+      ai: {condition: service_healthy}
+      llm-bridge: {condition: service_started}
+    # WHATIF_LLM_URL (provider=local) must be https: the relay is reached only through HTTPS_PROXY.
+    entrypoint: [sh, -c]
+    command:
+      - >-
+        case "$$WHATIF_LLM_URL" in ""|https://*) ;; *) echo "interview-ai: WHATIF_LLM_URL must be https" >&2; exit 2;; esac;
+        exec python -m whatif serve --host 127.0.0.1 --port 8001
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 160
+    environment:
+      PYTHONPATH: /ai/src
+      WHATIF_RUNTIME_DIR: /runtime
+      WHATIF_ENV_FILE: /run/private/llm.env
+      WHATIF_LLM_PROVIDER: ${DEMO_LLM_PROVIDER:?set DEMO_LLM_PROVIDER (gemini|openai|local)}
+      # Python reads a different variable per provider; an empty value would not fall back to its default.
+      WHATIF_GEMINI_MODEL: ${DEMO_LLM_MODEL:?set DEMO_LLM_MODEL}
+      WHATIF_OPENAI_MODEL: ${DEMO_LLM_MODEL:?set DEMO_LLM_MODEL}
+      WHATIF_LLM_MODEL: ${DEMO_LLM_MODEL:?set DEMO_LLM_MODEL}
+      WHATIF_LLM_URL: ${DEMO_LLM_URL:-}
+      WHATIF_LLM_FALLBACK: none
+      # OpenAI spend ledger lives in the /runtime tmpfs and resets on container restart; keep the cap per run small.
+      WHATIF_LLM_BUDGET_USD: ${DEMO_LLM_BUDGET_USD:-0.50}
+      HTTPS_PROXY: http://127.0.0.1:${DEMO_LLM_PROXY_PORT:-8012}
+      https_proxy: http://127.0.0.1:${DEMO_LLM_PROXY_PORT:-8012}
+      NO_PROXY: 127.0.0.1,localhost
+      no_proxy: 127.0.0.1,localhost
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+      LOKY_MAX_CPU_COUNT: "2"
+    volumes:
+      - ${DEMO_ARTIFACT_DIR:?}:/ai:ro
+      - ${DEMO_PRIVATE_DIR:?}/llm.env:/run/private/llm.env:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m,uid=10001
+      - /runtime:rw,noexec,nosuid,size=256m,uid=10001
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  llm-bridge:
+    image: cultureplus-demo-edge:local
+    network_mode: service:ai
+    depends_on: [llm-egress]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 32m
+    pids_limit: 32
+    volumes: [llm-sockets:/run/openai:ro]
+    entrypoint: [socat]
+    # 8011 belongs to compose.openai.yml's openai-bridge.
+    command: ["TCP-LISTEN:${DEMO_LLM_PROXY_PORT:-8012},bind=127.0.0.1,fork,reuseaddr", "UNIX-CONNECT:/run/openai/proxy.sock"]
+  llm-egress:
+    image: cultureplus-demo-ai:3.2
+    networks: [llm-egress]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    cpus: 1
+    pids_limit: 32
+    user: "0:0"
+    environment:
+      DEMO_EGRESS_ALLOW: ${DEMO_EGRESS_ALLOW:-api.openai.com,generativelanguage.googleapis.com}
+    volumes:
+      - ./openai-egress/proxy.py:/relay.py:ro
+      - llm-sockets:/run/openai
+    tmpfs: [/tmp]
+    entrypoint: [python, -B, /relay.py]
+    # No API key, Python artifacts or LG data are mounted in the egress service.
+volumes:
+  llm-sockets:
+    name: cp_demo_${DEMO_INSTANCE_ID}_llm_sockets
+networks:
+  llm-egress:
+    name: cp_demo_${DEMO_INSTANCE_ID}_llm_egress
