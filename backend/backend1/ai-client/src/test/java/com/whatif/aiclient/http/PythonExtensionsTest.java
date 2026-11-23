@@ -44,4 +44,116 @@ class PythonExtensionsTest {
   }
  }
  @Test void sameEndpointAndExternalEndpointAreRejected(){assertThrows(IllegalArgumentException.class,()->new PythonInterviewGateway(java.net.URI.create("http://127.0.0.1:8000"),java.net.URI.create("http://127.0.0.1:8000"),Duration.ofSeconds(1)));assertThrows(IllegalArgumentException.class,()->new PythonInterviewGateway(java.net.URI.create("https://example.com"),java.net.URI.create("http://127.0.0.1:8000"),Duration.ofSeconds(1)));}
+ static final String LOW_NOTE="이 시설·기간은 LG 성·연령 표본이 작아 구성비가 소수 인원에 좌우될 수 있습니다. 참고용으로만 보세요.";
+ static ObjectNode segments(String quality,String note){var raw=JSON.createObjectNode();var seg=raw.putObject("segments");seg.put("sample_quality",quality);if(note!=null)seg.put("sample_note",note);else seg.putNull("sample_note");seg.put("method","PRIVATE_METHOD");for(String k:List.of("top","all"))seg.putArray(k).addObject().put("segment","30대 여성").put("expected_visitor_share_pct",21.4).put("lg_presence_share_pct",18.0);return raw;}
+ static ObjectNode segExt(ObjectNode raw){return PythonAiExtensions.extract(raw,new AiOptions(false,null,null));}
+ static final String WHO="누가 올까 / 목표층 규모";
+ /** Same result: valid target_audience + segments(quality) + a decision card whose "누가 올까" row cross-checks against both. */
+ static ObjectNode lgResult(String quality){
+  var raw=segments(quality,"LOW".equals(quality)?LOW_NOTE:null);var top=(tools.jackson.databind.node.ArrayNode)raw.at("/segments/top");top.removeAll();top.addObject().put("segment","30대 여성").put("expected_visitor_share_pct",14.1).put("lg_presence_share_pct",13.0);top.addObject().put("segment","40대 여성").put("expected_visitor_share_pct",12.0).put("lg_presence_share_pct",11.0);
+  var ta=raw.putObject("simulation").putObject("target_audience");ta.put("label","30대 여성").put("share_pct",22.5).put("baseline",380).put("with_program",410);ta.putObject("visitor_weighted").put("share_pct",22.5).put("baseline",380).put("with_program",410);
+  var card=raw.putObject("decision_card");card.put("tier","A");var rows=card.putArray("rows");
+  rows.addObject().put("question","어느 요일에 힘을 줄까(주중/주말)").put("answer","평일을 하루 더 쉰다면 화요일 손실이 가장 작음(하루 약 71명)");
+  rows.addObject().put("question",WHO).put("answer","목표층 약 410명(비중 22.5%) · 가장 많이 올 층: 30대 여성(14.1%), 40대 여성(12.0%)").put("reliability","낮음(이 기간 LG 성·연령 표본이 작아 구성비는 참고용)");
+  return raw;}
+ static ObjectNode l1(){var b=JSON.createObjectNode();b.putObject("weekday_contribution").put("least_loss_weekday","화").put("least_loss_per_closure_day",71);return b;}
+ static final java.time.LocalDate REF=java.time.LocalDate.of(2026,11,16);
+ @Test void lowSampleSegmentsAreWithheldWithDedicatedReason(){
+  var ext=segExt(segments("LOW",LOW_NOTE));
+  assertFalse(ext.get("blocks").has("segments"));assertEquals(PythonAiExtensions.WITHHELD_LOW_SAMPLE,ext.at("/availability/segments").asString());
+  assertFalse(ext.toString().contains("sample_note"));assertFalse(ext.toString().contains(LOW_NOTE));assertFalse(ext.toString().contains("30대 여성"));assertFalse(ext.toString().contains("PRIVATE_METHOD"));
+  PythonAiExtensions.validateStored(ext);
+  // LOW wins over any other shape problem: still the low-sample reason, never published
+  var broken=segments("LOW",null);((ObjectNode)broken.get("segments")).put("top","x");assertEquals(PythonAiExtensions.WITHHELD_LOW_SAMPLE,segExt(broken).at("/availability/segments").asString());
+ }
+ @Test void lowSampleAlsoWithholdsTargetAudienceAndWhoRow(){
+  var ext=PythonAiExtensions.extract(lgResult("LOW"),new AiOptions(false,null,null),l1(),REF);
+  assertFalse(ext.get("blocks").has("segments"));assertFalse(ext.get("blocks").has("simulation.target_audience"));
+  assertEquals(PythonAiExtensions.WITHHELD_LOW_SAMPLE,ext.at("/availability/segments").asString());assertEquals(PythonAiExtensions.WITHHELD_LOW_SAMPLE,ext.at("/availability/simulation.target_audience").asString());
+  assertEquals("PROVIDED_ALLOWLISTED_FIELDS_ONLY",ext.at("/availability/decision_card").asString()); // simulator-only row stays
+  assertEquals(1,ext.at("/blocks/decision_card/rows").size());assertFalse(ext.toString().contains(WHO));assertFalse(ext.toString().contains("%)"));assertFalse(ext.toString().contains(LOW_NOTE));assertFalse(ext.toString().contains("sample_note"));
+  PythonAiExtensions.validateStored(ext,l1());
+  // a stored result cannot re-add the target audience or the who-row while segments says LOW
+  var ta=ext.deepCopy();((ObjectNode)ta.get("blocks")).set("simulation.target_audience",PythonAiExtensions.extract(lgResult("OK"),new AiOptions(false,null,null)).at("/blocks/simulation.target_audience"));((ObjectNode)ta.get("availability")).put("simulation.target_audience","PROVIDED_ALLOWLISTED_FIELDS_ONLY");
+  assertThrows(RuntimeException.class,()->PythonAiExtensions.validateStored(ta,l1()));
+  var reason=ext.deepCopy();((ObjectNode)reason.get("availability")).put("segments","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE");assertThrows(RuntimeException.class,()->PythonAiExtensions.validateStored(reason,l1())); // target_audience LOW without segments LOW
+  var other=ext.deepCopy();((ObjectNode)other.get("availability")).put("simulation.lgu_insights",PythonAiExtensions.WITHHELD_LOW_SAMPLE);assertThrows(RuntimeException.class,()->PythonAiExtensions.validateStored(other,l1()));
+ }
+ @Test void okSampleKeepsTargetAudienceAndWhoRow(){
+  var ext=PythonAiExtensions.extract(lgResult("OK"),new AiOptions(false,null,null),l1(),REF);
+  assertEquals("OK",ext.at("/blocks/segments/sample_quality").asString());assertEquals(410,ext.at("/blocks/simulation.target_audience/visitor_weighted/with_program").asInt());
+  assertEquals(2,ext.at("/blocks/decision_card/rows").size());assertEquals(WHO,ext.at("/blocks/decision_card/rows/1/question").asString());
+  PythonAiExtensions.validateStored(ext,l1());
+ }
+ @Test void okSegmentsDropNote(){var okWithNote=segExt(segments("OK",LOW_NOTE));assertEquals("OK",okWithNote.at("/blocks/segments/sample_quality").asString());assertFalse(okWithNote.at("/blocks/segments").has("sample_note"));PythonAiExtensions.validateStored(okWithNote);}
+ @Test void unknownSampleQualityStillWithholdsSegments(){
+  for(String q:List.of("BAD","low")){var ext=segExt(segments(q,null));assertFalse(ext.get("blocks").has("segments"));assertEquals("WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE",ext.at("/availability/segments").asString());PythonAiExtensions.validateStored(ext);}
+  var nonString=segments("OK",null);((ObjectNode)nonString.get("segments")).put("sample_quality",1);assertEquals("WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE",segExt(nonString).at("/availability/segments").asString());
+ }
+ @Test void storedNoteOrLowQualityOnSegmentsIsRejected(){
+  var ext=segExt(segments("OK",null));((ObjectNode)ext.at("/blocks/segments")).put("sample_note",LOW_NOTE);assertThrows(RuntimeException.class,()->PythonAiExtensions.validateStored(ext));
+  var low=segExt(segments("OK",null));((ObjectNode)low.at("/blocks/segments")).put("sample_quality","LOW");assertThrows(RuntimeException.class,()->PythonAiExtensions.validateStored(low));
+ }
+ // ---- LOW sample: "목표층" values built on the same LG sex/age sample (L1 best_windows/duration_options, L2 goal_probability/recommended_plan)
+ static final java.time.LocalDate PLAN_REF=java.time.LocalDate.of(2026,11,18);
+ static ObjectNode planResult(String quality,boolean target){
+  var r=TargetPlanningInsightsTest.raw();var lg=lgResult(quality);r.set("segments",lg.get("segments"));r.set("simulation",lg.get("simulation"));
+  String what=target?"목표층 인원":"총 관람객";
+  if(!target){((ObjectNode)r.get("best_windows")).put("objective","with_program");((ObjectNode)r.get("duration_options")).put("what",what);}
+  r.putObject("goal_probability").put("goal",1000).put("what",what).put("predicted",900).put("probability_pct",50).put("reading","반반");
+  var p=r.putObject("recommended_plan");p.put("status","COMPLETED").put("tier","A").put("adopted_changes",0).put("verdict","현재안 유지 권장(검증 기준을 넘는 개선 없음)");
+  p.putObject("recommended_plan").put("start_date","2027-01-02").put("end_date","2027-01-17").put("operating_days",6);
+  var res=p.putObject("result");for(String side:List.of("current","recommended"))res.putObject(side).put("visitors",100).put("operating_days",6).put("target_visitors",30).put("goal_probability_pct",50.0);res.put("visitors_change_pct",0.0).put("target_change_pct",0.0);
+  var rows=r.putObject("decision_card").put("tier","A").putArray("rows");
+  rows.addObject().put("question","언제 여는 것이 좋은가(기간)").put("answer","2027-03-06~2027-03-21가 "+(target?"목표층 참고값":"총 예상 관람객")+" 기준 +100%").put("reliability","순위 신뢰 가능");
+  rows.addObject().put("question","목표 인원을 달성할 수 있나").put("answer",what+" 1,000명 목표 → 달성 확률 약 50% (반반, 예측 900명)");
+  rows.addObject().put("question","기간을 늘리거나 줄이면").put("answer",r.at("/duration_options/goal_advice").asString());
+  rows.add(lg.at("/decision_card/rows/1"));
+  return r;}
+ /** Same steps as PythonAiInsights.attach. */
+ static ObjectNode insight(ObjectNode raw){var n=PythonAiInsights.extract(raw,"2027-01-02","2027-01-17");n.put("contract_version","python-ai-insights.2");n.set("extensions",PythonAiExtensions.extract(raw,new AiOptions(false,null,1000L),n.path("blocks"),PLAN_REF));return n;}
+ static List<String> questions(ObjectNode n){var out=new ArrayList<String>();n.at("/extensions/blocks/decision_card/rows").forEach(r->out.add(r.path("question").asString()));return out;}
+ @Test void lowSampleWithholdsEveryTargetBlock(){
+  var n=insight(planResult("LOW",true));String low=PythonAiExtensions.WITHHELD_LOW_SAMPLE;
+  for(String k:List.of("best_windows","duration_options")){assertFalse(n.get("blocks").has(k),k);assertEquals(low,n.at("/availability/"+k).asString(),k);}
+  for(String k:List.of("segments","simulation.target_audience","goal_probability","recommended_plan")){assertFalse(n.at("/extensions/blocks").has(k),k);assertEquals(low,n.at("/extensions/availability/"+k).asString(),k);}
+  assertFalse(n.at("/extensions/blocks").has("decision_card")); // 기간·목표·기간 길이·누가 올까 rows are all LG_REFERENCE here
+  assertFalse(n.toString().contains("목표층"));assertFalse(n.toString().contains("target_visitors"));assertFalse(n.toString().contains("goal_advice"));
+  PythonAiInsights.validateStored(n);
+ }
+ @Test void lowSampleKeepsTotalVisitorBlocksAndStripsPlanTargetFields(){
+  var n=insight(planResult("LOW",false));
+  assertEquals("with_program",n.at("/blocks/best_windows/objective").asString());assertEquals("총 관람객",n.at("/blocks/duration_options/what").asString());assertTrue(n.at("/blocks/duration_options").has("goal_advice"));
+  assertEquals("총 관람객",n.at("/extensions/blocks/goal_probability/what").asString());
+  var plan=n.at("/extensions/blocks/recommended_plan/result");assertEquals("PROVIDED_ALLOWLISTED_FIELDS_ONLY",n.at("/extensions/availability/recommended_plan").asString());
+  for(String side:List.of("current","recommended")){assertFalse(plan.path(side).has("target_visitors"));assertEquals(100,plan.path(side).path("visitors").asInt());assertEquals(50,plan.path(side).path("goal_probability_pct").asInt());}
+  assertFalse(plan.has("target_change_pct"));assertTrue(plan.has("visitors_change_pct"));
+  assertEquals(List.of("언제 여는 것이 좋은가(기간)","목표 인원을 달성할 수 있나","기간을 늘리거나 줄이면"),questions(n)); // SIMULATOR rows stay, 누가 올까 does not
+  assertFalse(n.toString().contains("목표층"));
+  PythonAiInsights.validateStored(n);
+ }
+ @Test void okSampleKeepsTargetBlocksUnchanged(){
+  var n=insight(planResult("OK",true));
+  assertEquals("target",n.at("/blocks/best_windows/objective").asString());assertEquals("목표층 인원",n.at("/blocks/duration_options/what").asString());
+  assertEquals("목표층 인원",n.at("/extensions/blocks/goal_probability/what").asString());assertEquals(30,n.at("/extensions/blocks/recommended_plan/result/current/target_visitors").asInt());assertTrue(n.at("/extensions/blocks/recommended_plan/result").has("target_change_pct"));
+  assertEquals(List.of("언제 여는 것이 좋은가(기간)","목표 인원을 달성할 수 있나","기간을 늘리거나 줄이면",WHO),questions(n));
+  PythonAiInsights.validateStored(n);
+ }
+ @Test void storedLowSampleTamperingIsRejected(){
+  var ok=insight(planResult("OK",true));var lowT=insight(planResult("LOW",true));var lowTotal=insight(planResult("LOW",false));
+  // L1 target block back under LOW
+  var a=lowT.deepCopy();((ObjectNode)a.get("blocks")).set("best_windows",ok.at("/blocks/best_windows"));((ObjectNode)a.get("availability")).put("best_windows","PROVIDED_ALLOWLISTED_FIELDS_ONLY");assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(a));
+  var a2=lowT.deepCopy();((ObjectNode)a2.get("blocks")).set("duration_options",ok.at("/blocks/duration_options"));((ObjectNode)a2.get("availability")).put("duration_options","PROVIDED_ALLOWLISTED_FIELDS_ONLY");assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(a2));
+  // LOW reason without segments LOW (L1 and L2)
+  var b=ok.deepCopy();((ObjectNode)b.get("blocks")).remove("best_windows");((ObjectNode)b.get("availability")).put("best_windows",PythonAiExtensions.WITHHELD_LOW_SAMPLE);assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(b));
+  var b2=ok.deepCopy();((ObjectNode)b2.at("/extensions/blocks")).remove("recommended_plan");((ObjectNode)b2.at("/extensions/availability")).put("recommended_plan",PythonAiExtensions.WITHHELD_LOW_SAMPLE);assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(b2));
+  // target fields back into a total-visitor plan
+  var c=lowTotal.deepCopy();((ObjectNode)c.at("/extensions/blocks/recommended_plan/result/current")).put("target_visitors",30);assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(c));
+  var c2=lowTotal.deepCopy();((ObjectNode)c2.at("/extensions/blocks/recommended_plan/result")).put("target_change_pct",0.0);assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(c2));
+  // a plan or a target goal back while the goal was "목표층"
+  var d=lowT.deepCopy();((ObjectNode)d.at("/extensions/blocks")).set("recommended_plan",lowTotal.at("/extensions/blocks/recommended_plan"));((ObjectNode)d.at("/extensions/availability")).put("recommended_plan","PROVIDED_ALLOWLISTED_FIELDS_ONLY");assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(d));
+  var e=lowT.deepCopy();((ObjectNode)e.at("/extensions/blocks")).set("goal_probability",ok.at("/extensions/blocks/goal_probability"));((ObjectNode)e.at("/extensions/availability")).put("goal_probability","PROVIDED_ALLOWLISTED_FIELDS_ONLY");assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(e));
+  // LG_REFERENCE 기간 row back into a LOW card
+  var f=lowTotal.deepCopy();var row=ok.at("/extensions/blocks/decision_card/rows/0");((tools.jackson.databind.node.ArrayNode)f.at("/extensions/blocks/decision_card/rows")).add(row);assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(f));
+ }
 }
