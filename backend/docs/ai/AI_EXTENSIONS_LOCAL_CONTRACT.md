@@ -96,7 +96,7 @@ Python 요청은 기존 `facility`, `period`, `closed`, `program_name`, `descrip
 
 - 원래 사유가 반환 안 됨(`NOT_RETURNED…`)이나 형식 불일치(`WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE`)면 그 사유를 유지한다. 공개 대상이던 블록만 `WITHHELD_LOW_SAMPLE`로 바뀐다.
 - 저장 결과 재검증: `WITHHELD_LOW_SAMPLE`은 위 블록에서만, 그리고 `extensions.availability.segments`가 `WITHHELD_LOW_SAMPLE`일 때만 정상값이다. segments가 LOW인데 목표층 값(target_audience, 목표층 goal_probability, `objective=target` best_windows, 목표층 duration_options, 추천안의 target 필드, 목표층 목표의 추천안, LG 기반 판단표 행)이 저장돼 있으면 거절한다.
-- `aiOptions`가 없는 기존 계약(`python-ai-insights.1`)에는 extensions가 없어 이 규칙이 적용되지 않는다(segments 등은 이미 `WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE`).
+- aiOptions가 없는 기존 계약(python-ai-insights.1)에도 L1 두 블록(best_windows objective=target, duration_options 목표층 인원·goal_advice)에 WITHHELD_LOW_SAMPLE을 적용한다. v1 저장값에는 LOW 근거가 없어 DB 직접 조작은 재검증으로 구별할 수 없다.
 
 `goal_probability.what`은 반드시 보존한다. 목표층 목표와 전체 목표를 혼동하지 않는다. 권장안·지역·구성비도 AI가 반환한 허용 필드만 전달하며 결측값이나 분석값을 새로 생성하지 않는다.
 
