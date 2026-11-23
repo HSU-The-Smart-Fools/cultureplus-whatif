@@ -96,7 +96,7 @@ Frontend ──▶ Spring Backend ──HTTP──▶ AI 서버 (python scripts/
 | 더 좋은 시기 | `best_windows.top[]`, 신뢰 등급 |
 | 기간 연장·단축 | `duration_options.options[]` |
 | 요일 | `weekday_contribution.rows[]` |
-| 성·연령 12집단 | `segments.all[]`(항상 12개, 합 100%), `segments.sample_quality`(`LOW`면 `sample_note`를 함께 표시) |
+| 성·연령 12집단 | `segments.all[]`(항상 12개, 합 100%), `segments.sample_quality`(`LOW`면 백엔드가 이 블록과 목표층 기준 값을 `WITHHELD_LOW_SAMPLE`로 보류하며 `sample_note`는 화면에 내지 않음. 상세: backend/docs/ai/AI_EXTENSIONS_LOCAL_CONTRACT.md) |
 | 방문자 거주지·홍보 공백 | `simulation.lgu_insights.catchment`, `promotion_gaps` |
 | 판단표 | `decision_card.rows[]` |
 | 추천 기획안 | `recommended_plan` |
