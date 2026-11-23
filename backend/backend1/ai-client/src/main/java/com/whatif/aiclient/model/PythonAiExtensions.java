@@ -14,7 +14,7 @@ public final class PythonAiExtensions {
  /**
   * segments.sample_quality=LOW (LG sex/age sample under 2,000): every value built on that sample is withheld, never shown as
   * "reference": segments, simulation.target_audience, and the "목표층" variants of goal_probability, recommended_plan (L2) and
-  * best_windows, duration_options (L1, {@link #withholdLowSampleInsights}). Total-visitor variants stay.
+  * best_windows, duration_options (L1, PythonAiInsights.extract). Total-visitor variants stay.
   */
  public static final String WITHHELD_LOW_SAMPLE="WITHHELD_LOW_SAMPLE";
  /** Same values as backend2 LgInsightPublication TARGET_GOAL / targetWindows / targetDuration. */
@@ -126,12 +126,6 @@ public final class PythonAiExtensions {
   var expected=extract(source,new AiOptions(enabled,n,goal));expected.set("blocks",blocks);expected.set("availability",extension.path("availability"));
   for(String k:KEYS){String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)&&!(reason.equals(WITHHELD_LOW_SAMPLE)&&LOW_SAMPLE_KEYS.contains(k)))bad();}
   if(!JSON.readTree(expected.toString()).equals(JSON.readTree(extension.toString())))bad();
- }
- /** L1 part of the low-sample rule; call after {@code extensions} is attached. Keeps any earlier withheld reason. */
- public static void withholdLowSampleInsights(ObjectNode insight){
-  if(!insightLowSample(insight))return;var b=(ObjectNode)insight.get("blocks");var a=(ObjectNode)insight.get("availability");
-  if(targetWindows(b))withholdLow(b,a,"best_windows");
-  if(targetDuration(b))withholdLow(b,a,"duration_options"); // goal_advice lives inside this block
  }
  /** Stored-insight check of the L1 part (cross-layer: L1 reasons depend on the L2 segments reason). */
  public static void validateLowSampleInsights(JsonNode insight){

@@ -111,10 +111,10 @@ class PythonExtensionsTest {
   rows.add(lg.at("/decision_card/rows/1"));
   return r;}
  /** Same steps as PythonAiInsights.attach. */
- static ObjectNode insight(ObjectNode raw,boolean applyLow){var n=PythonAiInsights.extract(raw,"2027-01-02","2027-01-17");n.put("contract_version","python-ai-insights.2");n.set("extensions",PythonAiExtensions.extract(raw,new AiOptions(false,null,1000L),n.path("blocks"),PLAN_REF));if(applyLow)PythonAiExtensions.withholdLowSampleInsights(n);return n;}
+ static ObjectNode insight(ObjectNode raw){var n=PythonAiInsights.extract(raw,"2027-01-02","2027-01-17");n.put("contract_version","python-ai-insights.2");n.set("extensions",PythonAiExtensions.extract(raw,new AiOptions(false,null,1000L),n.path("blocks"),PLAN_REF));return n;}
  static List<String> questions(ObjectNode n){var out=new ArrayList<String>();n.at("/extensions/blocks/decision_card/rows").forEach(r->out.add(r.path("question").asString()));return out;}
  @Test void lowSampleWithholdsEveryTargetBlock(){
-  var n=insight(planResult("LOW",true),true);String low=PythonAiExtensions.WITHHELD_LOW_SAMPLE;
+  var n=insight(planResult("LOW",true));String low=PythonAiExtensions.WITHHELD_LOW_SAMPLE;
   for(String k:List.of("best_windows","duration_options")){assertFalse(n.get("blocks").has(k),k);assertEquals(low,n.at("/availability/"+k).asString(),k);}
   for(String k:List.of("segments","simulation.target_audience","goal_probability","recommended_plan")){assertFalse(n.at("/extensions/blocks").has(k),k);assertEquals(low,n.at("/extensions/availability/"+k).asString(),k);}
   assertFalse(n.at("/extensions/blocks").has("decision_card")); // 기간·목표·기간 길이·누가 올까 rows are all LG_REFERENCE here
@@ -122,7 +122,7 @@ class PythonExtensionsTest {
   PythonAiInsights.validateStored(n);
  }
  @Test void lowSampleKeepsTotalVisitorBlocksAndStripsPlanTargetFields(){
-  var n=insight(planResult("LOW",false),true);
+  var n=insight(planResult("LOW",false));
   assertEquals("with_program",n.at("/blocks/best_windows/objective").asString());assertEquals("총 관람객",n.at("/blocks/duration_options/what").asString());assertTrue(n.at("/blocks/duration_options").has("goal_advice"));
   assertEquals("총 관람객",n.at("/extensions/blocks/goal_probability/what").asString());
   var plan=n.at("/extensions/blocks/recommended_plan/result");assertEquals("PROVIDED_ALLOWLISTED_FIELDS_ONLY",n.at("/extensions/availability/recommended_plan").asString());
@@ -133,14 +133,14 @@ class PythonExtensionsTest {
   PythonAiInsights.validateStored(n);
  }
  @Test void okSampleKeepsTargetBlocksUnchanged(){
-  var n=insight(planResult("OK",true),true);assertEquals(insight(planResult("OK",true),false),n); // L1 rule is a no-op without LOW
+  var n=insight(planResult("OK",true));
   assertEquals("target",n.at("/blocks/best_windows/objective").asString());assertEquals("목표층 인원",n.at("/blocks/duration_options/what").asString());
   assertEquals("목표층 인원",n.at("/extensions/blocks/goal_probability/what").asString());assertEquals(30,n.at("/extensions/blocks/recommended_plan/result/current/target_visitors").asInt());assertTrue(n.at("/extensions/blocks/recommended_plan/result").has("target_change_pct"));
   assertEquals(List.of("언제 여는 것이 좋은가(기간)","목표 인원을 달성할 수 있나","기간을 늘리거나 줄이면",WHO),questions(n));
   PythonAiInsights.validateStored(n);
  }
  @Test void storedLowSampleTamperingIsRejected(){
-  var ok=insight(planResult("OK",true),true);var lowT=insight(planResult("LOW",true),true);var lowTotal=insight(planResult("LOW",false),true);
+  var ok=insight(planResult("OK",true));var lowT=insight(planResult("LOW",true));var lowTotal=insight(planResult("LOW",false));
   // L1 target block back under LOW
   var a=lowT.deepCopy();((ObjectNode)a.get("blocks")).set("best_windows",ok.at("/blocks/best_windows"));((ObjectNode)a.get("availability")).put("best_windows","PROVIDED_ALLOWLISTED_FIELDS_ONLY");assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(a));
   var a2=lowT.deepCopy();((ObjectNode)a2.get("blocks")).set("duration_options",ok.at("/blocks/duration_options"));((ObjectNode)a2.get("availability")).put("duration_options","PROVIDED_ALLOWLISTED_FIELDS_ONLY");assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(a2));

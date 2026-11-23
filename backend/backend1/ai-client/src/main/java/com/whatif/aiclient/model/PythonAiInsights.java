@@ -18,13 +18,14 @@ public final class PythonAiInsights {
             "best_windows", "duration_options", "uncertainty", "notices");
     private static final Set<String> CHECK_CODES = Set.of("OPERATING_DAYS", "SCHEDULE_OVERLAP", "SCHEDULE_GAP",
             "CROWDING", "HOLIDAYS", "SHORT_PERIOD", "FACILITY_EVENTS", "LAST_YEAR_BIG_EVENT", "DISTRICT_EVENTS");
+    private static final Set<String> LOW_SAMPLE_BLOCKS = Set.of("best_windows", "duration_options");
     private PythonAiInsights() { }
 
     public static Map<String,Object> attach(ExpectedRun ex, JsonNode result, Map<String,Object> prediction) {
         var out = new LinkedHashMap<>(prediction);
         out.put("transport_contract", PUBLIC_VERSION);
         var insight=extract(result, ex.scenario().startDate().toString(), ex.scenario().endDate().toString());
-        if(ex.scenario().aiOptions()!=null){insight.put("contract_version","python-ai-insights.2");insight.set("extensions",PythonAiExtensions.extract(result,ex.scenario().aiOptions(),insight.path("blocks"),ex.forecastOrigin()));PythonAiExtensions.withholdLowSampleInsights(insight);}
+        if(ex.scenario().aiOptions()!=null){insight.put("contract_version","python-ai-insights.2");insight.set("extensions",PythonAiExtensions.extract(result,ex.scenario().aiOptions(),insight.path("blocks"),ex.forecastOrigin()));}
         out.put(INTERNAL_KEY, JSON.convertValue(insight, Map.class));
         return out;
     }
@@ -54,6 +55,13 @@ public final class PythonAiInsights {
                 blocks.set(key, projected);
                 availability.put(key, "PROVIDED_ALLOWLISTED_FIELDS_ONLY");
             } catch (RuntimeException e) { availability.put(key, key.equals("notices")?"WITHHELD_UNREVIEWED_FREE_TEXT":"WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE"); }
+        }
+        // segments.sample_quality=LOW: "목표층" variants are built on that LG sex/age sample -> withheld (v1 and v2).
+        // sample_quality itself is not stored (segments never crosses this contract). Earlier withheld reasons are kept.
+        JsonNode quality = result.path("segments").path("sample_quality");
+        if (quality.isString() && "LOW".equals(quality.asString())) {
+            if ("target".equals(blocks.path("best_windows").path("objective").asString(""))) withholdLow(blocks, availability, "best_windows");
+            if ("목표층 인원".equals(blocks.path("duration_options").path("what").asString(""))) withholdLow(blocks, availability, "duration_options"); // incl. goal_advice
         }
         for (String key : List.of("segments", "simulation.target_audience", "simulation.lgu_insights", "decision_card", "recommended_plan"))
             availability.put(key, "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE");
@@ -137,7 +145,6 @@ public final class PythonAiInsights {
         if(insight!=null&&"python-ai-insights.2".equals(insight.path("contract_version").asString())){
             var legacy=((ObjectNode)insight).deepCopy();legacy.remove("extensions");legacy.put("contract_version",VERSION);
             PythonAiExtensions.validateLowSampleInsights(insight); // allows WITHHELD_LOW_SAMPLE on L1 only under a LOW segments reason
-            var reasons=(ObjectNode)legacy.get("availability");for(String k:List.of("best_windows","duration_options"))if(PythonAiExtensions.WITHHELD_LOW_SAMPLE.equals(reasons.path(k).asString(""))&&!legacy.path("blocks").has(k))reasons.put(k,"NOT_RETURNED");
             validateStored(legacy);PythonAiExtensions.validateStored(insight.path("extensions"),insight.path("blocks"));return;
         }
         if(insight==null || !insight.isObject()) bad();
@@ -163,7 +170,8 @@ public final class PythonAiInsights {
             String reason=availability.path(key).asString();
             if(blocks.has(key)) {if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY")) bad();}
             else if(!Set.of("NOT_RETURNED","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)
-                    && !(key.equals("notices")&&reason.equals("WITHHELD_UNREVIEWED_FREE_TEXT"))) bad();
+                    && !(key.equals("notices")&&reason.equals("WITHHELD_UNREVIEWED_FREE_TEXT"))
+                    && !(LOW_SAMPLE_BLOCKS.contains(key)&&reason.equals(PythonAiExtensions.WITHHELD_LOW_SAMPLE))) bad(); // v1 has no LOW evidence: only absent target-capable L1 blocks
             ((ObjectNode)expected.get("availability")).put(key,reason);
         }
         if(!equivalent(expected,insight)) bad();
@@ -207,5 +215,6 @@ public final class PythonAiInsights {
     private static JsonNode array(JsonNode n,String k,int max){var a=n.path(k);if(!a.isArray()||a.size()>max)bad();return a;}
     private static void date(JsonNode n,ObjectNode o,String k){String s=text(n,k);if(!LocalDate.parse(s).toString().equals(s))bad();o.put(k,s);}
     private static void dates(JsonNode n,ObjectNode o,String... keys){for(String k:keys)date(n,o,k);}
+    private static void withholdLow(ObjectNode blocks,ObjectNode availability,String key){if(blocks.remove(key)!=null)availability.put(key,PythonAiExtensions.WITHHELD_LOW_SAMPLE);}
     private static void bad(){throw new IllegalArgumentException("Unreviewed AI insight shape");}
 }
