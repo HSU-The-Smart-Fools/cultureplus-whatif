@@ -106,6 +106,11 @@ class DecisionCardProjectionTest {
         assertEquals(4, card.path("rows").size());
         assertFalse(card.toString().contains("누가 올까"));
         assertFalse(card.toString().contains("30대 여성"));
+        assertEquals("어디에·무엇으로 알릴까", card.at("/rows/3/question").asString()); // LG catchment row is not sex/age: kept
+        var target = blocks(); ((ObjectNode) target.get("best_windows")).put("objective", "target");
+        var r = raw(); ((ObjectNode) r.at("/rows/0")).put("answer", "2026-12-01~2026-12-14가 목표층 참고값 기준 +18%");
+        assertEquals("LG_REFERENCE", DecisionCardProjection.project(r, target, REF).at("/rows/0/basis").asString());
+        assertFalse(DecisionCardProjection.project(r, target, REF, true).toString().contains("언제 여는"));
         assertTrue(DecisionCardProjection.validStored(card, blocks(), true));
         assertFalse(DecisionCardProjection.validStored(DecisionCardProjection.project(raw(), blocks(), REF), blocks(), true));
     }

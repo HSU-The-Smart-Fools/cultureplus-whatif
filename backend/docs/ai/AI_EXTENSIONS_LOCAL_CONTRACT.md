@@ -76,9 +76,27 @@ Python 요청은 기존 `facility`, `period`, `closed`, `program_name`, `descrip
 | goal_probability | goal, what, predicted, probability_pct, 허용된 reading | 원본 method/validation 주장 삭제, 독립 검증된 확률로 표시하지 않음 |
 | simulation.target_audience | label, share_pct, baseline, with_program, visitor_weighted의 같은 숫자 필드 | LG 구성비 적용 참고 추정. 공식 목표층 실측이나 검증된 인과효과가 아님 |
 | recommended_plan | 상태·tier A·허용된 verdict·기간·운영일수·현재/추천 숫자 비교 | 자유 서술 actions/changes/optional/notes 삭제. 자동 입력 적용 없음. 과거 날짜 후보는 별도 경고 |
-| segments | sample_quality=OK인 연령·성별 12개 이하 집단의 비율 | LOW 표본/알 수 없는 집단은 보류. 비율을 백엔드에서 인원으로 환산하지 않음 |
+| segments | sample_quality=OK인 연령·성별 12개 이하 집단의 비율 | LOW 표본은 `WITHHELD_LOW_SAMPLE`로 보류(아래), `sample_note`는 공개하지 않음. 알 수 없는 sample_quality·집단은 `WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE`. 비율을 백엔드에서 인원으로 환산하지 않음 |
 | simulation.lgu_insights | 시/군/구 단위 이름과 비율, 서울/서울 외 비율 | 시설 내부 ID·코드·원본·peers·세부 근거 삭제. 공개 허용 여부는 배포 전에 별도 확인 필요 |
 | decision_card | 미지원 사유 표시 | 모델·LG·인터뷰 자유 문구 혼합이며 의미/출처 심사가 끝나지 않아 계속 보류 |
+
+### 표본 부족 보류 `WITHHELD_LOW_SAMPLE`
+
+`segments.sample_quality=LOW`(이 시설·기간의 LG U+ 성·연령 표본 2,000명 미만)이면 같은 표본으로 계산한 값을 "참고용"으로도 내지 않는다. LG 공개 설정(`whatif.ai.lg-insights.public-release`)과 무관하게 항상 적용한다. 총 관람객 기준 값은 그대로 둔다.
+
+| 블록 | LOW일 때 |
+|---|---|
+| `extensions.segments` | 보류, `WITHHELD_LOW_SAMPLE` |
+| `extensions.simulation.target_audience` | 보류, `WITHHELD_LOW_SAMPLE` |
+| `extensions.goal_probability` | `what="목표층 인원"`이면 보류, `WITHHELD_LOW_SAMPLE`. `총 관람객`이면 유지 |
+| `extensions.recommended_plan` | 목표가 목표층(`goal_probability.what` 또는 `duration_options.what`이 `목표층 인원`, 또는 `best_windows.objective=target`)이면 블록 보류, `WITHHELD_LOW_SAMPLE`. 아니면 블록은 두고 `result.current/recommended.target_visitors`, `result.target_change_pct`만 삭제 |
+| `blocks.best_windows` (L1) | `objective=target`이면 보류, `WITHHELD_LOW_SAMPLE` |
+| `blocks.duration_options` (L1) | `what="목표층 인원"`이면 보류(`goal_advice` 포함), `WITHHELD_LOW_SAMPLE` |
+| `extensions.decision_card` | "누가 올까 / 목표층 규모" 행과 `basis=LG_REFERENCE`인 기간·목표·기간 길이 행 제외. "어디에·무엇으로 알릴까"(LG 배후지, 성·연령 아님)는 유지 |
+
+- 원래 사유가 반환 안 됨(`NOT_RETURNED…`)이나 형식 불일치(`WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE`)면 그 사유를 유지한다. 공개 대상이던 블록만 `WITHHELD_LOW_SAMPLE`로 바뀐다.
+- 저장 결과 재검증: `WITHHELD_LOW_SAMPLE`은 위 블록에서만, 그리고 `extensions.availability.segments`가 `WITHHELD_LOW_SAMPLE`일 때만 정상값이다. segments가 LOW인데 목표층 값(target_audience, 목표층 goal_probability, `objective=target` best_windows, 목표층 duration_options, 추천안의 target 필드, 목표층 목표의 추천안, LG 기반 판단표 행)이 저장돼 있으면 거절한다.
+- `aiOptions`가 없는 기존 계약(`python-ai-insights.1`)에는 extensions가 없어 이 규칙이 적용되지 않는다(segments 등은 이미 `WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE`).
 
 `goal_probability.what`은 반드시 보존한다. 목표층 목표와 전체 목표를 혼동하지 않는다. 권장안·지역·구성비도 AI가 반환한 허용 필드만 전달하며 결측값이나 분석값을 새로 생성하지 않는다.
 

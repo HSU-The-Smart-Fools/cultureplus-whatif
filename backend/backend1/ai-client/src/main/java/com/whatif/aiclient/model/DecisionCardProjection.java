@@ -64,7 +64,9 @@ public final class DecisionCardProjection {
 
     /**
      * @param segmentsLowSample segments was withheld as {@code WITHHELD_LOW_SAMPLE}: the "누가 올까" row (sex/age composition %
-     *                          and the target-audience size built on it) is dropped even if it would otherwise cross-check
+     *                          and the target-audience size built on it) and every other {@code LG_REFERENCE} row built on the
+     *                          same sample (목표층 기간/목표/기간 길이) are dropped even if they would otherwise cross-check.
+     *                          "어디에 알릴까" (LG catchment, not sex/age) is kept.
      */
     public static ObjectNode project(JsonNode raw, JsonNode publicBlocks, LocalDate referenceDate, boolean segmentsLowSample) {
         if (raw == null || !raw.isObject() || referenceDate == null || !"A".equals(raw.path("tier").asString(""))) return null;
@@ -75,6 +77,7 @@ public final class DecisionCardProjection {
             ObjectNode out;
             if (segmentsLowSample && Q_WHO.equals(row.path("question").asString(""))) continue;
             try { out = row(row, publicBlocks, referenceDate); } catch (RuntimeException unreviewed) { out = null; }
+            if (out != null && segmentsLowSample && lgDerived(out) && !Q_WHERE.equals(out.path("question").asString(""))) out = null;
             if (out != null) kept.add(out);
         }
         if (kept.isEmpty()) return null;

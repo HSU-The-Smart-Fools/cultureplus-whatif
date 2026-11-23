@@ -24,7 +24,7 @@ public final class PythonAiInsights {
         var out = new LinkedHashMap<>(prediction);
         out.put("transport_contract", PUBLIC_VERSION);
         var insight=extract(result, ex.scenario().startDate().toString(), ex.scenario().endDate().toString());
-        if(ex.scenario().aiOptions()!=null){insight.put("contract_version","python-ai-insights.2");insight.set("extensions",PythonAiExtensions.extract(result,ex.scenario().aiOptions(),insight.path("blocks"),ex.forecastOrigin()));}
+        if(ex.scenario().aiOptions()!=null){insight.put("contract_version","python-ai-insights.2");insight.set("extensions",PythonAiExtensions.extract(result,ex.scenario().aiOptions(),insight.path("blocks"),ex.forecastOrigin()));PythonAiExtensions.withholdLowSampleInsights(insight);}
         out.put(INTERNAL_KEY, JSON.convertValue(insight, Map.class));
         return out;
     }
@@ -136,6 +136,8 @@ public final class PythonAiInsights {
     public static void validateStored(JsonNode insight) {
         if(insight!=null&&"python-ai-insights.2".equals(insight.path("contract_version").asString())){
             var legacy=((ObjectNode)insight).deepCopy();legacy.remove("extensions");legacy.put("contract_version",VERSION);
+            PythonAiExtensions.validateLowSampleInsights(insight); // allows WITHHELD_LOW_SAMPLE on L1 only under a LOW segments reason
+            var reasons=(ObjectNode)legacy.get("availability");for(String k:List.of("best_windows","duration_options"))if(PythonAiExtensions.WITHHELD_LOW_SAMPLE.equals(reasons.path(k).asString(""))&&!legacy.path("blocks").has(k))reasons.put(k,"NOT_RETURNED");
             validateStored(legacy);PythonAiExtensions.validateStored(insight.path("extensions"),insight.path("blocks"));return;
         }
         if(insight==null || !insight.isObject()) bad();

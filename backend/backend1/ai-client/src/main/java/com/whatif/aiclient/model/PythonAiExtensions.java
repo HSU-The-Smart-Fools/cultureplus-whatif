@@ -11,8 +11,15 @@ public final class PythonAiExtensions {
  public static final String VERSION="python-ai-extensions.1";
  public static final String DISCLAIMER="본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.";
  private static final JsonMapper JSON=JsonMapper.builder().build();
- /** segments.sample_quality=LOW (LG sex/age sample under 2,000): segments and simulation.target_audience are withheld, never shown as "reference". */
+ /**
+  * segments.sample_quality=LOW (LG sex/age sample under 2,000): every value built on that sample is withheld, never shown as
+  * "reference": segments, simulation.target_audience, and the "목표층" variants of goal_probability, recommended_plan (L2) and
+  * best_windows, duration_options (L1, {@link #withholdLowSampleInsights}). Total-visitor variants stay.
+  */
  public static final String WITHHELD_LOW_SAMPLE="WITHHELD_LOW_SAMPLE";
+ /** Same values as backend2 LgInsightPublication TARGET_GOAL / targetWindows / targetDuration. */
+ static final String TARGET_GOAL="목표층 인원",TARGET_OBJECTIVE="target";
+ private static final Set<String> LOW_SAMPLE_KEYS=Set.of("segments","simulation.target_audience","goal_probability","recommended_plan");
  private static final List<String> KEYS=List.of("interview","goal_probability","simulation.target_audience","recommended_plan","decision_card","segments","simulation.lgu_insights");
  private PythonAiExtensions(){}
  /** Without the public L1 blocks and forecast date the decision card cannot be cross-checked: it stays withheld. */
@@ -40,7 +47,12 @@ public final class PythonAiExtensions {
   }
   // target_audience is built on the same LG sex/age composition: withheld with segments (KEYS order puts it first).
   boolean low=WITHHELD_LOW_SAMPLE.equals(availability.path("segments").asString());
-  if(low&&blocks.remove("simulation.target_audience")!=null)availability.put("simulation.target_audience",WITHHELD_LOW_SAMPLE);
+  if(low){
+   withholdLow(blocks,availability,"simulation.target_audience");
+   if(targetGoal(blocks.path("goal_probability")))withholdLow(blocks,availability,"goal_probability");
+   // plan with a "목표층" goal: dates/extension were chosen on target numbers -> whole block; total-visitor goal: only target fields
+   if(blocks.path("recommended_plan").isObject()){if(targetPlan(result))withholdLow(blocks,availability,"recommended_plan");else stripTarget((ObjectNode)blocks.get("recommended_plan"));}
+  }
   // decision_card: only rows whose every number equals an already-public block value (DecisionCardProjection).
   if(publicInsightBlocks!=null&&referenceDate!=null){
    var card=DecisionCardProjection.project(result.path("decision_card"),merged(publicInsightBlocks,blocks),referenceDate,low);
@@ -103,16 +115,41 @@ public final class PythonAiExtensions {
   var source=JSON.createObjectNode();source.putObject("simulation");var blocks=extension.path("blocks");if(!blocks.isObject())bad();
   var av=extension.path("availability");if(!av.isObject()||av.size()!=KEYS.size())bad();
   boolean low=WITHHELD_LOW_SAMPLE.equals(av.path("segments").asString());
-  if(WITHHELD_LOW_SAMPLE.equals(av.path("simulation.target_audience").asString())&&!low||low&&blocks.has("simulation.target_audience"))bad();
+  for(String k:LOW_SAMPLE_KEYS)if(!k.equals("segments")&&WITHHELD_LOW_SAMPLE.equals(av.path(k).asString())&&!low)bad();
+  if(low&&(blocks.has("simulation.target_audience")||targetGoal(blocks.path("goal_probability"))||hasTarget(blocks.path("recommended_plan"))
+    ||WITHHELD_LOW_SAMPLE.equals(av.path("goal_probability").asString())&&blocks.has("recommended_plan")))bad();
   var iv=blocks.path("interview");if(iv.isObject()){if(!enabled&&!iv.path("status").asString().equals("DISABLED")||enabled&&iv.path("status").asString().equals("DISABLED"))bad();if(iv.path("status").asString().equals("COMPLETED")&&iv.path("n_personas").asInt()!=n)bad();}
   if(blocks.has("goal_probability")&&(goal==null||blocks.path("goal_probability").path("goal").asLong()!=goal))bad();
   for(var entry:blocks.properties()){String k=entry.getKey();
    if(k.equals("decision_card")){if(insightBlocks==null||!DecisionCardProjection.validStored(entry.getValue(),merged(insightBlocks,blocks),low))bad();continue;}
    if(!KEYS.contains(k)||!JSON.readTree(project(k,entry.getValue()).toString()).equals(JSON.readTree(entry.getValue().toString())))bad();if(k.startsWith("simulation."))((ObjectNode)source.get("simulation")).set(k.substring(11),entry.getValue());else source.set(k,entry.getValue());}
   var expected=extract(source,new AiOptions(enabled,n,goal));expected.set("blocks",blocks);expected.set("availability",extension.path("availability"));
-  for(String k:KEYS){String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)&&!(reason.equals(WITHHELD_LOW_SAMPLE)&&Set.of("segments","simulation.target_audience").contains(k)))bad();}
+  for(String k:KEYS){String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)&&!(reason.equals(WITHHELD_LOW_SAMPLE)&&LOW_SAMPLE_KEYS.contains(k)))bad();}
   if(!JSON.readTree(expected.toString()).equals(JSON.readTree(extension.toString())))bad();
  }
+ /** L1 part of the low-sample rule; call after {@code extensions} is attached. Keeps any earlier withheld reason. */
+ public static void withholdLowSampleInsights(ObjectNode insight){
+  if(!insightLowSample(insight))return;var b=(ObjectNode)insight.get("blocks");var a=(ObjectNode)insight.get("availability");
+  if(targetWindows(b))withholdLow(b,a,"best_windows");
+  if(targetDuration(b))withholdLow(b,a,"duration_options"); // goal_advice lives inside this block
+ }
+ /** Stored-insight check of the L1 part (cross-layer: L1 reasons depend on the L2 segments reason). */
+ public static void validateLowSampleInsights(JsonNode insight){
+  boolean low=insightLowSample(insight);var b=insight.path("blocks");var a=insight.path("availability");
+  boolean l1Target=false;for(String k:List.of("best_windows","duration_options"))if(WITHHELD_LOW_SAMPLE.equals(a.path(k).asString())){if(!low)bad();l1Target=true;}
+  if(!low)return;
+  if(targetWindows(b)||targetDuration(b))bad();
+  if(l1Target&&insight.path("extensions").path("blocks").has("recommended_plan"))bad(); // L1 says the goal was "목표층": a plan must not remain
+ }
+ static boolean insightLowSample(JsonNode insight){return WITHHELD_LOW_SAMPLE.equals(insight.path("extensions").path("availability").path("segments").asString(""));}
+ private static boolean targetWindows(JsonNode l1){return TARGET_OBJECTIVE.equals(l1.path("best_windows").path("objective").asString(""));}
+ private static boolean targetDuration(JsonNode l1){return TARGET_GOAL.equals(l1.path("duration_options").path("what").asString(""));}
+ private static boolean targetGoal(JsonNode goalProbability){return TARGET_GOAL.equals(goalProbability.path("what").asString(""));}
+ /** Python recommend_a use_t (goal on 목표층) or a best_windows ranking on the target objective; read from the raw result. */
+ private static boolean targetPlan(JsonNode result){return targetGoal(result.path("goal_probability"))||targetDuration(result)||targetWindows(result);}
+ private static boolean hasTarget(JsonNode plan){var r=plan.path("result");return r.has("target_change_pct")||r.path("current").has("target_visitors")||r.path("recommended").has("target_visitors");}
+ private static void stripTarget(ObjectNode plan){if(!(plan.get("result") instanceof ObjectNode r))return;r.remove("target_change_pct");for(String side:List.of("current","recommended"))if(r.get(side) instanceof ObjectNode row)row.remove("target_visitors");}
+ private static void withholdLow(ObjectNode blocks,ObjectNode availability,String key){if(blocks.remove(key)!=null)availability.put(key,WITHHELD_LOW_SAMPLE);}
  private static boolean lowSample(JsonNode segments){return segments.path("sample_quality").isString()&&"LOW".equals(segments.path("sample_quality").asString());}
  private static String safe(String s,int max){if(s==null||s.length()>max||s.matches("(?s).*(?:https?://|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|[A-Za-z]:[\\\\/]|(?:010|011)[ -]?[0-9]{3,4}[ -]?[0-9]{4}|(?:sk-|ghp_)[A-Za-z0-9_-]{12,}).*"))bad();return s;}
  private static String text(JsonNode n,String k,int max){if(!n.path(k).isString())bad();return safe(n.get(k).asString(),max);}
