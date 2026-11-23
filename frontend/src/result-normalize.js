@@ -34,6 +34,7 @@ export const AVAIL_KO = {
   DISABLED_NO_EXTERNAL_LLM: '가상인터뷰가 비활성화되어 있습니다',
   WITHHELD_UNREVIEWED_FREE_TEXT: '문구 검토 전으로 표시하지 않습니다',
   NOT_IN_THIS_RESULT: '이번 결과에 포함되지 않은 정보입니다'
+  WITHHELD_LOW_SAMPLE: '이 기간은 성·연령 표본이 적어 표시하지 않습니다',
 };
 /* ai_insights 를 화면용으로 정리: blocks 는 있는 것만, availability 는 사유 그대로 */
 function readInsights(ai) {
