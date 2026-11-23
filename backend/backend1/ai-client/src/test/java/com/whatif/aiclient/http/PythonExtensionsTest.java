@@ -139,6 +139,31 @@ class PythonExtensionsTest {
   assertEquals(List.of("언제 여는 것이 좋은가(기간)","목표 인원을 달성할 수 있나","기간을 늘리거나 줄이면",WHO),questions(n));
   PythonAiInsights.validateStored(n);
  }
+ /** #34 participant-objective plan with an LG target-share comparison (current vs alternative dates). */
+ static ObjectNode participantsPlan(String quality){
+  var r=planResult(quality,false);((ObjectNode)r.get("best_windows")).put("objective","program_participants");
+  var row=(ObjectNode)r.at("/decision_card/rows/0");row.put("answer",row.path("answer").asString().replace("총 예상 관람객","예상 전시 참여자"));
+  for(String side:List.of("current","recommended"))((ObjectNode)r.at("/recommended_plan/result/"+side)).put("participants",80);
+  ((ObjectNode)r.get("recommended_plan")).putObject("lg_comparison").put("start_date","2027-03-06").put("end_date","2027-03-21").put("current_pct",31.5).put("alternative_pct",28.0);
+  return r;}
+ @Test void lowSampleStripsLgComparisonFromParticipantPlan(){
+  var n=insight(participantsPlan("LOW"));var plan=n.at("/extensions/blocks/recommended_plan");
+  assertEquals("PROVIDED_ALLOWLISTED_FIELDS_ONLY",n.at("/extensions/availability/recommended_plan").asString());
+  assertFalse(plan.has("lg_comparison"));assertFalse(n.toString().contains("\"current_pct\""));assertFalse(n.toString().contains("\"alternative_pct\""));
+  assertEquals("2027-01-02",plan.at("/recommended_plan/start_date").asString());
+  for(String side:List.of("current","recommended")){assertEquals(80,plan.at("/result/"+side+"/participants").asInt());assertFalse(plan.at("/result/"+side).has("target_visitors"));}
+  PythonAiInsights.validateStored(n);
+ }
+ @Test void okSampleKeepsLgComparison(){
+  var n=insight(participantsPlan("OK"));var lg=n.at("/extensions/blocks/recommended_plan/lg_comparison");
+  assertEquals(31.5,lg.path("current_pct").asDouble());assertEquals(28.0,lg.path("alternative_pct").asDouble());assertEquals("2027-03-06",lg.path("start_date").asString());
+  PythonAiInsights.validateStored(n);
+ }
+ @Test void storedLgComparisonUnderLowSampleIsRejected(){
+  var ok=insight(participantsPlan("OK"));var low=insight(participantsPlan("LOW"));
+  var t=low.deepCopy();((ObjectNode)t.at("/extensions/blocks/recommended_plan")).set("lg_comparison",ok.at("/extensions/blocks/recommended_plan/lg_comparison"));
+  assertThrows(RuntimeException.class,()->PythonAiInsights.validateStored(t));
+ }
  @Test void storedLowSampleTamperingIsRejected(){
   var ok=insight(planResult("OK",true));var lowT=insight(planResult("LOW",true));var lowTotal=insight(planResult("LOW",false));
   // L1 target block back under LOW

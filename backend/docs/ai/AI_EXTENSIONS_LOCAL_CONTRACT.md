@@ -89,13 +89,13 @@ Python 요청은 기존 `facility`, `period`, `closed`, `program_name`, `descrip
 | `extensions.segments` | 보류, `WITHHELD_LOW_SAMPLE` |
 | `extensions.simulation.target_audience` | 보류, `WITHHELD_LOW_SAMPLE` |
 | `extensions.goal_probability` | `what="목표층 인원"`이면 보류, `WITHHELD_LOW_SAMPLE`. `총 관람객`이면 유지 |
-| `extensions.recommended_plan` | 목표가 목표층(`goal_probability.what` 또는 `duration_options.what`이 `목표층 인원`, 또는 `best_windows.objective=target`)이면 블록 보류, `WITHHELD_LOW_SAMPLE`. 아니면 블록은 두고 `result.current/recommended.target_visitors`, `result.target_change_pct`만 삭제 |
+| `extensions.recommended_plan` | 목표가 목표층(`goal_probability.what` 또는 `duration_options.what`이 `목표층 인원`, 또는 `best_windows.objective=target`)이면 블록 보류, `WITHHELD_LOW_SAMPLE`. 아니면 블록은 두고 `result.current/recommended.target_visitors`, `result.target_change_pct`, `lg_comparison`(LG 성·연령 기반 목표층 비중 `current_pct`/`alternative_pct`)만 삭제. 참여자·날짜 추천은 유지 |
 | `blocks.best_windows` (L1) | `objective=target`이면 보류, `WITHHELD_LOW_SAMPLE` |
 | `blocks.duration_options` (L1) | `what="목표층 인원"`이면 보류(`goal_advice` 포함), `WITHHELD_LOW_SAMPLE` |
 | `extensions.decision_card` | "누가 올까 / 목표층 규모" 행과 `basis=LG_REFERENCE`인 기간·목표·기간 길이 행 제외. "어디에·무엇으로 알릴까"(LG 배후지, 성·연령 아님)는 유지 |
 
 - 원래 사유가 반환 안 됨(`NOT_RETURNED…`)이나 형식 불일치(`WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE`)면 그 사유를 유지한다. 공개 대상이던 블록만 `WITHHELD_LOW_SAMPLE`로 바뀐다.
-- 저장 결과 재검증: `WITHHELD_LOW_SAMPLE`은 위 블록에서만, 그리고 `extensions.availability.segments`가 `WITHHELD_LOW_SAMPLE`일 때만 정상값이다. segments가 LOW인데 목표층 값(target_audience, 목표층 goal_probability, `objective=target` best_windows, 목표층 duration_options, 추천안의 target 필드, 목표층 목표의 추천안, LG 기반 판단표 행)이 저장돼 있으면 거절한다.
+- 저장 결과 재검증: `WITHHELD_LOW_SAMPLE`은 위 블록에서만, 그리고 `extensions.availability.segments`가 `WITHHELD_LOW_SAMPLE`일 때만 정상값이다. segments가 LOW인데 목표층 값(target_audience, 목표층 goal_probability, `objective=target` best_windows, 목표층 duration_options, 추천안의 target 필드·`lg_comparison`, 목표층 목표의 추천안, LG 기반 판단표 행)이 저장돼 있으면 거절한다.
 - aiOptions가 없는 기존 계약(python-ai-insights.1)에도 L1 두 블록(best_windows objective=target, duration_options 목표층 인원·goal_advice)에 WITHHELD_LOW_SAMPLE을 적용한다. v1 저장값에는 LOW 근거가 없어 DB 직접 조작은 재검증으로 구별할 수 없다.
 
 `goal_probability.what`은 반드시 보존한다. 목표층 목표와 전체 목표를 혼동하지 않는다. 권장안·지역·구성비도 AI가 반환한 허용 필드만 전달하며 결측값이나 분석값을 새로 생성하지 않는다.
