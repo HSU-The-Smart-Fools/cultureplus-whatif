@@ -1,7 +1,7 @@
 /* =========================================================
    result.js — 3. 검증 결과 (최종 시안 v8 · 11/17)
 
-   레이아웃(11/19): ① 핵심 결과(예상 관람객 + 80% 범위 + 목표 달성 확률)
+   레이아웃(11/19): ① 핵심 결과(예상 관람객 + 80% 범위 + 목표 달성 수치)
             → ② 종합 판단 · 추천(AI 종합 판단 → AI 추천 일정 · 주차별 관람객 · 지역별 관람객 분포)
             → ③ 상세 분석(관람객 구성 · 시작 시기 · 요일 · 기간 · 인터뷰 · 영향 요인) → 유의사항
    ★ '프로그램 포함/미포함' 비교 값(baseline 등)은 응답에 있어도 화면에 표시하지 않습니다 (데이터·계산은 그대로).
@@ -227,7 +227,7 @@ function renderHead() {
 }
 
 /* =========================================================
-   중요 요약: 예상 관람객 + 80% 범위 · 목표 달성 확률
+   중요 요약: 예상 관람객 + 80% 범위 · 목표 달성 수치
    ========================================================= */
 function rangeSVG(lo, hi, mid, { dashed, w = 560 } = {}) {
   const pad = 8, min = Math.min(lo, mid) * 0.82, max = Math.max(hi, mid) * 1.08, X = v => pad + (v - min) / (max - min || 1) * (w - pad * 2);
@@ -259,10 +259,10 @@ function renderHero() {
   if (nz(lo) && nz(hi) && nz(A)) rng = `<div class="hr4-k">예상 관람객 80% 범위</div>${rangeSVG(lo, hi, A)}`;
   else if (unc && nz(A)) rng = `<div class="hr4-k">AI 참고 80% 범위 <span class="tag4 vio">AI 참고 · 일정별 미검증</span></div>${rangeSVG(unc.with_program_80[0], unc.with_program_80[1], A, { dashed: true })}`;
   else rng = `<div class="hr4-k">예상 관람객 80% 범위</div><div class="norng4"><b>범위 미검증</b><span>${esc(why(V.loWhy) || '예측 범위가 제공되지 않았습니다')}</span></div>`;
-  /* 아래 칸: 목표 달성 확률 (목표 인원을 넣었을 때만). 포함·미포함 비교는 표시하지 않음 (11/19) */
+  /* 아래 칸: 목표 달성 수치 (목표 인원을 넣었을 때만). 포함·미포함 비교는 표시하지 않음 (11/19) */
   const g = G();
   let low = '';
-  if (g && nz(g.probability_pct)) low = `<div class="hgoal4"><div><b>목표 달성 확률</b><span class="hgoal4-t"><span class="tag4 vio">AI 참고 · 미검증</span></span><span>${g.what && /^목표/.test(g.what) ? esc(g.what) : `목표 ${esc(g.what || '')}`.trim()} ${N0(g.goal)}명 · 예측 ${N0(g.predicted)}명</span><small class="hgoal4-n">모델 기준 추정치이며 달성을 보장하지 않습니다.</small></div>${ring(Math.max(0, Math.min(100, Math.round(g.probability_pct))))}</div>`;
+  if (g && nz(g.probability_pct)) low = `<div class="hgoal4"><div><b>목표 달성 수치</b><span class="hgoal4-t"><span class="tag4 vio">AI 참고 · 미검증</span></span><span>${g.what && /^목표/.test(g.what) ? esc(g.what) : `목표 ${esc(g.what || '')}`.trim()} ${N0(g.goal)}명 · 예측 ${N0(g.predicted)}명</span><small class="hgoal4-n">모델 기준 추정치이며 달성을 보장하지 않습니다.</small></div>${ring(Math.max(0, Math.min(100, Math.round(g.probability_pct))))}</div>`;
   $('s-sum').innerHTML = `<div class="h4-l"><div class="hchips4">${chips.filter(Boolean).map(c => `<span class="hchip4">${esc(c)}</span>`).join('')}</div>
       <h1 id="heroH">${head}</h1>${nz(V.PP) ? `<p class="h4-pp">참여 예측 인원은 <b>약 ${fmtN(V.PP)}명</b>입니다.</p>` : ''}<p class="h4-line">${line}</p>${more('total')}</div>
     <div class="h4-r">${rng}${low ? `<hr>${low}` : ''}</div>`;
@@ -365,7 +365,7 @@ function regionCard() {
   const gapSeoul = gaps.filter(g => isSeoulGu(g.district));
   return card('c-reg', '지역별 관람객 분포', `${split}<div class="reg4">${top.some(d => isSeoulGu(d.district)) || gapSeoul.length ? seoulMap(list, gaps, mx) : `<div class="reg4-none">서울 자치구 데이터 없음 · 지도 미표시</div>`}
       <ul class="rb4">${rows}</ul></div>
-      <div class="rg4-lg"><span><i class="h"></i>거주 비율 (숫자: 순위)</span>${gapSeoul.length ? `<span><i class="g"></i>홍보 공백 · ${gapSeoul.slice(0, 3).map(g => esc(g.district)).join('·')}</span>` : ''}${list.some(d => !d.seoul) ? '<span><i class="o"></i>서울 외 · 지도 미표시</span>' : ''}</div>`,
+      <div class="rg4-lg"><span><i class="h"></i>거주 비율 (숫자: 순위)</span>${gapSeoul.length ? `<span><i class="g"></i>홍보 공백(비슷한 시설보다 덜 오는 구) · ${gapSeoul.slice(0, 3).map(g => esc(g.district)).join('·')}</span>` : ''}${list.some(d => !d.seoul) ? '<span><i class="o"></i>서울 외 · 지도 미표시</span>' : ''}</div>`,
     { right: (sq ? `<span class="tag4 ${sq === 'HIGH' ? 'ok' : 'yl'}">데이터 ${sq === 'HIGH' ? '충분' : '부족'}</span>` : '') + more('region') });
 }
 
@@ -555,8 +555,36 @@ const fmtClosed = (dow, dates) => {
 };
 /* 판단 문장 속 수치(예: +11.2%, 52%, 12월, 30대)만 색으로 강조 — 문구 자체는 AI 응답 그대로 */
 const dcHl = t => esc(t).replace(/[+\-−]?\d[\d,.]*\s?(?:%p|%|월|일|주|대|명|배|건|시)?/g, m => `<em>${m}</em>`);
+/* AI 종합 판단 문장을 서비스 말투(~니다/~까요)로 바꿔 표시. 백엔드가 형식과 숫자를 검증한 고정 문장만 오므로 그 형식을 그대로 읽어 옮김.
+   숫자는 원문에서 그대로 가져오며, 형식이 다르면 원문을 그대로 보여 줌 */
+const DC_Q = { '언제 여는 것이 좋은가(기간)': '언제 여는 것이 좋을까요?', '목표 인원을 달성할 수 있나': '목표 인원을 달성할 수 있을까요?',
+  '기간을 늘리거나 줄이면': '운영 기간을 조정하면 어떻게 될까요?', '어느 요일에 힘을 줄까(주중/주말)': '추가로 쉰다면 어느 요일이 좋을까요?',
+  '누가 올까 / 목표층 규모': '어떤 관람객이 방문할까요?', '어디에·무엇으로 알릴까': '어느 지역에 홍보하면 좋을까요?' };
+const DC_READ = { '달성 가능성 높음': '목표를 달성할 가능성이 높습니다', '반반': '달성 여부는 반반입니다', '달성 어려움': '목표 달성이 어려울 수 있습니다' };
+const dash = s => s.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1.$2.$3');
+function dcAnswer(a) {
+  let m;
+  if (a === '현재안 유지 가능') return '현재 일정을 유지해도 좋습니다.';
+  if ((m = a.match(/^(\d{4}-\d{2}-\d{2})~(\d{4}-\d{2}-\d{2})가 (.+?) 기준 ([+-]\d+)%$/)))
+    return `${dash(m[1])} ~ ${dash(m[2])}에 열면 ${m[3]}가 현재 일정보다 약 ${m[4].replace(/^[+-]/, '')}% ${m[4].startsWith('-') ? '적을' : '많을'} 것으로 예상됩니다.`;
+  if ((m = a.match(/^(.+?) ([\d,]+)명 목표 → 달성 확률 약 ([\d.]+)% \((.+?), 예측 ([\d,]+)명\)$/)))
+    return `${m[1]} 목표 ${m[2]}명 대비 예상 인원은 ${m[5]}명이며, 목표 달성 수치는 약 ${m[3]}%입니다. ${DC_READ[m[4]] || m[4]}.`;
+  if ((m = a.match(/^평일을 하루 더 쉰다면 (.)요일 손실이 가장 작음\(하루 약 ([\d,]+)명\)$/)))
+    return `평일 중 하루를 더 쉰다면 ${m[1]}요일이 가장 적합합니다. 줄어드는 관람객은 하루 약 ${m[2]}명입니다.`;
+  if ((m = a.match(/^목표층 약 ([\d,]+)명\(비중 ([\d.]+)%\)(?: · 가장 많이 올 층: (.+))?$/)))
+    return `목표층은 약 ${m[1]}명(전체의 ${m[2]}%)으로 예상됩니다.${m[3] ? ` 가장 많이 방문할 층은 ${m[3]}입니다.` : ''}`;
+  if (a.startsWith('핵심 배후지 ')) return `주요 방문객 거주지는 ${a.slice(7)}입니다.`;
+  if (/주 (연장|단축) 시/.test(a)) return a.split(' / ').map(p => {
+    let x;
+    if ((x = p.match(/^(\d+)주 연장 시 ([+-]\d+)%\(([\d,]+)명\), (.+)$/))) return `운영 기간을 ${x[1]}주 늘리면 약 ${x[3]}명으로 ${x[2].replace(/^[+-]/, '')}% ${x[2].startsWith('-') ? '감소' : '증가'}합니다(${x[4]}).`;
+    if ((x = p.match(/^(\d+)주 단축 시 ([+-]\d+)%$/))) return `${x[1]}주 줄이면 약 ${x[2].replace(/^[+-]/, '')}% ${x[2].startsWith('-') ? '감소' : '증가'}합니다.`;
+    return p;
+  }).join(' ');
+  return a;
+}
+const dcRow = r => ({ ...r, question: DC_Q[r.question] || r.question, answer: dcAnswer(String(r.answer || '')) });
 function decisionCard() {
-  const dc = V.blk('decision_card');
+  const dc0 = V.blk('decision_card'), dc = dc0 && { ...dc0, rows: (dc0.rows || []).map(dcRow) };
   /* 블록이 없으면 넓은 빈 카드 대신 한 줄 안내만 */
   if (!dc?.rows?.length) return card('c-dec', 'AI 종합 판단', naBody('decision_card'), { right: '<span class="tag4 vio">참고 추정</span>', cls: 'soft dc4na' });
   const shown = dc.rows.slice(0, 4), rest = dc.rows.length - shown.length;   // 메인은 AI가 준 순서대로 처음 4개만 (질문을 새로 만들지 않음)
@@ -626,7 +654,7 @@ const IC = {
 };
 /* 메뉴 한 칸 = 카드 한 개. 요약·주의는 그 자리로 이동, 나머지는 상세 창을 엽니다 */
 const RAIL = [
-  ['s-sum', '결과', 'sum', null, '예상 관람객 · 80% 범위 · 목표 달성 확률'],
+  ['s-sum', '결과', 'sum', null, '예상 관람객 · 80% 범위 · 목표 달성 수치'],
   ['c-dec', 'AI 종합 판단', 'dec', 'decision', '질문별 판단 · 근거 출처'],
   ['c-reg', '지역', 'reg', 'region', '거주 지역별 비율 · 홍보 공백 지역'],
   ['c-who', '관객', 'who', 'segments', '성별·연령대별 예상 관람객 비율 · 목표층'],
@@ -698,6 +726,9 @@ const tbl = (head, rows, cls = '') => {
   return `<div class="t4wrap"><table class="t4 ${cls}"><thead><tr>${head.map((h, j) => `<th${num[j] ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, j) => `<td${num[j] ? ' class="n"' : ''}>${c ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 };
 const kpis = list => { const l = list.filter(Boolean); return l.length ? `<div class="mk4 n${Math.min(l.length, 4)}">${l.map(([lab, val, sub, cls]) => `<div class="${cls || ''}"><small>${lab}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`).join('')}</div>` : ''; };
+/* 홍보 공백·강한 지역의 비교 대상 (LG U+ 2025 시설 분류 기준: 분류명, 같은 분류의 다른 시설 수) */
+const PEER_TYPE = { FAC_NMK: ['대형전시/박물관', 25], FAC_SEMA_SEOSOMUN_MAIN: ['대형미술관', 5], FAC_SEMA_NAMSEOUL: ['대형미술관', 5], FAC_SEMA_ARCHIVE: ['대형미술관', 5],
+  FAC_SEMA_BUKSEOUL: ['미술관', 112], FAC_SEMA_PHOTO: ['미술관', 112], FAC_SEMA_NJP_MEMORIAL: ['소형갤러리', 354] };
 const sec = (title, html, sub = '') => html ? `<section class="ms4"><h4>${title}${sub ? `<small>${sub}</small>` : ''}</h4>${html}</section>` : '';
 const notes = list => { const l = list.filter(Boolean); return l.length ? `<aside class="mn4"><b>유의사항</b><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></aside>` : ''; };
 const legend = items => `<div class="ml4">${items.map(([cls, t]) => `<span><i class="${cls}"></i>${t}</span>`).join('')}</div>`;
@@ -729,12 +760,12 @@ const DETAIL = {
     const ta = V.blk('simulation.target_audience'), tw = ta?.visitor_weighted, tv = tw && nz(tw.with_program) ? tw : ta && nz(ta.with_program) ? ta : null;
     const tgt = tv ? sec('목표층 예상 인원', kpis([['목표층', esc(ta.label || '선택 목표층')], ['예상 인원', `${fmtN(tv.with_program)}명`, '참고 추정', 'hot'], nz(tv.share_pct) && ['전체 예상 관람객 중', pctTxt(tv.share_pct)]]), 'LG U+ 성·연령 구성비 적용') : '';
     return ['SUMMARY', nz(V.PP) ? '시설 예상 관람객 · 참여 예측 인원' : '예상 관람객', `
-    ${kpis([['시설 예상 관람객', `${N0(V.A)}명`, '운영 기간 시설 전체', 'hot'], nz(V.PP) && ['참여 예측 인원', `${N0(V.PP)}명`, '이 기획안 참여·관람'], g && nz(g.probability_pct) && ['목표 달성 확률', `${Math.round(g.probability_pct)}%`, `목표 ${N0(g.goal)}명 · 참고 추정`]])}
+    ${kpis([['시설 예상 관람객', `${N0(V.A)}명`, '운영 기간 시설 전체', 'hot'], nz(V.PP) && ['참여 예측 인원', `${N0(V.PP)}명`, '이 기획안 참여·관람'], g && nz(g.probability_pct) && ['목표 달성 수치', `${Math.round(g.probability_pct)}%`, `목표 ${N0(g.goal)}명 · 참고 추정`]])}
     ${nz(V.PP) ? sec('두 수치의 구분', tbl(['구분', '의미', '예상 인원'], [['<b>시설 예상 관람객</b>', '운영 기간 동안 시설 전체를 찾는 관람객 (다른 전시·상설 관람 포함)', `${N0(V.A)}명`], ['<b>참여 예측 인원</b>', '그 기간에 이 기획안(전시)에 참여·관람할 것으로 예상되는 인원', `${N0(V.PP)}명`]])) : ''}
     ${sec(nz(V.PP) ? '시설 예상 관람객 80% 범위' : '80% 범위', rangeRows(ranges) || `<p class="mt4">${esc(why(V.loWhy) || '예측 범위가 제공되지 않았습니다')}</p>`, V.unc && !(nz(V.lo) && nz(V.hi)) ? '공식 범위 미검증 · AI 참고 범위만 표시' : '')}
     ${tgt}
     ${sec('집계 기준', tbl(['항목', '내용'], [['집계', `${esc(TM.metric)} · ${esc(TM.unit)}`], ['집계 날짜', `${md(V.P.aggregated_start_date)} ~ ${md(V.P.aggregated_end_date)}`], ['기간 처리', esc(why(V.P.aggregation_note_code) || '—')], ['공식 80% 범위', nz(V.lo) && nz(V.hi) ? `${fmtN(V.lo)} ~ ${fmtN(V.hi)}명` : esc(why(V.loWhy) || '제공되지 않음')]], 'kv4'))}
-    ${notes([V.unc && 'AI 참고 범위는 AI가 산출한 값으로, 이 일정에 대해 검증되지 않았습니다.', tgt && '목표층 예상 인원은 LG U+ 구성비를 적용한 참고 추정치이며, 목표층 실측값이 아닙니다.', g && '목표 달성 확률은 모델 기준 추정치이며 달성을 보장하지 않습니다.'])}`, V.unc && !(nz(V.lo) && nz(V.hi)) ? UNV : ''];
+    ${notes([V.unc && 'AI 참고 범위는 AI가 산출한 값으로, 이 일정에 대해 검증되지 않았습니다.', tgt && '목표층 예상 인원은 LG U+ 구성비를 적용한 참고 추정치이며, 목표층 실측값이 아닙니다.', g && '목표 달성 수치는 모델 기준 추정치이며 달성을 보장하지 않습니다.'])}`, V.unc && !(nz(V.lo) && nz(V.hi)) ? UNV : ''];
   },
   weekly: () => { const W = V.weeks, few = W.length <= 4, pk = W.reduce((m, x, i) => nz(x.a) && (m < 0 || x.a > W[m].a) ? i : m, -1);
     return ['WEEKLY', '주차별 관람객', `
@@ -744,13 +775,17 @@ const DETAIL = {
     ${notes([esc(TM.weekNote), '주차별 예측 범위는 제공되지 않습니다.'])}`]; },
   region: () => { const lg = LG(), c = lg.catchment || {}, top = c.top_districts || [], gaps = lg.promotion_gaps?.under_reached || [], strong = lg.promotion_gaps?.strong_areas || [], sq = lg.signal_quality?.level;
     const tag = d => { const [, note] = distName(d); return isSeoulGu(d) ? '' : `<em class="tg">${note || '서울 외'}</em>`; };
+    /* 비교 대상: 백엔드가 시설 분류·개수를 넘겨주지 않아, 시연 7개 시설은 LG U+ 2025 시설 분류(FACL_MCLS_NM) 기준 값을 표로 둠 */
+    const facNm = R.plan?.facility?.name || '이 시설', peer = PEER_TYPE[R.plan?.scenario?.facility_id || R.plan?.facility?.facility_id];
+    const peerLong = peer ? `LG U+ 분류상 같은 '${peer[0]}' 시설 ${peer[1]}곳의` : '같은 종류 시설들의', peerShort = peer ? `'${peer[0]}' 시설 ${peer[1]}곳 평균` : '같은 종류 시설 평균';
     return ['REGION', '지역별 관람객 분포', `
     ${kpis([nz(c.seoul_share_pct) && ['서울 거주', pctTxt(c.seoul_share_pct)], nz(c.outside_seoul_share_pct) && ['서울 외 거주', pctTxt(c.outside_seoul_share_pct)], top[0] && ['최다 거주 지역', esc(distName(top[0].district)[0]), pctTxt(top[0].share_pct), 'hot'], sq && ['데이터 충분성', sq === 'HIGH' ? '충분' : '부족']])}
     ${sec('거주 지역 비율', hbar(top.map((d, i) => ({ l: `<span class="rk">${i + 1}</span>${esc(distName(d.district)[0])}${tag(d.district)}`, v: d.share_pct, cls: isSeoulGu(d.district) ? '' : 'out' })), pctTxt), '상위 지역 · 지도에는 서울 자치구만 표시')}
-    ${gaps.length ? sec('홍보 공백', `${pairbar(gaps.map(g => ({ l: esc(g.district), a: g.this_pct, b: g.same_type_avg_pct })))}${legend([['a', '이 시설'], ['b', '동일 유형 시설 평균']])}`, '동일 유형 시설 평균 대비 낮은 지역') : ''}
-    ${strong.length ? sec('강한 지역', `${pairbar(strong.map(g => ({ l: esc(g.district), a: g.this_pct, b: g.same_type_avg_pct })))}${legend([['a', '이 시설'], ['b', '동일 유형 시설 평균']])}`, '동일 유형 시설 평균 대비 높은 지역') : ''}
+    ${gaps.length ? sec('홍보 공백', `<p class="m4-n">${esc(gaps[0].district)} 주민은 ${peerLong} 방문객 중 평균 ${pctTxt(gaps[0].same_type_avg_pct)}를 차지하지만, ${esc(facNm)} 방문객 중에서는 ${pctTxt(gaps[0].this_pct)}입니다. 비슷한 시설에는 가는데 ${esc(facNm)}에는 덜 오는 지역이므로 홍보를 늘릴 여지가 있습니다.</p>${pairbar(gaps.map(g => ({ l: esc(g.district), a: g.this_pct, b: g.same_type_avg_pct })))}${legend([['a', esc(facNm)], ['b', peerShort]])}`, `비슷한 시설보다 ${esc(facNm)}에 덜 오는 지역`) : ''}
+    ${strong.length ? sec('강한 지역', `<p class="m4-n">${esc(distName(strong[0].district)[0])} 주민은 ${peerLong} 방문객 중 평균 ${pctTxt(strong[0].same_type_avg_pct)}이지만, ${esc(facNm)} 방문객 중에서는 ${pctTxt(strong[0].this_pct)}입니다. 비슷한 시설보다 ${esc(facNm)}을 더 많이 찾는 지역입니다.</p>${pairbar(strong.map(g => ({ l: esc(g.district), a: g.this_pct, b: g.same_type_avg_pct })))}${legend([['a', esc(facNm)], ['b', peerShort]])}`, `비슷한 시설보다 ${esc(facNm)}에 더 많이 오는 지역`) : ''}
     ${notes(['LG U+ 집계 구성비 기반 참고 정보이며, 개별 이용자 정보가 아닙니다.', '지도는 통계청 행정구역 경계(서울 25개 자치구) 기준이며, 상위 5개 지역 중 서울 자치구만 표시합니다. 서울 외 지역과 시도 불명 지역은 목록에만 표시합니다.',
-      nz(c.same_name_district_unknown_city_pct) && `시도가 확인되지 않은 동명 구(${pctTxt(c.same_name_district_unknown_city_pct)})는 서울 자치구로 배정하지 않았습니다.`])}`]; },
+      nz(c.same_name_district_unknown_city_pct) && `시도가 확인되지 않은 동명 구(${pctTxt(c.same_name_district_unknown_city_pct)})는 서울 자치구로 배정하지 않았습니다.`,
+      (gaps.length || strong.length) && '홍보 공백·강한 지역은 시설과의 거리를 보정하지 않은 값입니다. 먼 지역은 원래 덜 오므로, 가까운데도 낮게 나온 지역을 우선 검토하십시오. 홍보 효과 자체는 검증되지 않았습니다.'])}`]; },
   segments: () => { const seg = V.blk('segments'), all = [...(seg.all || seg.top || [])].sort((a, b) => (b.expected_visitor_share_pct ?? 0) - (a.expected_visitor_share_pct ?? 0));
     return ['AUDIENCE', '예상 관람객 구성', `
     ${kpis([all[0] && ['최다 예상 관람층', esc(all[0].segment), pctTxt(all[0].expected_visitor_share_pct), 'hot'], ['집단 수', `${all.length}개`, '성별 × 연령']])}
@@ -801,8 +836,8 @@ const DETAIL = {
     const boxes = [['방문 의향', bar(S.intent_pct)], ['방문 저해 요인', bar(S.barrier_pct, S.barrier_top)], ['정보 유입 경로', bar(S.channel_pct, S.channel_top)]].filter(([, h]) => h);
     const ans = iv.answers || [], legacy = ans.some(a => a.age || a.sex || a.district || nz(a.visit_probability));
     const table = !ans.length ? '' : legacy
-      ? tbl(['연령', '성별', '지역', '방문 의향', '한마디'], ans.map(a => [esc(a.age), esc(a.sex), esc(a.district), nz(a.visit_probability) ? a.visit_probability.toFixed(2) : '—', esc(a.comment || '')]))
-      : `<div class="t4wrap"><table class="t4 iva4"><colgroup><col class="n"><col class="i"><col class="w"><col class="b"><col class="c"></colgroup><thead><tr><th>#</th><th>관심도</th><th>방문 의향</th><th>저해 요인 · 유입 경로</th><th>한마디</th></tr></thead><tbody>${ans.map((a, i) => `<tr><td>${i + 1}</td><td>${nz(a.interest) ? `${esc(a.interest)}<small>/5</small>` : '—'}</td><td>${a.intent ? `<span class="tag4 ${IV_INTENT[a.intent] || 'gr'}">${esc(a.intent)}</span>` : '—'}</td><td>${[a.barrier, a.channel].filter(Boolean).map(esc).join('<br>') || '—'}</td><td class="cm">${esc(a.comment || '')}${a.would_change_mind ? `<small>의향 변화 조건: ${esc(a.would_change_mind)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+      ? tbl(['연령', '성별', '지역', '방문 의향', '의견'], ans.map(a => [esc(a.age), esc(a.sex), esc(a.district), nz(a.visit_probability) ? a.visit_probability.toFixed(2) : '—', esc(a.comment || '')]))
+      : `<div class="t4wrap"><table class="t4 iva4"><colgroup><col class="n"><col class="i"><col class="w"><col class="b"><col class="ch"><col class="c"></colgroup><thead><tr><th>#</th><th>관심도</th><th>방문 의향</th><th>방문 저해 요인</th><th>정보 유입 경로</th><th>의견</th></tr></thead><tbody>${ans.map((a, i) => `<tr><td>${i + 1}</td><td>${nz(a.interest) ? `${esc(a.interest)}<small>/5</small>` : '—'}</td><td>${a.intent ? `<span class="tag4 ${IV_INTENT[a.intent] || 'gr'}">${esc(a.intent)}</span>` : '—'}</td><td>${a.barrier ? esc(a.barrier) : '—'}</td><td>${a.channel ? esc(a.channel) : '—'}</td><td class="cm">${esc(a.comment || '')}${a.would_change_mind ? `<small>의향 변화 조건: ${esc(a.would_change_mind)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
     const ip = ivPairs(S.intent_pct).find(([l]) => l === '가겠다');
     return ['INTERVIEW', '가상인터뷰', `<p class="ivd4">${IV_DISC}</p>
       ${kpis([['응답', `${N0(ans.length || iv.n_personas)}명`, 'AI 생성 가상 인물'], nz(S.interest_mean) && ['평균 관심도', `${(+S.interest_mean).toFixed(1)} / 5`, '', 'hot'], ip && nz(ip[1]) && ["방문 의향 '가겠다'", pctTxt(ip[1])], nz(S.visit_probability_mean) && ['평균 방문 의향', S.visit_probability_mean <= 1 ? (+S.visit_probability_mean).toFixed(2) : `${Math.round(S.visit_probability_mean)}%`]])}
@@ -810,7 +845,7 @@ const DETAIL = {
       ${table ? sec(`개별 응답 (${N0(ans.length)}건)`, table) : ''}
       ${(iv.caveats || []).length ? sec('해석 주의', `<ul class="rd4">${iv.caveats.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`) : ''}
       ${notes([iv.data_basis === 'SYNTHETIC_PERSONAS_MINIMAL_PROGRAM' && '일반 합성 인물과 최소한의 기획안 조건으로 생성했습니다. LG 구성비·실제 설문 응답·시설별 근거는 사용하지 않았습니다.', '관람객 수 예측에는 반영되지 않습니다.'])}`, '<span class="tag4 vio">AI 생성</span>']; },
-  decision: () => { const dc = V.blk('decision_card'), src = [['simulator', '시뮬레이터'], ['lg', 'LG U+'], ['interview', '가상인터뷰']];
+  decision: () => { const dc0 = V.blk('decision_card'), dc = { ...dc0, rows: (dc0.rows || []).map(dcRow) }, src = [['simulator', '시뮬레이터'], ['lg', 'LG U+'], ['interview', '가상인터뷰']];
     const nb = b => dc.rows.filter(r => r.basis === b).length;
     return ['DECISION', 'AI 종합 판단', `${kpis([['질문', `${dc.rows.length}건`], nb('SIMULATOR') && ['시뮬레이터 예측 근거', `${nb('SIMULATOR')}건`], nb('LG_REFERENCE') && ['LG U+ 데이터 근거', `${nb('LG_REFERENCE')}건`]])}<div class="dcd4">${dc.rows.map((r, i) => `<section><div class="q"><span>Q${i + 1}. ${esc(r.question)}</span>${dcBasis(r)}</div><b>${esc(r.answer)}</b>
       <dl>${src.filter(([k]) => r[k] && r[k] !== '-').map(([k, l]) => `<div><dt>${l}</dt><dd>${esc(r[k])}</dd></div>`).join('')}</dl>

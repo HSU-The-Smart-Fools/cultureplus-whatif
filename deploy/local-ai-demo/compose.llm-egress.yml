@@ -13,6 +13,8 @@ services:
   interview-ai:
     image: cultureplus-demo-ai:3.2
     network_mode: service:ai
+    # Same policy as the core services: without it the interview process stays down after a Docker/host restart.
+    restart: unless-stopped
     depends_on:
       ai: {condition: service_healthy}
       llm-bridge: {condition: service_started}

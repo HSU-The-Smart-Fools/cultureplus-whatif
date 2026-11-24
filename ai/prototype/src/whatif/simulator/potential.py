@@ -5,12 +5,15 @@
 검증(과거 전시 75건, 실제 ÷ 지금 규칙 예측; ai_experiment_lab E32~E34, 사전 등록):
       제목만 OpenAI gpt-6-luna 3회 — '높음' 9건 중 8건이 2배 이상(중앙값 2.84배), '일반' 중앙값 0.99배, 2배 이상 흥행 13건 중 8건 포착.
       한계: 표본이 작고(높음 9건), 유물 특별전은 거짓 양성 가능(조선 전기 미술 대전 0.81배), 과거 유명 전시는 LLM 기억 가능성.
-스위치: WHATIF_POTENTIAL = auto(기본: openai 공급자일 때만) | 1(LLM 이 있으면) | 0. 실패·키 없음·mock 이면 조용히 건너뜀(결과에 영향 없음)."""
+스위치: WHATIF_POTENTIAL = auto(기본: openai 공급자일 때만) | 1(LLM 이 있으면) | 0. 실패·키 없음·mock 이면 조용히 건너뜀(결과에 영향 없음).
+      WHATIF_POTENTIAL_TIMEOUT(초, 기본 15): 3회 호출 전체의 상한. 넘으면 등급 없이 예측을 계속함
+      (LLM 공용 재시도가 수 분까지 기다려 예측 /simulate 자체가 시간 초과되던 문제 방지)."""
 from __future__ import annotations
 
 import json
 import os
-from concurrent.futures import ThreadPoolExecutor
+import threading
+import time
 
 SYSTEM = "너는 한국 미술관·박물관 전시 분석가다. 주어진 정보만으로 판단하고 반드시 JSON 으로만 답한다."
 QUESTION = ("다음 전시의 속성을 상(2)·중(1)·하(0)로 평가하라. 관람객 수나 흥행 결과는 추정하지 말고, 제목·부제·시설로 알 수 있는 성격만 판단하라.\n{info}\n"
@@ -51,8 +54,17 @@ def grade(program_name: str | None, description: str | None, facility_name: str)
             except Exception:  # noqa: BLE001 - 한 번 실패는 빼고 계산
                 return None
 
-        with ThreadPoolExecutor(max_workers=RUNS) as ex:
-            got = [x for x in ex.map(one, range(RUNS)) if x is not None]
+        # The shared LLM client retries network errors for minutes (built for interviews). This grade runs inside the core
+        # /simulate, so it gets a hard wall-clock limit: late or failing calls are dropped and the prediction goes on.
+        limit = max(1.0, float(os.getenv("WHATIF_POTENTIAL_TIMEOUT", "15")))
+        res: list = [None] * RUNS
+        workers = [threading.Thread(target=lambda i=i: res.__setitem__(i, one(i)), daemon=True) for i in range(RUNS)]
+        for w in workers:
+            w.start()
+        end = time.monotonic() + limit
+        for w in workers:
+            w.join(max(0.0, end - time.monotonic()))
+        got = [x for x in res if x is not None]
         if len(got) < 2:
             return None
         score = sum(got) / len(got)

@@ -51,6 +51,10 @@ class PythonExtensionsTest {
   }
  }
  @Test void sameEndpointAndExternalEndpointAreRejected(){assertThrows(IllegalArgumentException.class,()->new PythonInterviewGateway(java.net.URI.create("http://127.0.0.1:8000"),java.net.URI.create("http://127.0.0.1:8000"),Duration.ofSeconds(1)));assertThrows(IllegalArgumentException.class,()->new PythonInterviewGateway(java.net.URI.create("https://example.com"),java.net.URI.create("http://127.0.0.1:8000"),Duration.ofSeconds(1)));}
+ // External-LLM interviews rerun the full Python pipeline (24~31s measured locally); the budget cap follows the OpenAI gateway (<=120s).
+ @Test void interviewBudgetUpTo120sAccepted(){var core=java.net.URI.create("http://127.0.0.1:8000");var iv=java.net.URI.create("http://127.0.0.1:8001");
+  assertTrue(new PythonInterviewGateway(iv,core,Duration.ofSeconds(75)).configured());assertTrue(new PythonInterviewGateway(iv,core,Duration.ofSeconds(120)).configured());
+  assertThrows(IllegalArgumentException.class,()->new PythonInterviewGateway(iv,core,Duration.ofSeconds(121)));assertThrows(IllegalArgumentException.class,()->new PythonInterviewGateway(iv,core,Duration.ZERO));}
  static final String LOW_NOTE="이 시설·기간은 LG 성·연령 표본이 작아 구성비가 소수 인원에 좌우될 수 있습니다. 참고용으로만 보세요.";
  static ObjectNode segments(String quality,String note){var raw=JSON.createObjectNode();var seg=raw.putObject("segments");seg.put("sample_quality",quality);if(note!=null)seg.put("sample_note",note);else seg.putNull("sample_note");seg.put("method","PRIVATE_METHOD");for(String k:List.of("top","all"))seg.putArray(k).addObject().put("segment","30대 여성").put("expected_visitor_share_pct",21.4).put("lg_presence_share_pct",18.0);return raw;}
  static ObjectNode segExt(ObjectNode raw){return PythonAiExtensions.extract(raw,new AiOptions(false,null,null));}
