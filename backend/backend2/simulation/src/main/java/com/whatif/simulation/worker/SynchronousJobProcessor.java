@@ -13,6 +13,7 @@ import org.springframework.dao.DataAccessException;
 
 /** Conservative one-POST execution. A durable SENT marker fences remote uncertainty across restarts. */
 public final class SynchronousJobProcessor {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SynchronousJobProcessor.class);
     private final WorkerDependencies deps;private final SyncExecutionStore store;private final WorkerSettings settings;
     private final SynchronousAiClient client;private final PublicResultComposer composer;
     public SynchronousJobProcessor(WorkerDependencies deps,SyncExecutionStore store,WorkerSettings settings,boolean v14){
@@ -36,11 +37,14 @@ public final class SynchronousJobProcessor {
                 if(stamped.isEmpty())return JobOutcome.OWNERSHIP_LOST;owner.set(stamped.get());
                 Thread calling=Thread.currentThread();var heartbeat=Executors.newSingleThreadScheduledExecutor();
                 long beat=Math.max(10,settings.lease().toMillis()/3);
+                long[] lastRenew={System.nanoTime()};
                 heartbeat.scheduleWithFixedDelay(()->{synchronized(owner){
                     if(heartbeat.isShutdown())return;
+                    long sinceMs=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-lastRenew[0]);
                     try{var fresh=deps.simulations().renewLease(owner.get().simulationId(),owner.get().version(),settings.lease());
-                        if(fresh.isPresent())owner.set(fresh.get());else calling.interrupt();
-                    }catch(RuntimeException e){calling.interrupt();}
+                        if(fresh.isPresent()){owner.set(fresh.get());lastRenew[0]=System.nanoTime();}
+                        else{LOG.warn("Lease renewal lost for {} ({} ms since last renewal, lease {} ms); interrupting AI call",owner.get().simulationId(),sinceMs,settings.lease().toMillis());calling.interrupt();}
+                    }catch(RuntimeException e){LOG.warn("Lease renewal failed for {} ({} ms since last renewal): {}; interrupting AI call",owner.get().simulationId(),sinceMs,e.getClass().getSimpleName());calling.interrupt();}
                 }},beat,beat,TimeUnit.MILLISECONDS);
                 try{
                     var r=snapshot.request();var ex=new ExpectedRun(r.simulationId(),null,r.forecastOrigin(),r.dataMode(),r.modelVersion(),r.dataSnapshotId(),List.of(),r.simulationRequest());

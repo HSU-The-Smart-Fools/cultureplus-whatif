@@ -20,6 +20,7 @@ Python 가상인터뷰 프로세스(`interview-ai`, 포트 8001)가 외부 LLM A
 |---|---|---|
 | `compose.yml` + `compose.llm-egress.yml` | 가능 | 이 문서의 기본 형태 |
 | + `compose.llm-egress-ai.yml` | 선택 | 예측 프로세스(ai)에도 같은 설정을 줄 때만 (아래 참고) |
+| + `compose.llm-potential.yml` | 선택 | 흥행 잠재력 참고 등급(#45). ai에 LLM 설정과 `WHATIF_POTENTIAL=auto`를 줍니다. `compose.llm-egress-ai.yml`과 같은 ai 설정을 담고 있으므로 둘 중 하나만 얹습니다. |
 | + `compose.openai.yml` | **불가** | 둘 다 backend 인터뷰 경로를 바꿉니다. Backend OpenAI 최소 모드와 Python 인터뷰 중 하나만 쓰세요. |
 | + `compose.local-llm.yml` | **불가** | 같은 `interview-ai` 서비스를 정의하며, local-llm의 `GEMINI_API_KEY: ""`가 합쳐지면 키 파일이 무시됩니다. |
 
@@ -84,6 +85,40 @@ docker @dc down --timeout 30 --remove-orphans               # 정지 (--volumes 
 
 예측 프로세스에도 붙이려면 `$dc`에 `'-f','compose.llm-egress-ai.yml'`을 추가합니다.
 `docker compose config`(옵션 없이)는 결과 설정 전체를 출력합니다. 키는 파일로만 전달되므로 출력에 나오지 않지만, 공유 전에 확인하세요.
+
+## AI 서버 가상인터뷰 + 흥행 잠재력 함께 쓰기 (OpenAI)
+
+`<PrivateDir>\llm-egress.env` 예:
+
+```ini
+DEMO_LLM_PROVIDER=openai
+DEMO_LLM_MODEL=gpt-6-luna
+DEMO_EGRESS_ALLOW=api.openai.com
+DEMO_LLM_BUDGET_USD=0.50
+```
+
+`<PrivateDir>\llm.env`에는 `OPENAI_API_KEY=...` 한 줄만 둡니다. `compose.openai.yml`을 쓰던 인스턴스라면 먼저
+`demo-ops.ps1 -Action stop`으로 내리고, `demo-ops`가 OpenAI overlay를 다시 얹지 않도록 `<PrivateDir>\openai.env`를 다른 이름으로 옮깁니다.
+
+```powershell
+$dc = @('compose','--env-file',"$priv\compose.env",'--env-file',"$priv\llm-egress.env",
+        '-f','compose.yml','-f','compose.llm-egress.yml','-f','compose.llm-potential.yml')
+docker @dc config --quiet
+docker @dc up -d --build --pull never --wait --wait-timeout 240
+```
+
+`--build`는 backend 이미지(`cultureplus-demo-backend:local`)를 현재 `backend/backend2/app/build/local-demo`로 다시 만듭니다
+(먼저 `gradlew :app:localDemoDistribution`). 확인한 것(로컬 Windows Docker, 2026-11-25): ai·interview-ai는 네트워크 인터페이스 `lo`만 있음,
+릴레이는 `api.openai.com`만 200, 그 밖의 호스트는 403, ai `/simulate`가 제목이 유명 전시인 기획안에 `BLOCKBUSTER_POTENTIAL`을 돌려줌,
+`openai-egress/test_proxy.py` 11개 통과(Linux 이미지 안에서 실행. Windows Python에는 Unix 소켓 서버가 없어 실행되지 않음),
+interview-ai `/simulate`(interview=true, 8명)가 17.6초에 `COMPLETED`(provider `openai:gpt-6-luna`, LG 구성 패널 답변)로 응답.
+
+interview-ai는 `WHATIF_POTENTIAL=0`입니다. Backend는 이 프로세스 응답에서 `result.interview`만 쓰므로, 켜 두면 흥행 등급 LLM 3회가
+인터뷰마다 한 번 더 호출되어 비용과 시간(인터뷰 상한 30초)만 늘어납니다. 흥행 등급은 예측 프로세스(ai)가 계산합니다.
+
+AI 호출이 LLM 때문에 길어지므로(예측 13~38초) 시연 실행기의 worker lease는 30초입니다(`LocalAiDemoApplication`, 계약 기본값과 같음).
+이전 값 3초에서는 heartbeat(lease/3)가 3초 넘게 밀리면 lease가 끝나 진행 중인 AI 호출이 끊기고, 그 작업이 `UNCERTAIN`으로 남아
+이후 작업이 모두 막혔습니다(2026-11-24 실제 발생). lease 갱신 실패는 이제 `SynchronousJobProcessor` WARN 로그로 남습니다.
 
 ## 예측 컨테이너(ai)에 붙이기 — 기본은 붙이지 않음
 

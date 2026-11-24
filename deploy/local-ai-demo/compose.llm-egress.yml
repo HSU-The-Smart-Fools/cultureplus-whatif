@@ -40,6 +40,9 @@ services:
       WHATIF_LLM_MODEL: ${DEMO_LLM_MODEL:?set DEMO_LLM_MODEL}
       WHATIF_LLM_URL: ${DEMO_LLM_URL:-}
       WHATIF_LLM_FALLBACK: none
+      # Backend keeps only result.interview from this process; the core process (ai) owns the potential grade.
+      # Without this, interview-ai repeats the 3 grade calls on every interview request (cost + time against the 30s cap).
+      WHATIF_POTENTIAL: "0"
       # OpenAI spend ledger lives in the /runtime tmpfs and resets on container restart; keep the cap per run small.
       WHATIF_LLM_BUDGET_USD: ${DEMO_LLM_BUDGET_USD:-0.50}
       HTTPS_PROXY: http://127.0.0.1:${DEMO_LLM_PROXY_PORT:-8012}
