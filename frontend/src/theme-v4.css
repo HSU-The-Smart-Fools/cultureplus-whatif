@@ -1113,3 +1113,5 @@ html.ent .sc-model[data-st="compare"] :is(.lg-b,.gapchip){opacity:0}
 /* 11/22 기획안 참여 예상 인원 (핵심 결과 보조 줄) */
 .h4-pp{margin:6px 0 0;font-size:16px;font-weight:600;color:#3D3A47}
 .h4-pp b{font-size:18px;font-weight:800;color:var(--hot);font-variant-numeric:tabular-nums}
+/* 가상인터뷰 평균 관심도 칸 가운데 정렬 */
+#c-iv .ivst4>.ivst4-k{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
