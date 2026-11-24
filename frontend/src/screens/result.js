@@ -57,7 +57,8 @@ const CHECK_KO = {
   SCHEDULE_OVERLAP: '동일 기간 기존 전시·행사 중복',
   CROWDING: '예상 혼잡도 과거 범위 이내 확인',
   HOLIDAYS: '기간 내 공휴일 포함 (공휴일 관람객 과소 예측 경향)',
-  DISTRICT_EVENTS: '동일 지역 문화행사 확인'
+  DISTRICT_EVENTS: '동일 지역 문화행사 확인',
+  BLOCKBUSTER_POTENTIAL: '흥행 잠재력 높음 · 비슷한 유형의 과거 전시 대부분이 예상보다 2배 이상 많은 관람객을 기록했습니다'
 };
 const checkTxt = c => CHECK_KO[c] || '추가 점검 항목';
 const codeLike = t => /^[A-Z0-9_]{6,}$/.test(String(t || ''));
@@ -512,8 +513,8 @@ function interviewCard() {
 
 /* ---------- 무엇이 영향을 줬나 (+ 운영 점검 WARN) ---------- */
 function explainCard() {
-  const ex = V.blk('explain'), ck = V.blk('checks'), warns = (ck?.items || []).filter(i => i.level === 'WARN');
-  const warnBox = warns.map(w => `<p class="warn4"><b>주의</b>${esc(checkTxt(w.code))}</p>`).join('');
+  const ex = V.blk('explain'), ck = V.blk('checks'), warns = (ck?.items || []).filter(i => i.level === 'WARN' || i.code === 'BLOCKBUSTER_POTENTIAL');   // v5.1: 흥행 잠재력(참고)도 같은 상자로
+  const warnBox = warns.map(w => `<p class="warn4"><b>${w.level === 'WARN' ? '주의' : '참고'}</b>${esc(checkTxt(w.code))}</p>`).join('');
   if (!ex?.drivers?.length) return card('c-exp', '주요 영향 요인', naBody('explain') + warnBox, { right: ck?.items?.length ? more('checks') : '' });
   const items = [...ex.drivers].filter(d => nz(d.visitors)).sort((a, b) => b.visitors - a.visitors);
   return card('c-exp', '주요 영향 요인', `${divBars(items, 'visitors', v => `${sgn(v)}${fmtN(Math.abs(v))}`, 'driver')}${warnBox}

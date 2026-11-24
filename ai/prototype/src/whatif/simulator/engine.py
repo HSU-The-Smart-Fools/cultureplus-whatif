@@ -514,6 +514,11 @@ class Engine:
             de = retriever.district_events(fac, start, end)
             cats = ", ".join(f"{k} {v}" for k, v in list((de.get("by_category") or {}).items())[:5])
             add("INFO", "DISTRICT_EVENTS", f"{de['district']} 같은 기간 문화행사 {de['n_events']}건" + (f" ({cats})" if cats else ""))
+        # v5.1 흥행 잠재력(AI 참고 등급): '높음'일 때만 참고 항목 추가. 숫자는 바꾸지 않음. LLM 이 없거나 꺼져 있으면 항목 없음
+        from whatif.simulator import potential as POT
+        g = POT.grade(plan.get("program_name"), plan.get("description"), FACILITIES[fac][0])
+        if g and g["high"]:
+            add("INFO", POT.CODE, POT.message(g))
         return {"status": "COMPLETED", "items": items}
 
     def _gap_threshold(self):

@@ -17,7 +17,8 @@ public final class PythonAiInsights {
     private static final List<String> BLOCKS = List.of("explain", "sensitivity", "checks", "weekday_contribution",
             "best_windows", "duration_options", "uncertainty", "notices");
     private static final Set<String> CHECK_CODES = Set.of("OPERATING_DAYS", "SCHEDULE_OVERLAP", "SCHEDULE_GAP",
-            "CROWDING", "HOLIDAYS", "SHORT_PERIOD", "FACILITY_EVENTS", "LAST_YEAR_BIG_EVENT", "DISTRICT_EVENTS");
+            "CROWDING", "HOLIDAYS", "SHORT_PERIOD", "FACILITY_EVENTS", "LAST_YEAR_BIG_EVENT", "DISTRICT_EVENTS",
+            "BLOCKBUSTER_POTENTIAL"); // v5.1 AI 참고 등급(코드만 공개, AI 문장은 넘기지 않음)
     private static final Set<String> LOW_SAMPLE_BLOCKS = Set.of("best_windows", "duration_options");
     private PythonAiInsights() { }
 

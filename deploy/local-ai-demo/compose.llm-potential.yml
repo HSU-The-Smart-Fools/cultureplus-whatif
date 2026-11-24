@@ -1,0 +1,20 @@
+# 선택(opt-in): 흥행 잠재력 참고 등급(ai/prototype/src/whatif/simulator/potential.py)을 기본 예측 프로세스(ai)에서도 계산한다.
+# compose.yml + compose.llm-egress.yml(허용 목록 기반 LLM 통로) 위에만 얹는다. 얹지 않으면 지금과 완전히 같다(예측 프로세스는 LLM 없음 → 등급 항목 없음).
+# 예측 프로세스가 보내는 것: 기획안 제목(+ 설명 앞 200자)·시설명뿐, 3회(관람객 수는 묻지 않음, LG 데이터 미전송). 결과는 운영 점검의 코드
+# BLOCKBUSTER_POTENTIAL 하나로만 공개되고 예상 관람객 숫자는 바뀌지 않는다. 키는 interview-ai 와 같은 ${DEMO_PRIVATE_DIR}/llm.env 에서만 읽는다.
+services:
+  ai:
+    environment:
+      WHATIF_ENV_FILE: /run/private/llm.env
+      WHATIF_LLM_PROVIDER: ${DEMO_LLM_PROVIDER:?set DEMO_LLM_PROVIDER}
+      WHATIF_OPENAI_MODEL: ${DEMO_LLM_MODEL:?set DEMO_LLM_MODEL}
+      WHATIF_LLM_FALLBACK: none
+      WHATIF_LLM_BUDGET_USD: ${DEMO_LLM_BUDGET_USD:-0.50}
+      WHATIF_POTENTIAL: auto
+      OPENAI_API_KEY: !reset null     # compose.yml 의 빈 값 제거(겹친 파일 순서에 따라 남아도 AI 는 빈 값을 없는 것으로 보고 llm.env 키를 씀)
+      HTTPS_PROXY: http://127.0.0.1:${DEMO_LLM_PROXY_PORT:-8012}
+      https_proxy: http://127.0.0.1:${DEMO_LLM_PROXY_PORT:-8012}
+      NO_PROXY: 127.0.0.1,localhost
+      no_proxy: 127.0.0.1,localhost
+    volumes:
+      - ${DEMO_PRIVATE_DIR:?}/llm.env:/run/private/llm.env:ro
