@@ -1,0 +1,205 @@
+{
+ "version": "v5.1",
+ "date": "2026-11-24",
+ "setup": {
+  "llm": "Qwen/Qwen3-14B-AWQ, vLLM, 생각 모드 끔, temperature 0.7",
+  "server": "팀이 빌린 GPU(RunPod Secure Cloud) — 외부 AI 회사 API 미사용",
+  "sent": "LG 구성으로 뽑은 가상 인물 범주(연령대·성별·거주구·주중/주말), 방문 가능성 %, 서울서베이 응답자 근거, 기획안. LG 원 수치·원본 파일은 보내지 않음",
+  "prompt": "방문 가능성 문장은 v5와 같은 '[데이터 추정] … 이미 정해진 값' 방식",
+  "panel": "전시 70건(2025 보정 21, SeMA 2022~24 33, 국중박 과거 11, 2026 5) × 96명"
+ },
+ "criteria_preregistered": "R1~R8 (ai_experiment_lab/cloud_batch/VALIDATION_PLAN_research.md)",
+ "result": {
+  "통과": "5/8 — R1 신뢰도, R5 성·연령 집단 차이, R6 개인 근거 반영, R7 행동 일관성, R8 쏠림 없음",
+  "R1_96명_환산": 0.956,
+  "R1_인원별_두표본일치도": {
+   "8명": 0.638,
+   "16명": 0.791,
+   "24명": 0.847,
+   "48명": 0.917
+  },
+  "R5_집단순위상관": 0.881,
+  "불합격": {
+   "R2 다른 연도 전시 쌍 구분%(SeMA 2022~24, 기준 65)": 33.7,
+   "R3 2025 보정 후 다른 연도 오차": "기준 미달",
+   "R4 걸림돌 분포 평균 TVD(기준 0.20)": 0.375
+  }
+ },
+ "conclusion": [
+  "성·연령 집단 차이·거리 효과·근거 반영·쏠림 없음은 기준 통과 → 반응·이유 수집용으로 사용",
+  "전시 간 흥행 순위는 기준 미달(LLM 없는 인지도 분류 기준선 70.4%보다 낮음) → caveats[2] '순위 판단 금지' 유지",
+  "걸림돌은 LLM 응답 대신 설문 기준(표 49)·실측 사용 → v5 방식 유지",
+  "인원: 8명 두 표본 일치도 약 0.64, 24명 약 0.85 → 백엔드 n_personas 는 허용 범위(4~24) 안에서 24 권장(API 변경 없음)"
+ ],
+ "not_in_v51": "숫자 뺀 문구(별도 결정). 기준값+조정(I2)은 아래 i2_baseline_adjust 로 v5.1 에 포함",
+ "details": "ai_experiment_lab/cloud_batch/PLAN_L8_improve.md, ai_experiment_lab/results/l7_research_eval_*.json, l8_eval.json",
+ "i2_baseline_adjust": {
+  "switch": "WHATIF_IV_BASELINE_ADJUST=auto(local 만)",
+  "method": "데이터 모델 방문 가능성 vp 를 '평범한 전시 기준값'으로 주고 LLM 이 기획안 내용으로 p_go 를 정함 → visit_probability = clamp(p_go, 0.3vp, 3vp, ≤100), 의향 = 그 구간(40/15), 관심도·한마디도 같은 방향. p_go 는 응답에 노출 안 함",
+  "setup": "RunPod Qwen3-14B-AWQ, 백엔드(30초 대기) 경유 로컬 데모, 8명, 2026-11-24",
+  "prompt_versions": {
+   "v5.1": {
+    "가겠다인데_안가는쪽_한마디": "8/18",
+    "관심도_의향_어긋남": "10/48",
+    "방향": "국중박 무료=유료"
+   },
+   "I2_1차(의향 기준)": {
+    "가겠다인데_안가는쪽_한마디": "7/14",
+    "관심도_의향_어긋남": "5/48"
+   },
+   "I2_2차(+관심도 구간·한마디 방향)": {
+    "가겠다인데_안가는쪽_한마디": "8/15",
+    "관심도_의향_어긋남": "3/48"
+   },
+   "I2_3차(+구간별 예시 문장)": {
+    "가겠다인데_안가는쪽_한마디": "1/18",
+    "관심도_의향_어긋남": "0/72",
+    "예시_문장_복사": 22,
+    "불채택": "예시 문장을 그대로 베낌"
+   },
+   "I2_4차(채택: 예시 없이 금지 표현·사람마다 다르게)": {
+    "가겠다인데_안가는쪽_한마디": "4/15",
+    "관심도_의향_어긋남": "0/72",
+    "예시_문장_복사": 0
+   }
+  },
+  "v51_vs_i2_4차": {
+   "관심도 / 가겠다%": {
+    "북서울 무료": [
+     "2.22 / 33.0",
+     "2.79 / 67.8"
+    ],
+    "북서울 유료 15,000원": [
+     "2.00 / 14.7",
+     "1.75 / 0"
+    ],
+    "북서울 유명 해외 대여": [
+     "2.68 / 49.1",
+     "2.91 / 53.8"
+    ],
+    "국중박 무료": [
+     "2.15 / 27.3",
+     "2.27 / 27.3"
+    ],
+    "국중박 유료 15,000원": [
+     "2.00 / 27.3",
+     "1.85 / 0"
+    ],
+    "국중박 유명 해외 대여": [
+     "2.18 / 17.7",
+     "2.63 / 31.4"
+    ]
+   }
+  },
+  "limits": [
+   "8명 표본이라 판마다 흔들림이 큼(4차 북서울 유명 대여 < 무료)",
+   "평범한 기획안은 기준값이 낮아 '가겠다'가 낮게 나옴",
+   "24명은 첫 요청이 30초를 넘을 수 있음(재요청 시 저장된 응답)"
+  ],
+  "details": "ai_experiment_lab/integration51/iv_lab/LOCAL_RUN_REPORT.md, demo_i2v4_all.json"
+ },
+ "openai_adoption": {
+  "decision": "2026-11-24 가상인터뷰 LLM = OpenAI API gpt-6-luna (1차 가공 정보의 외부 LLM 사용 승인 후, RunPod 대체)",
+  "call": "chat/completions, reasoning_effort=none, temperature 없음, store=false, 동시 호출 16, WHATIF_LLM_BUDGET_USD 상한",
+  "sent": "인물 범주(연령대·성별·거주 구·주중/주말), 방문 가능성 % 1개, 서울서베이 응답자 근거, 공개 통계 문장, 기획안. LG 원본·LG 수치 미전송",
+  "test": "Gemini E11과 같은 37개 전시(국중박 13, SeMA 2025 신규 19, 2026 미래 5), 인원 24명(Gemini 8명). 지표: 시설군 안 Spearman(실제 참여 비율, 2026은 관람객)",
+  "gemini_e11_n8": {
+   "국중박(2016~2025, 누설 가능) vs share (n=13)": {
+    "intent_pos": 0.465,
+    "interest": 0.784,
+    "rank_persona": 0.44,
+    "rank_expert": 0.824
+   },
+   "SeMA 2025 신규(K>1.2) vs share (n=19)": {
+    "intent_pos": 0.399,
+    "interest": 0.2,
+    "rank_persona": -0.349,
+    "rank_expert": 0.014
+   },
+   "2026 미래(누설 없음) vs attendance (n=5)": {
+    "intent_pos": 0.616,
+    "interest": 0.7,
+    "rank_persona": 0.3,
+    "rank_expert": 0.7
+   }
+  },
+  "openai_A_v5_prompt_n24": {
+   "국중박(2016~2025, 누설 가능) vs share (n=13)": {
+    "intent_pos": -0.476,
+    "interest": 0.297,
+    "rank_persona": 0.698,
+    "rank_expert": 0.61
+   },
+   "SeMA 2025 신규(K>1.2) vs share (n=19)": {
+    "intent_pos": 0.343,
+    "interest": 0.087,
+    "rank_persona": -0.004,
+    "rank_expert": 0.081
+   },
+   "2026 미래(누설 없음) vs attendance (n=5)": {
+    "intent_pos": 0.2,
+    "interest": 0.7,
+    "rank_persona": 0.6,
+    "rank_expert": 0.6
+   }
+  },
+  "openai_B_v51_adopted_n24": {
+   "국중박(2016~2025, 누설 가능) vs share (n=13)": {
+    "intent_pos": 0.281,
+    "interest": 0.516,
+    "rank_persona": 0.753,
+    "rank_expert": 0.72
+   },
+   "SeMA 2025 신규(K>1.2) vs share (n=19)": {
+    "intent_pos": 0.252,
+    "interest": -0.035,
+    "rank_persona": 0.086,
+    "rank_expert": -0.039
+   },
+   "2026 미래(누설 없음) vs attendance (n=5)": {
+    "intent_pos": 0.5,
+    "interest": 0.3,
+    "rank_persona": 0.6,
+    "rank_expert": 0.9
+   }
+  },
+  "level_intent_pos_mean_pct": {
+   "gemini": 20.4,
+   "openai_A": 11.0,
+   "openai_B": 15.5,
+   "actual_share_mean_pct": 22.5
+  },
+  "rank_test_retest": {
+   "gemini": {
+    "국립중앙박물관": 0.98,
+    "서울시립미술관": 0.949
+   },
+   "openai_A": {
+    "국립중앙박물관": 0.949,
+    "서울시립미술관": 0.961
+   },
+   "openai_B": {
+    "국립중앙박물관": 0.956,
+    "서울시립미술관": 0.968
+   }
+  },
+  "quality_openai": {
+   "interest_intent_mismatch": "A 0/888, B 0/888",
+   "unique_comments": "A 100%, B 99.9%",
+   "go_with_negative_wording": "A 2/96, B 5/136 (RunPod Qwen3 I2 4차 4/15)"
+  },
+  "speed_cost": {
+   "per_24_persona_interview_s": 12,
+   "usd_37x24_A": 0.205,
+   "usd_37x24_B": 0.252,
+   "price_per_1M": "input $0.10, output $0.50"
+  },
+  "conclusion": [
+   "전시 간 흥행 순위는 Gemini·OpenAI 모두 불안정(표본 13~19건, ±0.3 차이는 우연 범위) → 숫자 예측에 쓰지 않는 원칙 유지",
+   "가장 공정한 SeMA 2025 신규에서 두 공급자 비슷, Gemini의 국중박 관심도 우위는 결과 기억(누설) 가능 영역",
+   "OpenAI B(I2): 국중박 반응 개선, 응답 일관성·문장 품질 우수, 24명 12초로 백엔드 30초 안 → 채택"
+  ],
+  "details": "ai_experiment_lab/results_openai/e11_openai_*.json, experiments/e11_openai.py",
+  "backend_timing": "백엔드 경유(인터뷰 대기 20초): 8명 14~23초 작업 중 9건 중 8건 첫 요청 완료(1건 재요청 완료), 24명 동시 8개 시간 초과 → 16개 첫 요청 완료(작업 19.3초), 24명+목표층은 20초 초과(재요청 시 저장된 응답)"
+ }
+}

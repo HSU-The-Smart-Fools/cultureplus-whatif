@@ -105,7 +105,7 @@ Python 요청은 기존 `facility`, `period`, `closed`, `program_name`, `descrip
 1. 기본 방문객 예측용 Python `/simulate`에는 항상 `interview=false`를 보낸다. 미요청일 때 인터뷰 생성 호출 자체를 하지 않는다.
 2. 명시적으로 요청하고 별도 설정이 있을 때만, **다른 프로세스/포트**의 Python `/simulate`에 `interview=true`, `n_personas`를 보낸다. 기존 Python 전체 요청 lock 때문에 같은 프로세스를 쓰면 인터뷰 지연이 후속 방문객 예측까지 막는다.
 3. 두 번째 프로세스도 기존 모델 계산을 수행하는 비용이 있다. 모델·원본 소스는 변경하지 않는다. 필요한 자원과 실제 LLM 처리 시간은 후속 시험 대상이다.
-4. 기본 선택 작업 예산 20초, 최대 30초. 전체 작업 deadline의 남은 시간을 넘지 않는다. 선택 작업 시간 초과 후에는 재시작 전까지 인터뷰 재전송을 막는다. 방문객 예측 프로세스와 결과 저장은 유지한다. timeout 후 Python 보조 프로세스의 계산이 즉시 중단됐다고 주장하지 않는다.
+4. 선택 작업 예산 30초(허용 최대값, 2026-11-24 20초에서 변경: OpenAI gpt-6-luna 24명+목표층이 20초 근처). 전체 작업 deadline의 남은 시간을 넘지 않는다. 시간 초과는 그 요청에만 적용되며 다음 요청은 인터뷰를 다시 보낸다(Python 보조 프로세스가 계산을 마쳐 저장한 응답이면 바로 완료). 방문객 예측 프로세스와 결과 저장은 유지한다. timeout 후 Python 보조 프로세스의 계산이 즉시 중단됐다고 주장하지 않는다.
 5. 정상 REAL에서는 기존 Manifest/출력 승인 조건을 통과한 뒤 `whatif.ai.interview-base-url`을 별도 loopback Python 주소로 설정한다. Fixture나 BAI-1.1 경로를 대체하지 않는다.
 6. 로컬 시연의 OpenAI 호환 URL/모델 설정과 별도 Python 프로세스 구성은 `deploy/local-ai-demo/LOCAL_LLM.md`를 따른다. 현재 기본 네트워크 격리를 유지하며 외부 API/자동 유료 fallback은 사용하지 않는다. URL은 완전한 `/v1/chat/completions` 경로이다.
 

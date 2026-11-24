@@ -15,7 +15,7 @@ public final class DemoAiClient implements SynchronousAiClient {
    if("true".equals(System.getenv("DEMO_INTERVIEW_ENABLED")))throw new IllegalArgumentException("Select one interview provider");
    delegate.withInterviews(com.whatif.aiclient.http.OpenAiInterviewSettings.create(name->System.getenv("DEMO_OPENAI_"+name.replace('-','_').toUpperCase(java.util.Locale.ROOT)),record->org.slf4j.LoggerFactory.getLogger("cultureplus.interview.usage").info("Interview usage {}",record)).withLedger(ledger));
   }
-  if("true".equals(System.getenv("DEMO_INTERVIEW_ENABLED")))delegate.withInterviews(new PythonInterviewGateway(URI.create(System.getenv().getOrDefault("DEMO_INTERVIEW_BASE_URL","http://127.0.0.1:8001")),URI.create("http://127.0.0.1:8000"),Duration.ofSeconds(20)));
+  if("true".equals(System.getenv("DEMO_INTERVIEW_ENABLED")))delegate.withInterviews(new PythonInterviewGateway(URI.create(System.getenv().getOrDefault("DEMO_INTERVIEW_BASE_URL","http://127.0.0.1:8001")),URI.create("http://127.0.0.1:8000"),Duration.ofSeconds(30)));
  }
  public AttributeCandidates structure(StructureRequest r,String id){return delegate.structure(r,id);} public ValidateResponse validate(ValidateRequest r,String id){return delegate.validate(r,id);}
  public JobAccepted createJob(JobRequest r,String id){return delegate.createJob(r,id);} public JobStatus getJobStatus(String job,String id){return delegate.getJobStatus(job,id);}

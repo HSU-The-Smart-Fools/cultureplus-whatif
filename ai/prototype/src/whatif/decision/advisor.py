@@ -293,7 +293,9 @@ def template_report(f: dict) -> str:
 def llm_report(f: dict, url: str | None = None, model: str | None = None, timeout: int = 120) -> dict:
     url, model = url or os.getenv("WHATIF_LLM_URL"), model or os.getenv("WHATIF_LLM_MODEL", "exaone3.5:7.8b")
     tmpl = template_report(f)
-    if not url:
+    # v5.1: WHATIF_LLM_URL now also serves the virtual interview (RunPod). The report stays the deterministic template unless
+    # the LLM report is explicitly requested (WHATIF_REPORT_LLM=1), so report.text is unchanged by the interview setting.
+    if not url or os.getenv("WHATIF_REPORT_LLM", "0") != "1":
         return {"backend": "template", "text": tmpl, "guard": None}
     body = {"model": model, "temperature": 0.1,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT},
