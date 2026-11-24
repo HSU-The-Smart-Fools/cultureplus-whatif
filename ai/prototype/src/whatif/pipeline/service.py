@@ -508,6 +508,14 @@ def run(facility: str, period: str, closed: str = "", goal: str = "", program_na
     global _RET, _VI
     _RET = _RET or Retriever()
     out["checks"] = eng.check_plan(plan, retriever=_RET)
+    # v5.1 흥행 시나리오: '흥행 잠재력 높음'이면 참여 예측 인원 × 배수를 참고값으로 붙임(예상 숫자 자체는 그대로)
+    _pp = (out.get("program_attendance") or {}).get("predicted")
+    if _pp:
+        from whatif.simulator import potential as POT
+        for it in (out["checks"] or {}).get("items", []):
+            if it.get("code") == POT.CODE:
+                it.update(POT.scenario(_pp))
+                it["message"] += POT.scenario_sentence(it)
     first, last = planning_window()
     out["planning_window"] = {"first_date": first.isoformat(), "last_date": last.isoformat(), "max_program_days": 182}
     exhibition_rec = None

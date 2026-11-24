@@ -64,8 +64,9 @@ def weekday_contribution(eng, plan: dict) -> dict:
 def segment_ranking(eng, fid: str, months, top: int = 4) -> dict:
     """어느 성·연령층이 가장 많이 올까: LG 같은 시설·기간 성·연령 인원 x 서울서베이 연간 전시·박물관 관람 횟수.
     집단 순위 근거: 서울서베이 성·연령 관람 성향의 집단 순위상관 0.72 (실제 응답자 144명, exp_integration X1)."""
-    j = pd.read_parquet(D / "lgu_fst_joint.parquet")
-    j = j[(j.FACL_ID == fid) & j.month.isin(list(months))]
+    ja = pd.read_parquet(D / "lgu_fst_joint.parquet")
+    ja = ja[ja.FACL_ID == fid]
+    j = ja[ja.month.isin(list(months))]
     vw = getattr(eng, "visit_w", None)
     if j.empty or not vw:
         return {}
@@ -77,10 +78,14 @@ def segment_ranking(eng, fid: str, months, top: int = 4) -> dict:
     if e.sum() <= 0:
         return {}
     e = e / e.sum()
+    # v5.1: 같은 시설 1년 평균(12개월) 대비 차이(%p) — 기획 기간이 평소와 어떻게 다른지. 같은 계산식, 기간만 다름
+    ya = (ja.groupby(["age", "sex"]).cnt.sum().reindex(full, fill_value=0.0) * w).fillna(0.0)
+    ya = ya / ya.sum() if ya.sum() > 0 else None
     n = float(c.sum())
     lab = {"MALE": "남성", "FEMALE": "여성"}
     seg = [{"segment": f"{a} {lab.get(s, s)}", "expected_visitor_share_pct": round(100 * float(v), 1),
-            "lg_presence_share_pct": round(100 * float(c[(a, s)] / c.sum()), 1)}
+            "lg_presence_share_pct": round(100 * float(c[(a, s)] / c.sum()), 1),
+            **({"vs_facility_year_pp": round(100 * float(v - ya[(a, s)]), 1)} if ya is not None else {})}
            for (a, s), v in e.sort_values(ascending=False).items()]
     low = n < SEG_MIN_SAMPLE
     return {"top": seg[:top], "all": seg,
