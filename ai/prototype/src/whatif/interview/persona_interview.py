@@ -69,7 +69,8 @@ def _load_env_file():
         for line in f.read_text(encoding="utf-8").splitlines():
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+                if not os.environ.get(k.strip()):   # v5.1: 비어 있는 환경값(예: compose 기본값 "")은 없는 것으로 보고 키 파일 값을 씀
+                    os.environ[k.strip()] = v.strip().strip('"').strip("'")
 
 
 _load_env_file()

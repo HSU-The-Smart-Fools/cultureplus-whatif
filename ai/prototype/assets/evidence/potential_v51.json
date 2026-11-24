@@ -1,0 +1,48 @@
+{
+ "version": "v5.1",
+ "date": "2026-11-24",
+ "feature": "흥행 잠재력 참고 등급(BLOCKBUSTER_POTENTIAL) — 운영 점검 항목, 예상 관람객 숫자는 바꾸지 않음",
+ "method": "기획안 제목(+설명 앞 200자)·시설명 → OpenAI gpt-6-luna 3회 상중하 분류, 점수=(지명도+블록버스터)/2 평균, 1.5 이상 '높음'",
+ "sent": "제목·설명 앞부분·시설명(공개 정보). LG 데이터·관람객 수 미전송",
+ "validation": {
+  "data": "과거 전시 75건(국중박 17, 서울시립 58; 2016~2026), 실제 참여 ÷ 지금 규칙 예측",
+  "title_only_openai_3": {
+   "n_high": 9,
+   "high_ge2_rate": 0.889,
+   "high_median": 2.84,
+   "general_median": 0.99,
+   "general_ge2_rate": 0.076,
+   "recall_of_ge2": 0.615,
+   "agree_3runs": 0.92
+  },
+  "title_header_openai_3": {
+   "n_high": 7,
+   "high_ge2_rate": 1.0,
+   "high_median": 2.84,
+   "general_median": 0.99,
+   "general_ge2_rate": 0.088,
+   "recall_of_ge2": 0.538,
+   "agree_3runs": 0.827
+  },
+  "confusion_title_only": {
+   "높음_흥행": 8,
+   "높음_비흥행": 1,
+   "일반_흥행": 5,
+   "일반_비흥행": 61,
+   "정의": "흥행 = 실제 ÷ 지금 규칙 ≥ 2배"
+  }
+ },
+ "not_adopted_numeric": [
+  "속성 학습 보정(2025 학습 → 다른 해 검증) 불합격",
+  "비슷한 과거 전시 전이 불합격",
+  "네이버 검색 관심도 불합격",
+  "LLM 인지도 자동 보정(R4)은 재분류 재현성 부족"
+ ],
+ "limits": [
+  "'높음' 9건으로 표본 작음",
+  "유물 특별전 거짓 양성 가능(조선 전기 미술 대전 0.81배)",
+  "과거 유명 전시는 LLM 기억 가능성",
+  "'일반'이어도 대형 흥행 가능(13건 중 5건)"
+ ],
+ "details": "ai_experiment_lab/PREREG_attr_v7.md (E29~E34), results_attr/"
+}

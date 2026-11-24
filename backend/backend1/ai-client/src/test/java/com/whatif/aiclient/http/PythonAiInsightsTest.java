@@ -26,6 +26,14 @@ class PythonAiInsightsTest {
         assertEquals(210,i.at("/blocks/uncertainty/with_program_80/0").asInt());assertTrue(OfficialContractSample.JSON.valueToTree(p).get("prediction_interval").isNull());
         assertFalse(i.get("independently_verified").asBoolean());assertFalse(i.get("schedule_interval_validated").asBoolean());
     }
+    // v5.1: 흥행 잠재력 참고 코드는 code·level 만 공개(AI message 는 넘기지 않음), 모르는 코드는 지금처럼 블록 보류
+    @Test void blockbusterPotentialCodeIsPublishedWithoutMessage(){
+        var r=source();var c=r.putObject("checks");c.put("status","COMPLETED");c.putArray("items").addObject().put("level","INFO").put("code","BLOCKBUSTER_POTENTIAL").put("message","PRIVATE_SENTINEL 흥행 잠재력 높음");
+        var i=PythonAiInsights.extract(r,"2026-11-16","2026-11-29");PythonAiInsights.validateStored(i);
+        assertEquals("BLOCKBUSTER_POTENTIAL",i.at("/blocks/checks/items/0/code").asString());assertEquals("INFO",i.at("/blocks/checks/items/0/level").asString());assertFalse(i.toString().contains("PRIVATE_SENTINEL"));
+        var u=source();var c2=u.putObject("checks");c2.put("status","COMPLETED");c2.putArray("items").addObject().put("level","INFO").put("code","UNKNOWN_FUTURE_CODE");
+        assertFalse(PythonAiInsights.extract(u,"2026-11-16","2026-11-29").get("blocks").has("checks"));
+    }
     @Test void optionalBlocksMissingOrNullDoNotFailPrediction(){
         var r=OfficialContractSample.JSON.createObjectNode();r.putNull("explain");var i=PythonAiInsights.extract(r,"2026-11-16","2026-11-29");
         PythonAiInsights.validateStored(i);assertTrue(i.get("blocks").isEmpty());assertEquals("NOT_RETURNED",i.at("/availability/uncertainty").asString());
