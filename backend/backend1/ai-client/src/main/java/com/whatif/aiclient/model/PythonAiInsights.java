@@ -97,7 +97,8 @@ public final class PythonAiInsights {
             }
             case "checks" -> {
                 status(n,o); var rows=o.putArray("items");
-                for(var r:array(n,"items",30)) {var x=rows.addObject(); choice(r,x,"level",Set.of("OK","INFO","WARN")); choice(r,x,"code",CHECK_CODES);}
+                for(var r:array(n,"items",30)) {var x=rows.addObject(); choice(r,x,"level",Set.of("OK","INFO","WARN")); choice(r,x,"code",CHECK_CODES);
+                    if("BLOCKBUSTER_POTENTIAL".equals(x.path("code").asString())&&(r.has("scenario_participants")||r.has("scenario_multiplier"))) scenario(r,x);}
                 // message may quote event records: no raw prose crosses this boundary.
             }
             case "weekday_contribution" -> {
@@ -202,6 +203,12 @@ public final class PythonAiInsights {
         if(probability<70){var best=eligible.stream().findFirst();result+=best.isPresent()?" → "+best.get().path("end_date").asString()+"까지("+String.format(java.util.Locale.ROOT,"%+d",best.get().path("change_days").asInt())+"일) 운영하면 "+best.get().path("goal_probability_pct").asString()+"%":" → 제공된 기간 대안으로도 70%에 못 미침(목표 조정 또는 홍보 강화 검토)";}
         else if(!eligible.isEmpty()&&eligible.getFirst().path("change_days").asInt()<0){var best=eligible.getFirst();result+=" (참고: "+String.format(java.util.Locale.ROOT,"%+d",best.path("change_days").asInt())+"일 단축해도 "+best.path("goal_probability_pct").asString()+"%)";}
         return result;
+    }
+    /** v5.1 흥행 시나리오(참여 예측 × 배수): 정수 인원 0~10억, 배수 1~5 두 숫자만 공개. */
+    private static void scenario(JsonNode r,ObjectNode x){
+        numbers(r,x,"scenario_participants","scenario_multiplier");
+        var p=r.get("scenario_participants");var m=r.get("scenario_multiplier").decimalValue();
+        if(!p.isIntegralNumber()||p.asLong()<0||p.asLong()>1_000_000_000||m.compareTo(BigDecimal.ONE)<0||m.compareTo(new BigDecimal("5"))>0)bad();
     }
     private static void optionalProbability(JsonNode n,ObjectNode o){if(n.has("goal_probability_pct")){var v=n.get("goal_probability_pct");if(v.isNull()){o.putNull("goal_probability_pct");return;}number(v);if(v.doubleValue()<0||v.doubleValue()>100)bad();o.set("goal_probability_pct",v);}}
     private static void patternText(JsonNode n,ObjectNode o,String k,String pattern){String s=text(n,k);if(!s.matches(pattern))bad();o.put(k,s);}

@@ -44,5 +44,32 @@
   "과거 유명 전시는 LLM 기억 가능성",
   "'일반'이어도 대형 흥행 가능(13건 중 5건)"
  ],
- "details": "ai_experiment_lab/PREREG_attr_v7.md (E29~E34), results_attr/"
+ "details": "ai_experiment_lab/PREREG_attr_v7.md (E29~E34), results_attr/",
+ "scenario_v51": {
+  "what": "흥행 시나리오 참여 인원 = 참여 예측 × 2.55 ('높음'일 때만, 예상 숫자는 그대로)",
+  "multiplier": 2.55,
+  "basis": "과거 '높음' 13건 실제÷참여 예측 중앙값 2.84, 부트스트랩 95% [2.55, 3.59] 의 하한",
+  "validation_set": "과거 전시 217건(기존 75 + 서울시립 2011~2017·2020~2021 142, 공공데이터 OA-22215), 코로나 2020·2021 제외 208건",
+  "out_of_2025_training_181": {
+   "now_rule": {
+    "median_ape_pct": 40.6,
+    "within30_pct": 40.3,
+    "within50_pct": 59.1,
+    "logMAE": 0.522
+   },
+   "x2.55_if_high": {
+    "median_ape_pct": 37.3,
+    "within30_pct": 43.6,
+    "within50_pct": 63.0,
+    "logMAE": 0.484
+   },
+   "logMAE_diff_ci95": [
+    -0.069,
+    -0.011
+   ]
+  },
+  "high_10_out_of_training_median_ape_pct": 22.3,
+  "false_positives": "13건 중 2건(실제÷예측 0.81·1.03) — 그래서 숫자에 직접 곱하지 않고 시나리오로만 표시",
+  "not_adopted": "시설별 절편·기간·전시 규모(대·중·소) 보정: 시간순 검증·최근 연도에서 개선 없음"
+ }
 }

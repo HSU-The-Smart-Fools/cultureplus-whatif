@@ -188,6 +188,8 @@ function view(R) {
   };
 }
 const G = () => V.blk('goal_probability');
+/* v5.1 흥행 시나리오: '흥행 잠재력 높음' 점검 항목에 붙은 참여 예측 × 배수 (예상 숫자는 그대로) */
+const POT = () => (V.blk('checks')?.items || []).find(i => i.code === 'BLOCKBUSTER_POTENTIAL' && nz(i.scenario_participants) && nz(i.scenario_multiplier)) || null;
 /* 시작 시기 비교 기준값(best_windows.objective): with_program=예상 관람객 · target=목표층 참고 인원 · delta=AI 내부 비교값(현재 입력 화면에서는 요청되지 않음) */
 const OBJ_UNIT = bw => bw?.objective === 'target' ? '목표층 참고 인원' : bw?.objective === 'delta' ? '비교 기준값' : '예상 관람객';
 const RP = () => { const r = V.blk('recommended_plan'); return r && r.status !== 'NOT_AVAILABLE' ? r : null; };
@@ -264,7 +266,7 @@ function renderHero() {
   let low = '';
   if (g && nz(g.probability_pct)) low = `<div class="hgoal4"><div><b>목표 달성 수치</b><span class="hgoal4-t"><span class="tag4 vio">AI 참고 · 미검증</span></span><span>${g.what && /^목표/.test(g.what) ? esc(g.what) : `목표 ${esc(g.what || '')}`.trim()} ${N0(g.goal)}명 · 예측 ${N0(g.predicted)}명</span><small class="hgoal4-n">모델 기준 추정치이며 달성을 보장하지 않습니다.</small></div>${ring(Math.max(0, Math.min(100, Math.round(g.probability_pct))))}</div>`;
   $('s-sum').innerHTML = `<div class="h4-l"><div class="hchips4">${chips.filter(Boolean).map(c => `<span class="hchip4">${esc(c)}</span>`).join('')}</div>
-      <h1 id="heroH">${head}</h1>${nz(V.PP) ? `<p class="h4-pp">참여 예측 인원은 <b>약 ${fmtN(V.PP)}명</b>입니다.</p>` : ''}<p class="h4-line">${line}</p>${more('total')}</div>
+      <h1 id="heroH">${head}</h1>${nz(V.PP) ? `<p class="h4-pp">참여 예측 인원은 <b>약 ${fmtN(V.PP)}명</b>입니다.</p>` : ''}${nz(V.PP) && POT() ? `<p class="h4-pp2"><span class="tag4 vio">흥행 시나리오</span>흥행하면 약 <b>${fmtN(POT().scenario_participants)}명</b>까지 늘 수 있습니다 <small>(참여 예측의 ${POT().scenario_multiplier}배)</small></p>` : ''}<p class="h4-line">${line}</p>${more('total')}</div>
     <div class="h4-r">${rng}${low ? `<hr>${low}` : ''}</div>`;
   if (nz(A) && !reduce) { const el = $('heroN'), t0 = performance.now(); const stp = t => { const k = Math.min(1, (t - t0) / 1400); el.textContent = fmtN(A * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(stp); }; requestAnimationFrame(stp); }
 }
@@ -404,8 +406,16 @@ function whoCard() {
   const rows = ages.map(a => { const f = get(a, '여성'), m = get(a, '남성');
     return `<div class="bf4r"><span class="b l"><em>${pctTxt(f)}</em><i style="width:${nz(f) ? f / mx * 80 : 0}%;opacity:${nz(f) ? op(f) : 0}"></i></span><b>${a.replace('60대 이상', '60대+')}</b><span class="b r"><i style="width:${nz(m) ? m / mx * 80 : 0}%;opacity:${nz(m) ? op(m) : 0}"></i><em>${pctTxt(m)}</em></span></div>`; }).join('');
   const tv = ta?.visitor_weighted;
+  /* v5.1: 같은 시설 1년 평균 구성 대비 차이(%p, 서버 값 그대로). 필드가 없으면 표시하지 않음 */
+  const dv = all.filter(s => nz(s.vs_facility_year_pp)), ppTxt = v => `${sgn(v)}${Math.abs(v).toFixed(1).replace(/\.0$/, '')}%p`;
+  const seg2 = s => esc(String(s.segment).replace('60대 이상', '60대+'));
+  const up = dv.filter(s => s.vs_facility_year_pp >= 1).sort((a, b) => b.vs_facility_year_pp - a.vs_facility_year_pp).slice(0, 2);
+  const dn = dv.filter(s => s.vs_facility_year_pp <= -1).sort((a, b) => a.vs_facility_year_pp - b.vs_facility_year_pp).slice(0, 2);
+  const diff = !dv.length ? '' : (up.length || dn.length)
+    ? `<p class="c4-f">${[up.length ? `평소보다 많은 층 ${up.map(s => `${seg2(s)} ${ppTxt(s.vs_facility_year_pp)}`).join(', ')}` : '', dn.length ? `적은 층 ${dn.map(s => `${seg2(s)} ${ppTxt(s.vs_facility_year_pp)}`).join(', ')}` : ''].filter(Boolean).join(' · ')} (이 시설 1년 평균 대비)</p>`
+    : '<p class="c4-f">이 시설 1년 평균 구성과 비슷합니다</p>';
   return card('c-who', '예상 관람객 구성', `${top ? `<p class="c4-t">최다 예상 관람층: ${esc(top.segment)} <em>${pctTxt(top.expected_visitor_share_pct)}</em></p>` : ''}
-    ${rows ? `<div class="bf4"><div class="bf4h"><span>여성</span><span></span><span>남성</span></div>${rows}</div>` : ''}
+    ${rows ? `<div class="bf4"><div class="bf4h"><span>여성</span><span></span><span>남성</span></div>${rows}</div>` : ''}${diff}
     ${tv ? `<div class="ta4"><span>목표층${ta.label ? ` · ${esc(ta.label)}` : ''}</span><b>${pctTxt(tv.share_pct)}</b><small>예상 ${N0(tv.with_program)}명</small></div>` : ''}
 `, { right: AIREF + (seg?.all?.length ? more('segments') : '') });
 }
@@ -514,7 +524,7 @@ function interviewCard() {
 /* ---------- 무엇이 영향을 줬나 (+ 운영 점검 WARN) ---------- */
 function explainCard() {
   const ex = V.blk('explain'), ck = V.blk('checks'), warns = (ck?.items || []).filter(i => i.level === 'WARN' || i.code === 'BLOCKBUSTER_POTENTIAL');   // v5.1: 흥행 잠재력(참고)도 같은 상자로
-  const warnBox = warns.map(w => `<p class="warn4"><b>${w.level === 'WARN' ? '주의' : '참고'}</b>${esc(checkTxt(w.code))}</p>`).join('');
+  const warnBox = warns.map(w => `<p class="warn4"><b>${w.level === 'WARN' ? '주의' : '참고'}</b>${esc(checkTxt(w.code))}${w.code === 'BLOCKBUSTER_POTENTIAL' && nz(w.scenario_participants) && nz(V.PP) ? esc(` · 흥행하면 참여 인원 약 ${fmtN(w.scenario_participants)}명(참여 예측의 ${w.scenario_multiplier}배)`) : ''}</p>`).join('');
   if (!ex?.drivers?.length) return card('c-exp', '주요 영향 요인', naBody('explain') + warnBox, { right: ck?.items?.length ? more('checks') : '' });
   const items = [...ex.drivers].filter(d => nz(d.visitors)).sort((a, b) => b.visitors - a.visitors);
   return card('c-exp', '주요 영향 요인', `${divBars(items, 'visitors', v => `${sgn(v)}${fmtN(Math.abs(v))}`, 'driver')}${warnBox}
@@ -790,7 +800,7 @@ const DETAIL = {
     return ['AUDIENCE', '예상 관람객 구성', `
     ${kpis([all[0] && ['최다 예상 관람층', esc(all[0].segment), pctTxt(all[0].expected_visitor_share_pct), 'hot'], ['집단 수', `${all.length}개`, '성별 × 연령']])}
     ${sec('집단별 비율', `${legend([['a', '예상 관람객 비율'], ['b', 'LG U+ 체류 인구 비율']])}${pairbar(all.map(x => ({ l: esc(x.segment), a: x.expected_visitor_share_pct, b: x.lg_presence_share_pct })))}`)}
-    ${notes([[seg.method, seg.validation].filter(x => typeof x === 'string').map(esc).join(' · '), '비율 정보만 제공되며 인원으로 환산하지 않습니다.', '예상 관람객 비율은 LG U+ 체류 인구 비율에 관람 성향을 반영한 참고 추정치이며, 실제 방문객 비율로 검증되지 않았습니다.'])}`, UNV]; },
+    ${notes([[seg.method, seg.validation].filter(x => typeof x === 'string').map(esc).join(' · '), '비율 정보만 제공되며 인원으로 환산하지 않습니다.', '예상 관람객 비율은 LG U+ 체류 인구 비율에 관람 성향을 반영한 참고 추정치이며, 실제 방문객 비율로 검증되지 않았습니다.', ...(all.some(x => nz(x.vs_facility_year_pp)) ? ['평소 대비 차이는 같은 시설의 1년 평균 구성과 비교한 값입니다.'] : [])])}`, UNV]; },
   windows: () => { const bw = V.blk('best_windows'), unit = OBJ_UNIT(bw), t0 = bw.top[0];
     /* 증감률 = (후보 일정의 비교 기준값 ÷ 현재안의 같은 값 − 1) × 100. AI가 계산해 준 vs_current_pct 그대로 (기간 길이는 같음) */
     const rows = [{ l: `현재안 <small>${md(bw.current?.start_date)} 시작</small>`, v: bw.current?.value, cls: 'cur', x: '기준' },

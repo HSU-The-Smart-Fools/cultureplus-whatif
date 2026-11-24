@@ -740,84 +740,100 @@
         {
           "segment": "40대 여성",
           "expected_visitor_share_pct": 12.4,
-          "lg_presence_share_pct": 8.1
+          "lg_presence_share_pct": 8.1,
+          "vs_facility_year_pp": 5.3
         },
         {
           "segment": "30대 여성",
           "expected_visitor_share_pct": 11.3,
-          "lg_presence_share_pct": 5.8
+          "lg_presence_share_pct": 5.8,
+          "vs_facility_year_pp": 5.1
         },
         {
           "segment": "40대 남성",
           "expected_visitor_share_pct": 11.1,
-          "lg_presence_share_pct": 7.6
+          "lg_presence_share_pct": 7.6,
+          "vs_facility_year_pp": 4.4
         },
         {
           "segment": "20대 남성",
           "expected_visitor_share_pct": 9.8,
-          "lg_presence_share_pct": 9.7
+          "lg_presence_share_pct": 9.7,
+          "vs_facility_year_pp": 3.0
         }
       ],
       "all": [
         {
           "segment": "40대 여성",
           "expected_visitor_share_pct": 12.4,
-          "lg_presence_share_pct": 8.1
+          "lg_presence_share_pct": 8.1,
+          "vs_facility_year_pp": 5.3
         },
         {
           "segment": "30대 여성",
           "expected_visitor_share_pct": 11.3,
-          "lg_presence_share_pct": 5.8
+          "lg_presence_share_pct": 5.8,
+          "vs_facility_year_pp": 5.1
         },
         {
           "segment": "40대 남성",
           "expected_visitor_share_pct": 11.1,
-          "lg_presence_share_pct": 7.6
+          "lg_presence_share_pct": 7.6,
+          "vs_facility_year_pp": 4.4
         },
         {
           "segment": "20대 남성",
           "expected_visitor_share_pct": 9.8,
-          "lg_presence_share_pct": 9.7
+          "lg_presence_share_pct": 9.7,
+          "vs_facility_year_pp": 3.0
         },
         {
           "segment": "50대 여성",
           "expected_visitor_share_pct": 9.3,
-          "lg_presence_share_pct": 13.6
+          "lg_presence_share_pct": 13.6,
+          "vs_facility_year_pp": 1.5
         },
         {
           "segment": "60대 이상 여성",
           "expected_visitor_share_pct": 9.3,
-          "lg_presence_share_pct": 17.3
+          "lg_presence_share_pct": 17.3,
+          "vs_facility_year_pp": 3.3
         },
         {
           "segment": "20대 여성",
           "expected_visitor_share_pct": 8.9,
-          "lg_presence_share_pct": 5.6
+          "lg_presence_share_pct": 5.6,
+          "vs_facility_year_pp": -6.7
         },
         {
           "segment": "60대 이상 남성",
           "expected_visitor_share_pct": 7.9,
-          "lg_presence_share_pct": 13.5
+          "lg_presence_share_pct": 13.5,
+          "vs_facility_year_pp": 2.5
         },
         {
           "segment": "30대 남성",
           "expected_visitor_share_pct": 7.4,
-          "lg_presence_share_pct": 5.7
+          "lg_presence_share_pct": 5.7,
+          "vs_facility_year_pp": 0.4
         },
         {
           "segment": "50대 남성",
           "expected_visitor_share_pct": 6.1,
-          "lg_presence_share_pct": 10.3
+          "lg_presence_share_pct": 10.3,
+          "vs_facility_year_pp": 1.9
         },
         {
           "segment": "20대 미만 여성",
           "expected_visitor_share_pct": 3.6,
-          "lg_presence_share_pct": 1.7
+          "lg_presence_share_pct": 1.7,
+          "vs_facility_year_pp": -7.2
         },
         {
           "segment": "20대 미만 남성",
           "expected_visitor_share_pct": 2.9,
-          "lg_presence_share_pct": 1.2
+          "lg_presence_share_pct": 1.2,
+          "vs_facility_year_pp": -13.5
         }
       ],
       "sample_quality": "OK",
