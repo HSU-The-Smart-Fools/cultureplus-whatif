@@ -72,7 +72,7 @@ public final class PythonAiExtensions {
     }
     String provider=text(raw,"provider",100);if(!provider.matches("local:[A-Za-z0-9._:/-]{1,80}|openai:(?:gpt-6-luna|gpt-6\\.1-terra)"))bad();
     o.put("status","COMPLETED");o.put("meaningful",true);o.put("provider",provider);integer(raw,o,"n_personas",4,24);
-    if(provider.startsWith("openai:")){choice(raw,o,"data_basis",Set.of("SYNTHETIC_PERSONAS_MINIMAL_PROGRAM"));}
+    if(provider.startsWith("openai:")&&raw.has("data_basis")){choice(raw,o,"data_basis",Set.of("SYNTHETIC_PERSONAS_MINIMAL_PROGRAM"));} // Python interview via OpenAI (approved 2026-11-24) carries no data_basis; the backend minimal mode keeps its label check
     var answers=o.putArray("answers");var source=raw.path("answers");if(!source.isArray()||source.size()!=o.path("n_personas").asInt())bad();
     for(var a:source){var row=answers.addObject();integer(a,row,"interest",1,5);choice(a,row,"intent",Set.of("가겠다","잘 모르겠다","안 가겠다"));
      for(String k:List.of("barrier","channel","comment","would_change_mind"))if(a.has(k))row.put(k,text(a,k,600));}

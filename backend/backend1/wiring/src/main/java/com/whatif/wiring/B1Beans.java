@@ -136,7 +136,7 @@ public class B1Beans {
                         name->environment.getProperty("whatif.ai.openai-interview."+name),
                         record->org.slf4j.LoggerFactory.getLogger("cultureplus.interview.usage").info("Interview usage {}",record)).withLedger(ledgers.getObject()));
             }
-            if(!interviewBase.isEmpty())client.withInterviews(new com.whatif.aiclient.http.PythonInterviewGateway(URI.create(interviewBase),selection.settings().baseUrl(),Duration.ofSeconds(20)));
+            if(!interviewBase.isEmpty())client.withInterviews(new com.whatif.aiclient.http.PythonInterviewGateway(URI.create(interviewBase),selection.settings().baseUrl(),Duration.ofSeconds(30)));
             return client;
         }
         if (selection.real())

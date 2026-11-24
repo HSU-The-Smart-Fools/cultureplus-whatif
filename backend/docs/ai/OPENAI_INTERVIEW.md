@@ -2,11 +2,13 @@
 
 ## 기존 동작과 차이
 
-기존 Python v3.2 `VirtualInterview`는 LG 구성비 기반 인물과 개별 서울서베이 응답을 프롬프트에 넣는다. 그 자료의 외부 전송 허가는 이 구현에서 가정하지 않는다. Python 방문객 예측은 변경하지 않고 항상 `interview=false`로 실행한다. 선택 인터뷰는 Backend 소유 `OpenAiInterviewGateway`에서 생성하며, 기존 Python 인터뷰의 검토된 JSON 부분집합으로 변환해 같은 Worker/JSONB/P08/화면을 사용한다.
+> **2026-11-24 갱신:** 1차 가공 정보(LG 구성으로 뽑은 인물 범주·방문 가능성 %, LG 원본·수치 제외)의 외부 LLM 사용이 승인되어, Python 보조 프로세스 경로(`whatif.ai.interview-base-url`, 로컬 시연 `DEMO_INTERVIEW_ENABLED`)의 가상인터뷰를 OpenAI `gpt-6-luna`로 생성할 수 있다. 이 결과는 `provider=openai:gpt-6-luna`이고 `data_basis`가 없다(최소 정보 모드가 아님). 아래 최소 정보 모드는 Backend가 직접 생성할 때의 별도 경로로 그대로 유지한다.
+
+기존 Python v3.2 `VirtualInterview`는 LG 구성비 기반 인물과 개별 서울서베이 응답을 프롬프트에 넣는다. 그 자료의 외부 전송 허가는 이 구현(최소 정보 모드)에서 가정하지 않는다. Python 방문객 예측은 변경하지 않고 항상 `interview=false`로 실행한다. 선택 인터뷰는 Backend 소유 `OpenAiInterviewGateway`에서 생성하며, 기존 Python 인터뷰의 검토된 JSON 부분집합으로 변환해 같은 Worker/JSONB/P08/화면을 사용한다.
 
 외부로 보내는 동적 값은 **프로그램 유형 enum, 기간 일수, 운영요일 enum, 요금 종류 enum, 요청 인원**뿐이다. 프로그램명·설명 원문·시설명/ID·실제 날짜·목표층·예측 결과·LG 원본/집계·개별 설문·twin·페르소나 원자료는 보내지 않는다. 따라서 결과는 시설의 실제 관객을 재현한 인터뷰가 아니라 **일반 합성 인물의 최소 프로그램 조건에 대한 참고 의견**이다. 인터뷰는 방문객 예측에 반영하지 않는다.
 
-실제 LLM 결과에는 `provider=openai:gpt-6-luna` 또는 `openai:gpt-6.1-terra`, `data_basis=SYNTHETIC_PERSONAS_MINIMAL_PROGRAM`이 필수다. mock을 성공 결과로 대체하지 않는다. 기존 local provider와 저장 결과는 계속 허용한다. `decision_card` 공개 차단은 유지한다.
+실제 LLM 결과에는 `provider=openai:gpt-6-luna` 또는 `openai:gpt-6.1-terra`, `data_basis=SYNTHETIC_PERSONAS_MINIMAL_PROGRAM`이 필수다(Python 보조 프로세스 결과는 `data_basis` 없이 허용, 값이 있으면 이 값만 허용). mock을 성공 결과로 대체하지 않는다. 기존 local provider와 저장 결과는 계속 허용한다. `decision_card` 공개 차단은 유지한다.
 
 ## API와 모델
 
@@ -15,7 +17,7 @@
 - Chat Completions 유지: `reasoning_effort=none`, `response_format={type:json_object}`, `store=false`.
 - temperature/top_p/legacy max_tokens 미전송. `max_completion_tokens=min(16384, 1024+512*n)`.
 - 한 작업당 정확히 한 번의 batch 요청으로 n=4~24개의 답변을 요구한다. 서버 재시도 없음. 비용이 들 수 있는 불확실한 요청을 자동 재전송하지 않는다.
-- 기본 제한60초, 최대120초. 로컬 pilot은90초. Worker deadline의 남은 시간과 저장 여유를 넘지 않는다. 기존 Python 보조 프로세스 경로의20초/최대30초 정책과 별도다.
+- 기본 제한60초, 최대120초. 로컬 pilot은90초. Worker deadline의 남은 시간과 저장 여유를 넘지 않는다. 기존 Python 보조 프로세스 경로의 30초(최대) 정책과 별도다.
 
 공식 근거(2026-11-17 확인): [GPT-6 호환성](https://developers.openai.com/api/docs/guides/latest-model), [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra), [Chat API](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create). 두 후보는 Chat Completions와 reasoning none을 지원한다. 현재 표준 요금 추정에 사용하는 100만 토큰당 입력/출력 단가는 Luna $0.10/$0.50, Terra $1.00/$5.00이다. 실제 청구서·캐시·리전·처리 등급에 따른 비용은 별도 확인한다.
 

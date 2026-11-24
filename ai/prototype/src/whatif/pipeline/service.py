@@ -230,8 +230,10 @@ def _safe_interview(fn) -> dict:
     """The virtual interview depends on an external LLM; its failure must never break the simulator / decision support."""
     import os
     import persona_interview as PI
-    if os.getenv("WHATIF_LLM_PROVIDER", "").lower() != "mock" and PI.LLM().provider == "mock":
-        return {"status": "UNAVAILABLE", "reason": "가상인터뷰를 실행하지 못했습니다(API 키 GEMINI_API_KEY 미설정, .env 확인). "
+    llm = PI.LLM()
+    no_key = llm.provider == "mock" or (llm.provider == "openai" and not os.getenv("OPENAI_API_KEY"))   # v5.1: 키 없이 호출하지 않음
+    if os.getenv("WHATIF_LLM_PROVIDER", "").lower() != "mock" and no_key:
+        return {"status": "UNAVAILABLE", "reason": "가상인터뷰를 실행하지 못했습니다(LLM API 키 미설정: OPENAI_API_KEY 등, .env 확인). "
                                                    "시뮬레이터·의사결정지원 결과는 정상입니다.", "n_personas": 0, "answers": [],
                 "caveats": []}
     try:
