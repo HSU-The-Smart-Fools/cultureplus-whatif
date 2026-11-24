@@ -1,0 +1,24 @@
+# OPTIONAL, off by default. Load AFTER compose.yml and compose.llm-egress.yml to give the core prediction process (ai)
+# the same LLM settings as interview-ai. Requires Docker Compose 2.24+ (`!reset`).
+# The relay is already reachable on 127.0.0.1 inside the shared ai namespace; this file only hands ai the proxy
+# settings, provider/model and the key file. ai stays network=none.
+services:
+  ai:
+    environment:
+      # Remove compose.yml's empty values: Python's env-file loader (setdefault) would otherwise keep them.
+      GEMINI_API_KEY: !reset null
+      OPENAI_API_KEY: !reset null
+      WHATIF_LLM_URL: ${DEMO_LLM_URL:-}
+      WHATIF_ENV_FILE: /run/private/llm.env
+      WHATIF_LLM_PROVIDER: ${DEMO_LLM_PROVIDER:?set DEMO_LLM_PROVIDER (gemini|openai|local)}
+      WHATIF_GEMINI_MODEL: ${DEMO_LLM_MODEL:?set DEMO_LLM_MODEL}
+      WHATIF_OPENAI_MODEL: ${DEMO_LLM_MODEL:?set DEMO_LLM_MODEL}
+      WHATIF_LLM_MODEL: ${DEMO_LLM_MODEL:?set DEMO_LLM_MODEL}
+      WHATIF_LLM_FALLBACK: none
+      WHATIF_LLM_BUDGET_USD: ${DEMO_LLM_BUDGET_USD:-0.50}
+      HTTPS_PROXY: http://127.0.0.1:${DEMO_LLM_PROXY_PORT:-8012}
+      https_proxy: http://127.0.0.1:${DEMO_LLM_PROXY_PORT:-8012}
+      NO_PROXY: 127.0.0.1,localhost
+      no_proxy: 127.0.0.1,localhost
+    volumes:
+      - ${DEMO_PRIVATE_DIR:?}/llm.env:/run/private/llm.env:ro
