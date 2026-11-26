@@ -22,8 +22,17 @@ const STEP_TEXT = {
 let doneLine = {};
 const DEFAULT_STEPS = ['DISPATCH', 'PREDICT', 'SAVE_RESULT'].map(code => ({ code, status: 'PENDING' }));
 /* 서버가 아직 하지 않는 분석: 회색 줄로만 (진행처럼 보이지 않게) */
-const extraRows = () => INPUT.policy?.ai_options_supported ? ['관객 · 지역 분석 · 결과 화면에서 확인', INPUT.policy.interview_llm_configured ? '가상인터뷰 · 요청 시 결과 화면에서 확인' : '가상인터뷰 · 현재 사용 불가'] : ['관객 · 지역 분석 · 현재 미지원', '가상인터뷰 · 현재 미지원'];
+/* 완료 후에는 실제로 결과에 포함되는 항목(관객·지역 분석, 요청한 가상인터뷰)을 체크 표시 */
+let ivAsked = false;
+const extraRows = () => INPUT.policy?.ai_options_supported
+  ? [{ t: '관객 · 지역 분석', d: '결과 화면에서 확인', on: true },
+     INPUT.policy.interview_llm_configured
+       ? (ivAsked ? { t: '가상인터뷰', d: '결과 화면에서 확인', on: true } : { t: '가상인터뷰', d: '요청하지 않음', on: false })
+       : { t: '가상인터뷰', d: '현재 사용 불가', on: false }]
+  : [{ t: '관객 · 지역 분석', d: '현재 미지원', on: false }, { t: '가상인터뷰', d: '현재 미지원', on: false }];
 let simT0 = 0;
+/* 남은 시간: 진행률 비례 계산은 한 단계에 오래 머무는 동안 계속 늘어나므로, 예상 소요 시간 기준으로 줄어들기만 하게 표시 */
+let expSec = 45, minLeft = Infinity, lastP = 0, lastTick = 0;
 /* 단계마다 최소 표시 시간: 서버가 빨리 끝나도 한 단계씩 읽을 수 있게 (숫자·결과는 그대로, 보여주는 속도만 조절) */
 const MIN_STEP = 1800;
 let shown = 0, stepAt = 0, lastSt = null, pendingDone = null, paceT = null, instant = false;
@@ -64,6 +73,7 @@ export async function startSim() {
   $('simErr').hidden = true; document.querySelector('.sim7-r .sub').hidden = false; $('toResult').disabled = true; $('toResult').hidden = false; $('toResult').classList.remove('ready');   // 지난 검증의 파동이 남지 않게
   $('simH').textContent = '기획안을 토대로 시뮬레이션 진행 중입니다...'; $('simK').textContent = '분석 중'; $('simNote').textContent = '';   // 평소엔 비움 · 예외(60초 초과·기본 모델)만 안내
   app.simModel && app.simModel.build && app.simModel.build(b, rec.facility_name);   // 오른쪽 도식을 내 기획안으로 그림
+  ivAsked = b.ai_options?.interview === true; expSec = 40 + (ivAsked ? 35 : 0); minLeft = Infinity; lastP = 0; lastTick = 0;
   simT0 = Date.now(); shown = 0; stepAt = Date.now(); pendingDone = null; instant = !!rec.done; clearInterval(paceT); paceT = setInterval(pace, 200);
   render({ progress: 0, steps: DEFAULT_STEPS });
   app.simulationId = rec.simulation_id;
@@ -137,9 +147,17 @@ function draw() {
   const real = flatSteps(st), N = real.length;
   /* 보여줄 상태: 앞에서 shown 개는 완료, 그 다음 한 칸은 진행 중, 나머지는 대기 (실패는 그대로) */
   const steps = real.map((s, i) => s.status === 'FAILED' ? s : i < shown ? { ...s, status: s.status === 'SKIPPED' ? 'SKIPPED' : 'COMPLETED' } : i === shown && (i === 0 || isDone(s) || s.status === 'RUNNING' || pendingDone) ? { ...s, status: 'RUNNING' } : { ...s, status: 'PENDING' });
-  const p = Math.max(0, Math.min(100, shown >= N ? 100 : Math.min(st.progress ?? 0, Math.round(100 * (shown + 0.6) / N))));
+  let p = Math.max(0, Math.min(100, shown >= N ? 100 : Math.min(st.progress ?? 0, Math.round(100 * (shown + 0.6) / N))));
+  /* 서버 단계가 오래 걸리는 동안에도 막대가 멈추지 않게: 경과 시간 비율만큼 다음 단계 직전까지 천천히 채움 (뒤로 가지 않음) */
+  if (p < 100 && simT0 && !instant) { const cap = Math.round(100 * (shown + 1) / N) - 2, tp = Math.round(95 * Math.min(1, (Date.now() - simT0) / 1000 / expSec)); p = Math.max(p, Math.min(cap, tp)); }
+  p = Math.max(p, lastP); lastP = p;
   $('pct').textContent = p + '%'; app.simModel && app.simModel.setProgress(p); $('pct').parentElement.style.setProperty('--p', p); $('pbarI').style.transform = `scaleX(${p / 100})`; $('pbar').setAttribute('aria-valuenow', p); $('pbar').setAttribute('aria-valuetext', `${p}% 진행`);
-  if (p > 3 && p < 100 && simT0) { const el = (Date.now() - simT0) / 1000, left = Math.max(1, Math.round(el * (100 - p) / p)); $('pleft').textContent = `약 ${left}초 남음`; } else $('pleft').textContent = '';
+  if (p < 100 && simT0 && !instant) {
+    /* 예상 소요 시간 기준으로 실제 시간만큼 줄어들고, 진행이 많이 된 뒤(30%+)에는 진행률 기반 추정이 더 짧으면 그쪽으로 당김. 절대 늘어나지 않음 */
+    const now = Date.now(), el = (now - simT0) / 1000, byPct = p >= 30 ? el * (100 - p) / p : Infinity;
+    minLeft = Math.min(minLeft === Infinity ? expSec : minLeft - (now - (lastTick || now)) / 1000, expSec - el, byPct); lastTick = now;
+    $('pleft').textContent = minLeft > 3 ? `약 ${Math.round(minLeft)}초 남음` : '마무리 중입니다';
+  } else $('pleft').textContent = '';
   app.simModel && app.simModel.setSteps && app.simModel.setSteps(steps);
   const html = steps.map(s => {
     const [a, b] = STEP_TEXT[s.code], cls = s.status === 'COMPLETED' ? 'done' : s.status === 'RUNNING' ? 'now' : s.status === 'FAILED' ? 'fail' : s.status === 'SKIPPED' ? 'skipped' : 'wait';
@@ -147,7 +165,9 @@ function draw() {
       : cls === 'now' ? `<div><b class="t">${a}</b><p>${b}<span class="cur4" aria-hidden="true"></span></p></div>`
       : cls === 'fail' ? `<span class="ln"><b>${a}</b> · 중단됨</span>` : cls === 'skipped' ? `<span class="ln"><b>${a}</b> · 건너뜀</span>` : `<span class="ln">${a}</span>`;
     return `<li class="${cls}"><span class="dt" aria-hidden="true">${cls === 'done' ? CHECK : cls === 'fail' ? '!' : ''}</span>${body}</li>`;
-  }).join('') + extraRows().map(t => `<li class="wait na"><span class="dt" aria-hidden="true"></span><span class="ln">${esc(t)}</span></li>`).join('');
+  }).join('') + extraRows().map(x => shown >= N && x.on
+    ? `<li class="done"><span class="dt" aria-hidden="true">${CHECK}</span><span class="ln"><b>${esc(x.t)}</b> · ${esc(x.d)}</span></li>`
+    : `<li class="wait na"><span class="dt" aria-hidden="true"></span><span class="ln">${esc(x.t)} · ${esc(x.d)}</span></li>`).join('');
   const doneN = steps.filter(s => s.status === 'COMPLETED' || s.status === 'SKIPPED').length;
   $('steps7').style.setProperty('--sp', Math.min(1, doneN / Math.max(1, steps.length - 1)).toFixed(3));   // 단계 연결선: 끝난 단계까지 채움
   const k = steps.map(s => s.status).join();

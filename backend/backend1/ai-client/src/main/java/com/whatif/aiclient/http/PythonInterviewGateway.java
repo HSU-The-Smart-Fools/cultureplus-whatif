@@ -19,8 +19,8 @@ public final class PythonInterviewGateway implements InterviewGateway {
  public PythonInterviewGateway(){this.base=null;this.limit=Duration.ZERO;}
  public boolean configured(){return base!=null;}
  public PythonInterviewGateway(URI base,URI core,Duration limit){
-  if(!"http".equals(base.getScheme())||!Set.of("127.0.0.1","localhost","[::1]").contains(base.getHost())||base.getUserInfo()!=null||base.getQuery()!=null||base.getFragment()!=null||base.getPort()==core.getPort()||limit.isZero()||limit.isNegative()||limit.compareTo(Duration.ofSeconds(30))>0)
-   throw new IllegalArgumentException("Interview requires a separate loopback Python endpoint and <=30s budget");
+  if(!"http".equals(base.getScheme())||!Set.of("127.0.0.1","localhost","[::1]").contains(base.getHost())||base.getUserInfo()!=null||base.getQuery()!=null||base.getFragment()!=null||base.getPort()==core.getPort()||limit.isZero()||limit.isNegative()||limit.compareTo(Duration.ofSeconds(120))>0)
+   throw new IllegalArgumentException("Interview requires a separate loopback Python endpoint and <=120s budget");
   this.base=base;this.limit=limit;
  }
  public JsonNode obtain(ExpectedRun expected,Duration remaining){

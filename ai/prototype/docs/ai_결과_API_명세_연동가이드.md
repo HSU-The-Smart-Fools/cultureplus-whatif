@@ -172,7 +172,7 @@
 ### 6-3. 성별·연령 구성
 | 필드 | 내용 |
 |---|---|
-| `segments.all[]` | 항상 12개 집단 (6개 연령 × 남녀), 합계 100%. 데이터가 없는 집단은 0%. `segment`, `expected_visitor_share_pct`(예상 관람객 비율), `lg_presence_share_pct`(보정 전 체류 비율) |
+| `segments.all[]` | 항상 12개 집단 (6개 연령 × 남녀), 합계 100%. 데이터가 없는 집단은 0%. `segment`, `expected_visitor_share_pct`(예상 관람객 비율), `lg_presence_share_pct`(보정 전 체류 비율), `vs_facility_year_pp`(v5.1, 같은 시설 1년 평균 구성 대비 차이 %p, 선택) |
 | `segments.sample_quality` | `OK` / `LOW`. `LOW`면 그 시설·기간의 LG 표본이 작아 구성비가 소수 인원에 좌우될 수 있음 (현재 서소문본관 1~4월) |
 | `segments.sample_note` | `LOW`일 때 안내 문구, 아니면 `null` |
 | `segments.top[]` | 비율 상위 4개 집단 |
@@ -197,7 +197,7 @@
 | `duration_options` | `current{end_date, operating_days, visitors, goal_probability_pct}`, `options[]`: `change_days`, `end_date`, `visitors`, `change_pct`, `goal_probability_pct`, `reliability`, `reading` |
 | `explain.drivers[]` | `driver`(요인명), `visitors`(기여 인원, ±), `pct_of_baseline` |
 | `sensitivity.scenarios[]` | `scenario`, `baseline`, `with_program`, `vs_base_pct` |
-| `checks.items[]` | `level`(`OK` · `INFO` · `WARN`), `code`, `message` |
+| `checks.items[]` | `level`(`OK` · `INFO` · `WARN`), `code`, `message`. v5.1: `code`=`BLOCKBUSTER_POTENTIAL`(흥행 잠재력 높음, 참고)이고 참여 인원을 요청했으면 `scenario_participants`(흥행 시나리오 참여 인원 = 참여 예측 × 배수, 10명 단위 정수)·`scenario_multiplier`(2.55) 추가(선택). 참여 예측 숫자는 바뀌지 않음 |
 
 ### 6-5. 의사결정지원
 | 필드 | 내용 |

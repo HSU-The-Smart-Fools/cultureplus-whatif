@@ -39,6 +39,9 @@ services:
     cpus: 1
     pids_limit: 32
     user: "0:0"
+    environment:
+      # Pinned: this Backend-only relay must not widen with the shared relay's default allow list.
+      DEMO_EGRESS_ALLOW: api.openai.com
     volumes:
       - ./openai-egress/proxy.py:/relay.py:ro
       - openai-sockets:/run/openai

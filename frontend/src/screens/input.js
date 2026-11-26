@@ -119,14 +119,18 @@ $('t0').addEventListener('change', e => setT('t0', e.target.value === '' ? null 
 $('t1').addEventListener('change', e => setT('t1', e.target.value === '' ? null : +e.target.value));
 export function renderTime() { fillTime(); }
 
-/* 설명 칸: 서버 입력 정책이 설명을 필수로 요구할 때만 표시 (STANDARD 계열). 시연 경로에서는 숨기고 빈 문자열을 보냄 */
-const descShown = () => INPUT.policy?.description_required === true;
+/* 설명 칸: 입력 정책을 불러오면 표시. STANDARD 계열은 필수, 시연 경로(DAILY_PYTHON_DEMO)는 선택 입력
+   (AI 서버가 가상인터뷰 질문의 '소개'·흥행 잠재력 등급에 참고. 비워 두면 예전처럼 빈 문자열 전송) */
+const descShown = () => !!INPUT.policy;
+const descRequired = () => INPUT.policy?.description_required === true;
 function renderInputPolicy() {
-  const p = INPUT.policy, issues = scenarioInputIssues(), desc = descShown();
+  const p = INPUT.policy, issues = scenarioInputIssues(), desc = descShown(), req = descRequired();
   $('descWrap').hidden = !desc;
   $('pdesc').disabled = !desc;
-  $('pdesc').required = desc;
-  $('pdesc').setAttribute('aria-required', String(desc));
+  $('pdesc').required = req;
+  $('pdesc').setAttribute('aria-required', String(req));
+  $('pdescReq').hidden = !req; $('pdescOpt').hidden = !desc || req;
+  $('pdesc').placeholder = desc && !req ? '예: 대표 작가·작품, 체험 프로그램, 포토존 등 (선택 · 가상인터뷰와 흥행 잠재력 판단에 참고)' : '';
   if (p) $('pdesc').maxLength = p.description_max_length;
   else $('pdesc').removeAttribute('maxlength');
   $('pdescMax').textContent = p ? fmtN(p.description_max_length) : '—';
@@ -234,7 +238,7 @@ export function renderSum() {
    ③ 목표 · 옵션(선택): 미입력이어도 진행 가능. 입력한 값이 규칙에 어긋날 때만 '확인 필요' */
 function stepState(name, desc, r) {
   const need = (items) => { const n = items.filter(Boolean).length, t = items.length; return { ok: n === t, n, t }; };
-  const b = need([!!name, !!S.place, ...(descShown() ? [!!desc] : [])]);
+  const b = need([!!name, !!S.place, ...(descRequired() ? [!!desc] : [])]);
   const timeOk = S.t0 != null && S.t1 != null && S.t0 < S.t1;
   const period = !!(S.start && S.end);
   const c = need([period, ...(INPUT.policy?.operating_time_required ? [timeOk] : [])]);
@@ -342,7 +346,7 @@ async function openConfirm() {
   <div class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3l1.6 4.4L20 9l-4.4 1.6L14 15l-1.6-4.4L8 9l4.4-1.6z"/><path d="M6 14l.9 2.1L9 17l-2.1.9L6 20l-.9-2.1L3 17l2.1-.9z"/></svg></div>
   <h2 id="dlgH">${can ? '검증 조건 확인' : '입력 조건 확인 필요'}</h2><p>입력한 기획안 그대로 검증합니다.<br>검증 후에는 조건을 변경할 수 없습니다.</p>
   ${v?.data_mode === 'MOCK' ? '<p class="mockline">연동 시험(Mock) 모드 · 결과는 가상 수치입니다</p>' : ''}
-  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div>${descShown() ? `<div><dt>기획안 설명</dt><dd>${esc(body.description)}</dd></div>` : ''}<div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>기간 ${r.tot}일 · 휴관 ${r.off}일 · 운영 ${r.ops}일</small></dd></div>${offRows()}${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.goalVisitors !== '' && S.goalVisitors != null ? `<div><dt>목표 인원</dt><dd>${fmtN(+S.goalVisitors)}명</dd></div>` : ''}${feeActive() ? `<div><dt>가상인터뷰</dt><dd>${esc(String(S.nPersonas))}명<small>AI 생성 응답</small></dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div>` : ''}</dl>
+  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div>${descShown() && (descRequired() || $('pdesc').value.trim()) ? `<div><dt>기획안 설명</dt><dd>${esc(body.description)}</dd></div>` : ''}<div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>기간 ${r.tot}일 · 휴관 ${r.off}일 · 운영 ${r.ops}일</small></dd></div>${offRows()}${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.goalVisitors !== '' && S.goalVisitors != null ? `<div><dt>목표 인원</dt><dd>${fmtN(+S.goalVisitors)}명</dd></div>` : ''}${feeActive() ? `<div><dt>가상인터뷰</dt><dd>${esc(String(S.nPersonas))}명<small>AI 생성 응답</small></dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div>` : ''}</dl>
   ${check}
   <div class="acts"><button type="button" class="prev" id="dlgBack">입력 수정</button><button type="button" class="hotbtn" id="dlgGo" ${can ? '' : 'disabled'}>검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
   document.body.append(sc, d); (can ? $('dlgGo') : $('dlgBack')).focus();

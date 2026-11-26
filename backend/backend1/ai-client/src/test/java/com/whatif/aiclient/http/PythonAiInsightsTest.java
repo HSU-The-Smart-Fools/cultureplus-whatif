@@ -34,6 +34,20 @@ class PythonAiInsightsTest {
         var u=source();var c2=u.putObject("checks");c2.put("status","COMPLETED");c2.putArray("items").addObject().put("level","INFO").put("code","UNKNOWN_FUTURE_CODE");
         assertFalse(PythonAiInsights.extract(u,"2026-11-16","2026-11-29").get("blocks").has("checks"));
     }
+    @Test void blockbusterScenarioNumbersArePublishedAndRangeChecked(){
+        var r=source();var c=r.putObject("checks");c.put("status","COMPLETED");
+        c.putArray("items").addObject().put("level","INFO").put("code","BLOCKBUSTER_POTENTIAL").put("message","PRIVATE_SENTINEL").put("scenario_participants",229260).put("scenario_multiplier",2.55);
+        var i=PythonAiInsights.extract(r,"2026-11-16","2026-11-29");PythonAiInsights.validateStored(i);
+        assertEquals(229260,i.at("/blocks/checks/items/0/scenario_participants").asLong());assertEquals(2.55,i.at("/blocks/checks/items/0/scenario_multiplier").asDouble());
+        assertFalse(i.toString().contains("PRIVATE_SENTINEL"));
+        for(var bad:List.of(new Object[]{229260,9.0},new Object[]{-10,2.55},new Object[]{12.5,2.55})){
+            var u=source();var c2=u.putObject("checks");c2.put("status","COMPLETED");var it=c2.putArray("items").addObject().put("level","INFO").put("code","BLOCKBUSTER_POTENTIAL");
+            if(bad[0] instanceof Integer n)it.put("scenario_participants",n);else it.put("scenario_participants",(Double)bad[0]);it.put("scenario_multiplier",(Double)bad[1]);
+            assertFalse(PythonAiInsights.extract(u,"2026-11-16","2026-11-29").get("blocks").has("checks"));
+        }
+        var o=source();var c3=o.putObject("checks");c3.put("status","COMPLETED");c3.putArray("items").addObject().put("level","INFO").put("code","CROWDING").put("scenario_participants",100).put("scenario_multiplier",2.0);
+        assertFalse(PythonAiInsights.extract(o,"2026-11-16","2026-11-29").toString().contains("scenario"));
+    }
     @Test void optionalBlocksMissingOrNullDoNotFailPrediction(){
         var r=OfficialContractSample.JSON.createObjectNode();r.putNull("explain");var i=PythonAiInsights.extract(r,"2026-11-16","2026-11-29");
         PythonAiInsights.validateStored(i);assertTrue(i.get("blocks").isEmpty());assertEquals("NOT_RETURNED",i.at("/availability/uncertainty").asString());

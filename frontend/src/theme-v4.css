@@ -657,9 +657,9 @@ html.ent .g4-opt .goal4 .won4{width:220px}
 .ivm4 h4{margin:0 0 10px!important;font-size:13px}
 .ivm4 .hb4>div{grid-template-columns:minmax(52px,96px) 1fr 44px}
 .t4.iva4{table-layout:fixed;width:100%}
-.t4.iva4 col.n{width:40px}.t4.iva4 col.i{width:72px}.t4.iva4 col.w{width:104px}.t4.iva4 col.b{width:130px}.t4.iva4 col.c{width:auto}
+.t4.iva4 col.n{width:40px}.t4.iva4 col.i{width:72px}.t4.iva4 col.w{width:104px}.t4.iva4 col.b{width:170px}.t4.iva4 col.ch{width:130px}.t4.iva4 col.c{width:auto}
 .t4.iva4 td{vertical-align:top;line-height:1.55}
-.t4.iva4 td:nth-child(4),.t4.iva4 td.cm{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.t4.iva4 td:nth-child(4),.t4.iva4 td:nth-child(5),.t4.iva4 td.cm{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .t4.iva4 td small{display:block;color:var(--mu4);font-size:11.5px;margin-top:3px}
 .t4.iva4 td:nth-child(2) small{display:inline;margin-left:1px}
 @media (max-width:860px){.ivm4.n3,.ivm4.n2{grid-template-columns:1fr}}
@@ -1113,5 +1113,9 @@ html.ent .sc-model[data-st="compare"] :is(.lg-b,.gapchip){opacity:0}
 /* 11/22 기획안 참여 예상 인원 (핵심 결과 보조 줄) */
 .h4-pp{margin:6px 0 0;font-size:16px;font-weight:600;color:#3D3A47}
 .h4-pp b{font-size:18px;font-weight:800;color:var(--hot);font-variant-numeric:tabular-nums}
+.h4-pp2{margin:6px 0 0;font-size:14.5px;font-weight:600;color:#3D3A47;line-height:1.7;word-break:keep-all}
+.h4-pp2 b{font-size:16px;font-weight:800;color:var(--hot);font-variant-numeric:tabular-nums}
+.h4-pp2 small{font-size:12.5px;font-weight:500;color:#64748B}
+.h4-pp2 .tag4{margin-right:6px;vertical-align:1px;white-space:nowrap}
 /* 가상인터뷰 평균 관심도 칸 가운데 정렬 */
 #c-iv .ivst4>.ivst4-k{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
