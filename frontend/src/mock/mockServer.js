@@ -206,7 +206,7 @@ function stateOf(sim) {
 }
 export async function getStatus(id) {
   offlineCheck(); await wait(80);
-  const sim = load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');
+  const sim = id === 'SIM_PREVIEW' ? { mode: MODE, preview: true } : load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');   // SIM_PREVIEW: ?preview=result 결과 화면 바로 보기(mock 전용)
   const st = stateOf(sim), k = Math.min(1, (Date.now() - sim.t0) / DURATION), now = kstNow();
   if (st === 'COMPLETED') return { ...clone(STATUS_DONE), simulation_id: id, updated_at: now };
   if (st === 'FAILED' || st === 'UNSUPPORTED') {
@@ -228,8 +228,8 @@ export async function getStatus(id) {
 /* ---------- P08 결과 (진행 중 409 · 실패 500) ---------- */
 export async function getResult(id) {
   offlineCheck(); await wait(250);
-  const sim = load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');
-  const st = stateOf(sim);
+  const sim = id === 'SIM_PREVIEW' ? { mode: MODE, preview: true } : load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');   // SIM_PREVIEW: ?preview=result 결과 화면 바로 보기(mock 전용)
+  const st = sim.preview ? 'COMPLETED' : stateOf(sim);
   if (st === 'FAILED') fail(500, 'SIMULATION_FAILED', '분석에 실패해 결과가 없습니다.');
   if (st === 'UNSUPPORTED') fail(422, 'UNSUPPORTED_TARGET_WEEK', 'P07 status.error.code 와 같은 코드');
   if (st !== 'COMPLETED') fail(409, 'RESULT_NOT_READY', '아직 결과가 준비되지 않았습니다.');
