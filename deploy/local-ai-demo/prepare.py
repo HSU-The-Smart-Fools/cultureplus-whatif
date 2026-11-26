@@ -10,9 +10,9 @@ raw=pathlib.Path(a.expected).read_bytes();inv=json.loads(raw)
 for f in inv['files']:
  rel=f['path'].removeprefix('ai/prototype/');target=(root/rel).resolve()
  if not target.is_relative_to(root.resolve()) or hashlib.sha256(target.read_bytes()).hexdigest()!=f['sha256']:raise RuntimeError('Artifact integrity mismatch')
-keys={'FAC_SEMA_SEOSOMUN_MAIN':'SeMA_서소문본관','FAC_SEMA_BUKSEOUL':'SeMA_북서울미술관','FAC_SEMA_NAMSEOUL':'SeMA_남서울미술관','FAC_SEMA_ARCHIVE':'SeMA_미술아카이브','FAC_SEMA_NJP_MEMORIAL':'SeMA_백남준기념관','FAC_SEMA_PHOTO':'SeMA_사진미술관','FAC_NMK':'NMK_국립중앙박물관'}
+keys={'FAC_NMK':'NMK_국립중앙박물관','FAC_SAC':'SAC_예술의전당'}   # 11/26: 국립중앙박물관·예술의전당 공연장만 (예술의전당은 공식 일별 자료가 sac_sessions 라 정기 휴관 요일 없음)
 fd=pd.read_parquet(root/'assets/data/facility_daily.parquet');fd['date']=pd.to_datetime(fd.date);z=fd[fd.date.dt.year==2025].assign(dow=lambda x:x.date.dt.weekday,zero=lambda x:x.visitors==0)
-days=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];closed={f:set(g.groupby('dow').zero.mean().loc[lambda s:s>=0.8].index) for f,g in z.groupby('facility')}
+days=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];closed={f:set(g.groupby('dow').zero.mean().loc[lambda s:s>=0.8].index) for f,g in z.groupby('facility')};closed.setdefault('SAC_예술의전당',set())
 nonce=secrets.token_hex(6);password=secrets.token_hex(32);marker=secrets.token_hex(32)
 today=datetime.now(ZoneInfo('Asia/Seoul')).date()
 last=min(date(today.year+1,today.month,min(today.day,calendar.monthrange(today.year+1,today.month)[1])),date(2028,12,31))

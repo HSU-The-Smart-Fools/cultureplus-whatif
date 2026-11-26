@@ -7,7 +7,7 @@
    "name": "서울특별시립미술관 북서울관 별관 복합문화공간 (합성)",
    "region": null,
    "address": null,
-   "facility_id": "FAC_SEMA_BUKSEOUL",
+   "facility_id": "FAC_NMK",
    "facility_type": "OTHER",
    "indoor_outdoor": null
   },
@@ -16,7 +16,7 @@
    "event_type": "EXHIBITION",
    "start_date": "2026-12-07",
    "description": "화면 시험용 합성값입니다. 실제 AI 계산 결과가 아닙니다.",
-   "facility_id": "FAC_SEMA_BUKSEOUL",
+   "facility_id": "FAC_NMK",
    "program_name": "국립현대미술관 협력 순회 프로젝트: 소리와 빛으로 다시 쓰는 도시의 기억 — 가족·청소년 참여형 몰입 미디어아트 장기 기획전 (합성 극단값)",
    "indoor_outdoor": null,
    "operating_schedule": {
@@ -898,7 +898,7 @@
     ]
    },
    "notices": [
-    "시설명 '북서울'을 '서울시립 북서울미술관'으로 해석했습니다.",
+    "시설명 '북서울'을 '국립중앙박물관'으로 해석했습니다.",
     "지정 휴관일: 2026-12-24, 2026-12-25, 2026-12-31, 2027-01-01",
     "설날 연휴(2027-02-06~02-08)를 휴관으로 처리했습니다.",
     "목표 '가족 관람객'은 연령 구분으로 바꿀 수 없어 전체 관람객 기준으로 계산했습니다. 비율 목표와 외국인 목표는 지원하지 않습니다.",

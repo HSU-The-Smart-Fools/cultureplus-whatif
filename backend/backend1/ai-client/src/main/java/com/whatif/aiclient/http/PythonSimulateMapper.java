@@ -38,8 +38,9 @@ public final class PythonSimulateMapper {
     private static Map<String,Object> build(NormalizedScenario s){
         if(s==null||!OfficialFacilityMapping.KEYS.containsKey(s.facilityId()))
             refuse(ApiErrorCode.UNSUPPORTED_FACILITY,"facility_id","이 시설은 실제 AI 모델(v3.2)의 예측 대상이 아닙니다.");
-        if(s.eventType()!=NormalizedScenario.EventType.EXHIBITION)
-            unsupported("event_type","실제 AI 모델(v3.2)은 전시(EXHIBITION) 프로그램만 예측합니다.");
+        // 11/26: 국립중앙박물관 = 전시, 예술의전당 공연장 = 공연(PERFORMANCE)도 허용
+        if(s.eventType()!=NormalizedScenario.EventType.EXHIBITION&&!(s.facilityId().equals("FAC_SAC")&&s.eventType()==NormalizedScenario.EventType.PERFORMANCE))
+            unsupported("event_type","이 시설은 전시(EXHIBITION) 프로그램만 예측합니다(예술의전당은 공연도 가능).");
         if(!s.confirmedAttributes().isEmpty())
             unsupported("confirmed_attributes","실제 AI 모델(v3.2)은 설명 속성 선택을 사용하지 않습니다. 속성 없이 다시 시도해 주세요.");
         var body=new LinkedHashMap<String,Object>();

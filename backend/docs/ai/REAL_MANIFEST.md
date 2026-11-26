@@ -119,11 +119,11 @@ canonical_json은 객체 키를 사전순 정렬하고 배열 순서를 보존�
 | Backend ID | model_facility_key | 실제 프로토타입 표시명 |
 |---|---|---|
 | FAC_SEMA_SEOSOMUN_MAIN | SeMA_서소문본관 | 서울시립미술관 서소문본관 |
-| FAC_SEMA_BUKSEOUL | SeMA_북서울미술관 | 서울시립 북서울미술관 |
-| FAC_SEMA_NAMSEOUL | SeMA_남서울미술관 | 서울시립 남서울미술관 |
+| FAC_SAC | SAC_예술의전당 | 예술의전당 |
+| FAC_SEMA_NAMSEOUL | NMK_국립중앙박물관 | 서울시립 남서울미술관 |
 | FAC_SEMA_ARCHIVE | SeMA_미술아카이브 | 서울시립 미술아카이브 |
 | FAC_SEMA_NJP_MEMORIAL | SeMA_백남준기념관 | 백남준기념관(백남준을 기억하는 집) |
-| FAC_SEMA_PHOTO | SeMA_사진미술관 | 서울시립 사진미술관 |
+| FAC_NMK | NMK_국립중앙박물관 | 국립중앙박물관 |
 | FAC_NMK | NMK_국립중앙박물관 | 국립중앙박물관 |
 
 근거는 비공개 프로토타입 `src/whatif/simulator/engine.py`의 FACILITIES다. Backend ID는 개정 계약의 예약 ID다. 이 표는7곳의 실제 데이터/anchor/실행 승인 표가 아니다. LG 내부 ID는 포함하지 않는다.

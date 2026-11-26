@@ -4,10 +4,10 @@
     "facility": {
       "lat": null,
       "lon": null,
-      "name": "서울시립 북서울미술관",
+      "name": "예술의전당",
       "region": null,
       "address": null,
-      "facility_id": "FAC_SEMA_BUKSEOUL",
+      "facility_id": "FAC_SAC",
       "facility_type": "OTHER",
       "indoor_outdoor": null
     },
@@ -16,7 +16,7 @@
       "event_type": "EXHIBITION",
       "start_date": "2026-12-07",
       "description": "문서용 합성값이며 실제 AI 계산 결과가 아닙니다.",
-      "facility_id": "FAC_SEMA_BUKSEOUL",
+      "facility_id": "FAC_SAC",
       "program_name": "합성 계약 예시",
       "indoor_outdoor": null,
       "operating_schedule": {

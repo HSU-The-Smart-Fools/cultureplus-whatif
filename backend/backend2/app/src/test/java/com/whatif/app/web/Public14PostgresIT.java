@@ -139,7 +139,7 @@ class Public14PostgresIT {
     ObjectNode input() {
         return (ObjectNode) JSON.readTree("""
             {"program_name":"Synthetic integration test","event_type":"EXHIBITION","description":"Not an actual AI prediction",
-             "facility_id":"FAC_SEMA_BUKSEOUL","start_date":"2026-11-23","end_date":"2026-12-06",
+             "facility_id":"FAC_SAC","start_date":"2026-11-23","end_date":"2026-12-06",
              "operating_schedule":{"days_of_week":["SAT","SUN"],"start_time":"14:00","end_time":"20:00","closed_dates":[]},
              "confirmed_attributes":[]}
             """);
@@ -266,7 +266,7 @@ class Public14PostgresIT {
         assertEquals(1,ai.creates.get());assertEquals(2,ai.results.get());record("transaction_rollback_and_retry",id);
     }
     @Test void unsupportedFacilityIsRejectedBeforeJobCreation() throws Exception {
-        var request=input();request.put("facility_id","FAC_SEMA_PHOTO");
+        var request=input();request.put("facility_id","FAC_NMK");
         var reply=request("POST","/api/v1/simulations",request,"PHASE4A_"+UUID.randomUUID());
         assertEquals(422,reply.status());assertEquals(0,db.queryForObject("select count(*) from simulation",Integer.class));assertEquals(0,ai.creates.get());
     }

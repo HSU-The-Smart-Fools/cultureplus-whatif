@@ -22,10 +22,10 @@ class PythonSimulateClientTest {
     static ObjectNode response(){
         var root=OfficialContractSample.JSON.createObjectNode();root.put("ok",true);root.put("api_version","1.0");root.put("model_version","3.2");root.put("status","COMPLETED");
         var r=root.putObject("result");var p=OfficialContractSample.JSON.valueToTree(result().prediction());r.set("backend_prediction",p);r.put("forecast_origin",expected().forecastOrigin().toString());
-        var plan=r.putObject("plan");plan.put("facility","SeMA_북서울미술관");plan.put("start_date",scenario().startDate().toString());plan.put("end_date",scenario().endDate().toString());
+        var plan=r.putObject("plan");plan.put("facility","SAC_예술의전당");plan.put("start_date",scenario().startDate().toString());plan.put("end_date",scenario().endDate().toString());
         plan.put("program_name",scenario().programName());plan.put("description",scenario().description());
         var sc=OfficialContractSample.JSON.valueToTree(scenario().toJsonTree());plan.set("days_of_week",sc.at("/operating_schedule/days_of_week"));plan.set("closed_dates",sc.at("/operating_schedule/closed_dates"));
-        var sim=r.putObject("simulation");sim.put("status","COMPLETED");sim.putObject("facility").put("id","SeMA_북서울미술관");var sum=sim.putObject("summary");sum.set("baseline_visitors",p.at("/period_summary/baseline_total"));sum.set("with_program_visitors",p.at("/period_summary/with_program_total"));sum.set("delta",p.at("/comparison/absolute_change"));sum.set("delta_pct",p.at("/comparison/percent_change"));
+        var sim=r.putObject("simulation");sim.put("status","COMPLETED");sim.putObject("facility").put("id","SAC_예술의전당");var sum=sim.putObject("summary");sum.set("baseline_visitors",p.at("/period_summary/baseline_total"));sum.set("with_program_visitors",p.at("/period_summary/with_program_total"));sum.set("delta",p.at("/comparison/absolute_change"));sum.set("delta_pct",p.at("/comparison/percent_change"));
         var weeks=sim.putArray("weekly");for(var w:p.get("weekly_predictions")){var v=weeks.addObject();v.set("baseline",w.get("baseline"));v.set("with_program",w.at("/with_program/estimate"));var days=w.at("/week/program_operating_days");v.put("days",days.size());v.set("start",days.get(0));v.set("end",days.get(days.size()-1));v.set("week",w.at("/week/window_index"));}
         return root;
     }

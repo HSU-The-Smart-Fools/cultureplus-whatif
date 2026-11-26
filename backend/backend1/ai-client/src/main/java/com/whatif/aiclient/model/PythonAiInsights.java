@@ -133,7 +133,7 @@ public final class PythonAiInsights {
                 // Only v2's period-total 80% quantiles have reviewed meaning. No fallback inference.
                 var calibration=n.path("calibration");
                 if(!calibration.path("nominal").isNumber() || calibration.path("nominal").decimalValue().compareTo(new BigDecimal("0.8"))!=0
-                        || !text(calibration,"level").matches("(SeMA|NMK)_\\d+d")
+                        || !text(calibration,"level").matches("(SeMA|NMK|SAC)_\\d+d")
                         || !text(calibration,"method").equals("split-conformal, 기간 길이별 log(실측/예측) 분위수 (v2)")) bad();
                 o.put("nominal_level_reported",calibration.path("nominal").decimalValue());
                 o.put("scope","REQUEST_PERIOD_TOTAL_OPERATING_DAYS"); o.put("unit","PERSONS");

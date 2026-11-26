@@ -137,7 +137,7 @@ class PythonSyncPostgresIT {
     SimulationWorker worker(){return new SimulationWorker(new WorkerDependencies(app.getBean(SimulationRepository.class),app.getBean(PlanRepository.class),app.getBean(SimulationResultRepository.class),app.getBean(InternalAiClient.class),app.getBean(AiResultValidator.class),new TransactionTemplate(app.getBean(PlatformTransactionManager.class))),settings,Clock.systemUTC(),true,app.getBean(SyncExecutionStore.class));}
     ObjectNode input(){return (ObjectNode)JSON.readTree("""
         {"program_name":"Synthetic sync integration","event_type":"EXHIBITION","description":"Not a real prediction",
-        "facility_id":"FAC_SEMA_BUKSEOUL","start_date":"2026-11-23","end_date":"2026-12-06",
+        "facility_id":"FAC_SAC","start_date":"2026-11-23","end_date":"2026-12-06",
         "operating_schedule":{"days_of_week":["SAT","SUN"],"start_time":"14:00","end_time":"20:00","closed_dates":[]},"confirmed_attributes":[]}
         """);}
     record Reply(int status,JsonNode body){}
@@ -413,9 +413,9 @@ class PythonSyncPostgresIT {
             for(var v:prediction.get("scenario_runs")){var r=(ObjectNode)v;r.set("model_version",metadata.get("model_version"));r.set("data_snapshot_id",metadata.get("data_snapshot_id"));r.set("feature_set_version",metadata.get("feature_set_version"));r.put("forecast_origin","2026-11-16");}
             var root=JSON.createObjectNode();root.put("ok",true);root.put("api_version","1.0");root.put("model_version","3.2");root.put("status","COMPLETED");
             var r=root.putObject("result");r.set("backend_prediction",prediction);r.put("forecast_origin","2026-11-16");
-            var plan=r.putObject("plan");plan.put("facility","SeMA_북서울미술관");plan.put("start_date","2026-11-23");plan.put("end_date","2026-12-06");plan.putArray("days_of_week").add("SAT").add("SUN");plan.putArray("closed_dates");
+            var plan=r.putObject("plan");plan.put("facility","SAC_예술의전당");plan.put("start_date","2026-11-23");plan.put("end_date","2026-12-06");plan.putArray("days_of_week").add("SAT").add("SUN");plan.putArray("closed_dates");
             plan.set("program_name",request.get("program_name"));plan.set("description",request.get("description"));
-            var sim=r.putObject("simulation");sim.put("status","COMPLETED");sim.putObject("facility").put("id","SeMA_북서울미술관");var sum=sim.putObject("summary");sum.set("baseline_visitors",prediction.at("/period_summary/baseline_total"));sum.set("with_program_visitors",prediction.at("/period_summary/with_program_total"));sum.set("delta",prediction.at("/comparison/absolute_change"));sum.set("delta_pct",prediction.at("/comparison/percent_change"));
+            var sim=r.putObject("simulation");sim.put("status","COMPLETED");sim.putObject("facility").put("id","SAC_예술의전당");var sum=sim.putObject("summary");sum.set("baseline_visitors",prediction.at("/period_summary/baseline_total"));sum.set("with_program_visitors",prediction.at("/period_summary/with_program_total"));sum.set("delta",prediction.at("/comparison/absolute_change"));sum.set("delta_pct",prediction.at("/comparison/percent_change"));
             var weeks=sim.putArray("weekly");for(var v:prediction.get("weekly_predictions")){var w=weeks.addObject();w.set("baseline",v.get("baseline"));w.set("with_program",v.at("/with_program/estimate"));w.set("delta_pct",v.at("/comparison/percent_change"));var days=v.at("/week/program_operating_days");w.put("days",days.size());w.set("start",days.get(0));w.set("end",days.get(days.size()-1));w.set("week",v.at("/week/window_index"));}
             var ex=r.putObject("explain");ex.put("status","COMPLETED");ex.put("baseline",300);ex.put("with_program",330);ex.putArray("drivers");ex.put("model_path","PRIVATE_SENTINEL");
             r.putObject("segments").put("lg_share","PRIVATE_SENTINEL");

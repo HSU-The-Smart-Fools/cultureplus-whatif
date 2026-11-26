@@ -8,8 +8,8 @@
     "plan_id": "PLN_DEMO_001",
     "plan_version": 1,
     "facility": {
-      "facility_id": "FAC_DEMO_001",
-      "name": "가상 데모 문화전시관",
+      "facility_id": "FAC_NMK",
+      "name": "국립중앙박물관",
       "facility_type": "EXHIBITION_HALL",
       "region": "DEMO",
       "address": null,
@@ -21,7 +21,7 @@
       "program_name": "주말 미디어아트 특별전",
       "event_type": "EXHIBITION",
       "description": "주말 오후 실내에서 진행하는 미디어아트 전시",
-      "facility_id": "FAC_DEMO_001",
+      "facility_id": "FAC_NMK",
       "start_date": "2026-11-16",
       "end_date": "2026-11-29",
       "operating_schedule": {

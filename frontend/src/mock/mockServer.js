@@ -5,7 +5,7 @@
    (src/mock/fixtures 에 복사해 둠 → 계약서와 100% 같은 모양)
 
    MOCK이 계산해 주는 조건은 딱 하나입니다 (계약서 README):
-     FAC_DEMO_001 / EXHIBITION / 2026-11-16~29 / SAT,SUN / 14:00~20:00
+     FAC_NMK / EXHIBITION / 2026-11-16~29 / SAT,SUN / 14:00~20:00
    이 밖의 조건은 실제 서버처럼 UNSUPPORTED_MOCK_SCENARIO 로 거절합니다.
    요금·실내외·타깃·설명처럼 저장만 되는 값(STORED)은 바꿔도 같은 숫자가 나옵니다.
 
@@ -34,6 +34,7 @@
 import OPTIONS from './fixtures/01_options.json';
 import FACILITIES from './fixtures/02_facilities.json';
 import FACILITY_DETAIL from './fixtures/03_facility_detail.json';
+const MOCK_FAC = new Set(['FAC_NMK', 'FAC_SAC']);   // 11/26: 지원 시설 두 곳
 import VALIDATE_OK from './fixtures/07_validate_response.json';
 import VALIDATE_NO_DAY from './fixtures/24_validate_business_invalid.json';
 import ACCEPTED from './fixtures/08_simulation_accepted.json';
@@ -73,15 +74,16 @@ export async function getOptions() { offlineCheck(); await wait(); return clone(
 
 export async function getFacilities(keyword = '') {
   offlineCheck(); await wait(120);
-  const k = keyword.trim(), r = clone(FACILITIES);
+  const k = keyword.trim(), r = clone(FACILITIES);   // 11/26: 국립중앙박물관·예술의전당만
   r.facilities = r.facilities.filter(f => !k || f.name.includes(k));
   return r;
 }
 
 export async function getFacility(id) {
   offlineCheck(); await wait(120);
-  if (id !== FACILITY_DETAIL.facility_id) fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
-  return clone(FACILITY_DETAIL);
+  const f = FACILITIES.facilities.find(x => x.facility_id === id);
+  if (!f) fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
+  return { ...clone(FACILITY_DETAIL), ...clone(f) };
 }
 
 /* ---------- 요청 본문 검사: 계약서 ScenarioInput 규칙 (실제 서버라면 400) ---------- */
@@ -118,10 +120,10 @@ function operatingDays(b) {
   return out;
 }
 /* MOCK 고정 조건. closed_dates가 비어 있지 않으면 조건이 바뀐 것 → 예측 불가 (가이드 2장) */
-const isMockScenario = b => !(b.operating_schedule.closed_dates || []).length && b.facility_id === 'FAC_DEMO_001' && b.event_type === 'EXHIBITION' && b.start_date === '2026-11-16' && b.end_date === '2026-11-29'
+const isMockScenario = b => !(b.operating_schedule.closed_dates || []).length && MOCK_FAC.has(b.facility_id) && b.event_type === 'EXHIBITION' && b.start_date === '2026-11-16' && b.end_date === '2026-11-29'
   && [...b.operating_schedule.days_of_week].sort().join() === 'SAT,SUN'
   && b.operating_schedule.start_time === '14:00' && b.operating_schedule.end_time === '20:00';
-const MOCK_RULE = '연동 시험용 Mock은 정해진 조건(가상 데모 문화전시관 · 전시 · 2026-11-16~29 · 토·일 · 14:00~20:00 · 특정 휴무일 없음)만 계산합니다.';
+const MOCK_RULE = '연동 시험용 Mock은 정해진 조건(국립중앙박물관 · 전시 · 2026-11-16~29 · 토·일 · 14:00~20:00 · 특정 휴무일 없음)만 계산합니다.';
 
 /* ---------- P04 설명 구조화 → DRAFT Plan (브라우저 저장소에 보관) ---------- */
 const PLAN_KEY = 'whatif.mock.plans';
@@ -156,7 +158,7 @@ function sealPlan(id) { const p = loadPlans(); if (p[id]) { p[id].sealed = true;
 /* ---------- P05 사전 검증 ---------- */
 export async function validate(b) {
   offlineCheck(); await wait(300); checkBody(b);
-  if (b.facility_id !== 'FAC_DEMO_001') fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
+  if (!MOCK_FAC.has(b.facility_id)) fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
   checkPlan(b, false);
   if (b.start_date > b.end_date) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'INVALID_PERIOD', message: '시작일이 종료일보다 늦습니다.', field: 'start_date' }] };
   if (b.operating_schedule.start_time != null && b.operating_schedule.start_time >= b.operating_schedule.end_time) return { ...clone(VALIDATE_NO_DAY), issues: [{ code: 'INVALID_TIME', message: '종료 시각은 시작 시각보다 늦어야 합니다.', field: 'operating_schedule.end_time' }] };
@@ -180,7 +182,7 @@ export async function startSimulation(b, idemKey) {
     if (same.body !== body) fail(409, 'IDEMPOTENCY_CONFLICT', '같은 실행 키로 다른 내용을 보냈습니다.');
     return clone(same.accepted);                      // 처음 응답을 그대로 돌려줌 (중복 접수 없음)
   }
-  if (b.facility_id !== 'FAC_DEMO_001') fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
+  if (!MOCK_FAC.has(b.facility_id)) fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
   checkPlan(b, true);
   if (!operatingDays(b).length) fail(422, 'INVALID_SCENARIO', '기간 안에 선택한 운영요일이 없습니다.', 'operating_schedule.days_of_week', { issues: VALIDATE_NO_DAY.issues });
   if (!isMockScenario(b)) fail(422, 'UNSUPPORTED_MOCK_SCENARIO', MOCK_RULE);

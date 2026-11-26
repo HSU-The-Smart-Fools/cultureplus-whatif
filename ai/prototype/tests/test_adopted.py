@@ -39,7 +39,9 @@ def main():
     ok("A3 국중박: 기존 블록 유지", all(k in r for k in ("simulation", "decision_card", "duration_options", "best_windows")))
     sac = api.run({"facility": "예술의전당", "venue": "자유소극장", "period": "2024.04.10~2024.05.12", "program_name": "실종법칙", "interview": False})
     b = sac["result"].get("adopted", {})
-    ok("A4 예술의전당: 기존 상태 유지(UNSUPPORTED 등)", sac["ok"] and sac["result"].get("status") in ("UNSUPPORTED", "SCALE_BENCHMARK", "REFERENCE_ESTIMATE"))
+    sr = sac["result"]; wk = (sr.get("simulation") or {}).get("weekly") or []
+    ok("A4 예술의전당: 완료 결과(국중박과 같은 모양)", sac["ok"] and sr.get("status") == "COMPLETED" and sr["plan"]["facility"] == "SAC_예술의전당"
+       and sr["simulation"]["facility"]["id"] == "SAC_예술의전당" and wk and all(w["with_program"] % 10 == 0 for w in wk))
     need = FEATS if LG_OK else FEATS[:1] + FEATS[2:7]
     for nm, blk in (("국중박", a), ("예술의전당", b)):
         miss = [f for f in need if not (blk.get("features") or {}).get(f)]

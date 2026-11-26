@@ -22,7 +22,7 @@ public final class OfficialContractSample {
     private OfficialContractSample() { }
     public static NormalizedScenario scenario() {
         return new BasicScenarioValidator().validate(new ScenarioInput("계약 시험 전시", "EXHIBITION", "계약 시험 입력",
-                "FAC_SEMA_BUKSEOUL", "2026-11-16", "2026-11-29",
+                "FAC_SAC", "2026-11-16", "2026-11-29",
                 new ScenarioInput.Schedule(List.of("SAT", "SUN"), "14:00", "20:00", null),
                 null, null, null, null, null, null)).normalized();
     }

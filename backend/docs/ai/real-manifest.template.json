@@ -15,9 +15,9 @@
   "source_cutoffs": [],
   "facilities": [
     {
-      "facility_id": "FAC_SEMA_BUKSEOUL",
-      "model_facility_key": "SeMA_북서울미술관",
-      "display_name": "서울시립 북서울미술관",
+      "facility_id": "FAC_SAC",
+      "model_facility_key": "SAC_예술의전당",
+      "display_name": "예술의전당",
       "facility_type": "OTHER",
       "supported": false,
       "reason_code": "MANIFEST_NOT_VERIFIED",

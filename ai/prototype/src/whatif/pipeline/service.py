@@ -609,7 +609,15 @@ def run(*args, **kwargs) -> dict:
     """Entry point. Adds input-interpretation notices (unsupported goal, holiday closures, closed dates) to the output
     and the report so the user sees exactly how the input was read."""
     venue, n_sessions = kwargs.pop("venue", None), kwargs.pop("n_sessions", None)
-    out = _run_core(*args, **kwargs)
+    fac_text = kwargs.get("facility", args[0] if args else "")
+    from whatif import adopted as _adopted
+    if _adopted.parse_adopted_facility(fac_text) == "SAC":   # 예술의전당 공연장: 채택 모델로 완료 결과(국중박과 같은 모양)
+        from whatif.adopted import sac_service
+        out = sac_service.run(fac_text, kwargs.get("period", args[1] if len(args) > 1 else ""), kwargs.get("closed", "") or "",
+                              kwargs.get("goal", "") or "", kwargs.get("program_name"), kwargs.get("description"), kwargs.get("fee"),
+                              bool(kwargs.get("include_program_attendance")), venue, n_sessions)
+    else:
+        out = _run_core(*args, **kwargs)
     try:   # 채택 기능(adopted) 블록 추가 — 기존 필드는 그대로, 오류가 나도 기존 응답 유지
         from whatif import adopted
         adopted.attach(out, kwargs.get("facility", args[0] if args else ""), kwargs.get("program_name"), bool(kwargs.get("interview", True)),

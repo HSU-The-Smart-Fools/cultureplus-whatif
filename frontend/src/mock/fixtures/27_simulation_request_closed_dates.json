@@ -2,7 +2,7 @@
   "program_name": "휴무일 지정 예시",
   "event_type": "EXHIBITION",
   "description": "주말 오후 실내에서 진행하는 미디어아트 전시",
-  "facility_id": "FAC_DEMO_001",
+  "facility_id": "FAC_NMK",
   "start_date": "2026-11-16",
   "end_date": "2026-11-29",
   "operating_schedule": {

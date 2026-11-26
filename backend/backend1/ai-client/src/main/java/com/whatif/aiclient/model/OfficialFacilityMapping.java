@@ -9,18 +9,12 @@ import java.util.Set;
 /** Reserved identifiers are mappings, not proof of model/data availability or public catalog coverage. */
 public final class OfficialFacilityMapping {
     public static final Map<String, String> KEYS = Map.of(
-            "FAC_SEMA_SEOSOMUN_MAIN", "SeMA_서소문본관", "FAC_SEMA_BUKSEOUL", "SeMA_북서울미술관",
-            "FAC_SEMA_NAMSEOUL", "SeMA_남서울미술관", "FAC_SEMA_ARCHIVE", "SeMA_미술아카이브",
-            "FAC_SEMA_NJP_MEMORIAL", "SeMA_백남준기념관", "FAC_SEMA_PHOTO", "SeMA_사진미술관",
-            "FAC_NMK", "NMK_국립중앙박물관");
+            "FAC_NMK", "NMK_국립중앙박물관", "FAC_SAC", "SAC_예술의전당");   // 11/26: 국립중앙박물관(전시)·예술의전당 공연장(공연)만
     private OfficialFacilityMapping() { }
 
-    /** Display names copied from prototype engine.py FACILITIES, not inferred geocoding. */
+    /** Display names sent to Python (service.py parse_facility · adopted.parse_adopted_facility). */
     public static final Map<String, String> NAMES = Map.of(
-            "FAC_SEMA_SEOSOMUN_MAIN", "서울시립미술관 서소문본관", "FAC_SEMA_BUKSEOUL", "서울시립 북서울미술관",
-            "FAC_SEMA_NAMSEOUL", "서울시립 남서울미술관", "FAC_SEMA_ARCHIVE", "서울시립 미술아카이브",
-            "FAC_SEMA_NJP_MEMORIAL", "백남준기념관(백남준을 기억하는 집)", "FAC_SEMA_PHOTO", "서울시립 사진미술관",
-            "FAC_NMK", "국립중앙박물관");
+            "FAC_NMK", "국립중앙박물관", "FAC_SAC", "예술의전당");
 
     /** Trusted deployment metadata; never build this from the AI response being validated. */
     public record Support(String facilityId, String snapshotId, String modelVersion,

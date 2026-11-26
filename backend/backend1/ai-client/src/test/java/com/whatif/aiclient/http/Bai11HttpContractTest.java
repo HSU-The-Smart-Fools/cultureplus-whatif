@@ -39,7 +39,7 @@ class Bai11HttpContractTest {
         assertEquals("POST",recorded.method()); assertEquals("/internal/ai/v1/simulation-jobs",recorded.rawPath());
         assertEquals(AiJson.MAPPER.valueToTree(scenario().toJsonTree()),body.get("simulation_request"));
         assertEquals("14:00",body.at("/simulation_request/operating_schedule/start_time").asString());
-        assertEquals("FAC_SEMA_BUKSEOUL",body.at("/simulation_request/facility_id").asString());
+        assertEquals("FAC_SAC",body.at("/simulation_request/facility_id").asString());
         assertFalse(body.get("simulation_request").has("facility_name"),"Exact catalog ID; no fuzzy name conversion");
         assertEquals(RID,recorded.headers().getFirst("X-Request-Id"));
     }

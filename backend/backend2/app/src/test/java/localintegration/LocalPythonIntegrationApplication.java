@@ -47,7 +47,7 @@ import java.sql.DriverManager;
 public class LocalPythonIntegrationApplication {
  static final JsonMapper JSON=JsonMapper.builder().build();
  static final HttpClient HTTP=HttpClient.newHttpClient();
- static final String FAC="FAC_SEMA_BUKSEOUL";
+ static final String FAC="FAC_SAC";
  static String model,snapshot;
  static final LocalDate START=LocalDate.parse("2026-11-23"),END=LocalDate.parse("2026-12-06");
  static OfficialFacilityMapping.Support support(){return new OfficialFacilityMapping.Support(FAC,snapshot,model,START,END,Set.of(),Set.of(),false);}
@@ -119,7 +119,7 @@ public class LocalPythonIntegrationApplication {
    require(db.queryForObject("select count(*) from flyway_schema_history where success and version is not null",Integer.class)==5,"Expected five migrations");
    var input=JSON.readTree("""
     {"program_name":"Local unverified real-model test","event_type":"EXHIBITION","description":"Technical integration only",
-    "facility_id":"FAC_SEMA_BUKSEOUL","start_date":"2026-11-23","end_date":"2026-12-06",
+    "facility_id":"FAC_SAC","start_date":"2026-11-23","end_date":"2026-12-06",
     "operating_schedule":{"days_of_week":["SAT","SUN"],"start_time":"14:00","end_time":"20:00","closed_dates":[]},"confirmed_attributes":[]}
     """);
    String key="LOCAL_TEST_"+UUID.randomUUID();var accepted=http(8080,"/api/v1/simulations",input,key,202);String id=accepted.get("simulation_id").asString();

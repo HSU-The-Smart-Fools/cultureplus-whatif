@@ -1,8 +1,8 @@
 {
-  "facility_id": "FAC_DEMO_001",
-  "name": "가상 데모 문화전시관",
-  "facility_type": "EXHIBITION_HALL",
-  "region": "DEMO",
+  "facility_id": "FAC_NMK",
+  "name": "국립중앙박물관",
+  "facility_type": "MUSEUM",
+  "region": "서울 용산구",
   "address": null,
   "lat": null,
   "lon": null,

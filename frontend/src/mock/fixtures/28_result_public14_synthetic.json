@@ -8,8 +8,8 @@
     "plan_id": "plan_contract_test",
     "plan_version": 1,
     "facility": {
-      "facility_id": "FAC_SEMA_BUKSEOUL",
-      "name": "서울시립 북서울미술관",
+      "facility_id": "FAC_NMK",
+      "name": "국립중앙박물관",
       "facility_type": "ART_MUSEUM",
       "region": null,
       "address": null,
@@ -21,7 +21,7 @@
       "program_name": "계약 시험 전시",
       "event_type": "EXHIBITION",
       "description": "합성 계약 시험이며 실제 예측이 아닙니다.",
-      "facility_id": "FAC_SEMA_BUKSEOUL",
+      "facility_id": "FAC_NMK",
       "start_date": "2026-11-16",
       "end_date": "2026-11-29",
       "operating_schedule": {

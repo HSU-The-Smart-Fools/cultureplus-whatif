@@ -12,7 +12,7 @@ class PythonSyncPublicContractTest {
     static final tools.jackson.databind.json.JsonMapper JSON=Public14TestData.JSON;
     static ObjectNode sample(){
         var canonical=Public14TestData.sample();var source=JSON.createObjectNode();var sim=source.putObject("simulation");
-        sim.put("status","COMPLETED");sim.putObject("facility").put("id","SeMA_북서울미술관");
+        sim.put("status","COMPLETED");sim.putObject("facility").put("id","SAC_예술의전당");
         var summary=sim.putObject("summary");summary.put("baseline_visitors",300);summary.put("with_program_visitors",340);summary.put("delta",30);summary.put("delta_pct",10);
         source.putObject("program_attendance").put("predicted",80);
         var weeks=sim.putArray("weekly");for(var w:canonical.get("weekly_predictions")){

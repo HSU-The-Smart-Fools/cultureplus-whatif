@@ -376,10 +376,10 @@ export async function initInput() {
   try { INPUT.policy = parseInputPolicy(await getInputPolicy()); applyPlanningWindow(INPUT.policy); }
   catch { INPUT.policy = null; }
   /* 시연용 예시 입력 = 계약서 Mock 공통 시나리오 (examples/06). 실서비스에서는 빈 칸으로 시작
-     FAC_DEMO_001 · 전시 · 2026-11-16~29 · 토·일 · 14~20시 · 유료 성인 5,000원 · 실내 · 20·30대 */
+     FAC_NMK · 전시 · 2026-11-16~29 · 토·일 · 14~20시 · 유료 성인 5,000원 · 실내 · 20·30대 */
   if (!S.place && USE_MOCK) {   // 예시 값은 Mock(연동 시험)에서만. REAL은 빈 입력으로 시작 (고정 기간이 이미 지난 날짜라서)
-    /* 시설이 여럿이어도 MOCK 고정 시설(FAC_DEMO_001)을 고름. 없으면 비워 두고 사용자가 검색 */
-    try { const { facilities } = await getFacilities(''); S.place = facilities.find(f => f.facility_id === 'FAC_DEMO_001') || null; } catch { /* 검색으로 다시 고르면 됨 */ }
+    /* 시설이 여럿이어도 MOCK 고정 시설(FAC_NMK)을 고름. 없으면 비워 두고 사용자가 검색 */
+    try { const { facilities } = await getFacilities(''); S.place = facilities.find(f => f.facility_id === 'FAC_NMK') || null; } catch { /* 검색으로 다시 고르면 됨 */ }
     if (S.place) loadDetail();
     $('pname').value = '주말 미디어아트 특별전';
     $('pdesc').value = '주말 오후 실내에서 진행하는 미디어아트 전시';

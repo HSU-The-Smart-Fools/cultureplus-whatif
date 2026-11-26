@@ -26,7 +26,7 @@ globalThis.matchMedia=()=>({matches:true});globalThis.location={search:''};
 const fields={pname:{value:'프로젝트 이름'},pdesc:{value:''}};
 globalThis.document={getElementById:id=>fields[id]};
 const {S,INPUT,toScenarioInput}=await import('../src/core.js');
-Object.assign(S,{place:{facility_id:'FAC_DEMO_001'},etype:'EXHIBITION',start:new Date(2026,10,16),end:new Date(2026,10,29),offW:new Set([1,2,3,4,5]),feeType:'FREE'});
+Object.assign(S,{place:{facility_id:'FAC_NMK'},etype:'EXHIBITION',start:new Date(2026,10,16),end:new Date(2026,10,29),offW:new Set([1,2,3,4,5]),feeType:'FREE'});
 test('new form has no default times',()=>{assert.equal(S.t0,null);assert.equal(S.t1,null);});
 test('daily actual scenario serialization omits hidden times and preserves empty description',()=>{
  INPUT.policy=parseInputPolicy(daily);S.t0=840;S.t1=1200;const b=JSON.parse(JSON.stringify(toScenarioInput()));assert.equal(b.description,'');assert(!('start_time'in b.operating_schedule));assert(!('end_time'in b.operating_schedule));

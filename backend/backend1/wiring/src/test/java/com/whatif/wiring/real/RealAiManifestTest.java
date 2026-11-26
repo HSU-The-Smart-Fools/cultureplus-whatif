@@ -23,14 +23,14 @@ class RealAiManifestTest {
     @Test void mapsApprovedCatalogWithoutInventingCultureplusCoverage() throws Exception {
         var manifest=RealAiManifest.load(ManifestSample.create(temp)); var catalog=new RealFacilityCatalog(manifest.facilities());
         assertEquals(2,catalog.all().size()); assertEquals(1,catalog.search(null,null,null,true).size());
-        var north=catalog.find("FAC_SEMA_BUKSEOUL").orElseThrow();
-        assertEquals("서울시립 북서울미술관",north.snapshot().name()); assertTrue(north.snapshot().supported());
+        var north=catalog.find("FAC_SAC").orElseThrow();
+        assertEquals("예술의전당",north.snapshot().name()); assertTrue(north.snapshot().supported());
         assertNull(north.snapshot().lat()); assertNull(north.snapshot().address());
         assertNull(north.coverage().aggregationUnit()); assertEquals(RealFacilityCatalog.COVERAGE_REASON,north.coverage().reasonCode());
-        assertFalse(catalog.find("FAC_SEMA_PHOTO").orElseThrow().snapshot().supported());
+        assertFalse(catalog.find("FAC_NMK").orElseThrow().snapshot().supported());
         assertTrue(catalog.find("UNKNOWN").isEmpty()); assertTrue(catalog.find("FAC_DEMO_001").isEmpty());
         assertNull(manifest.rejection(ManifestSample.scenario(),LocalDate.parse("2026-11-15")));
-        assertEquals("UNSUPPORTED_FACILITY",manifest.rejection(ManifestSample.facility("FAC_SEMA_PHOTO"),LocalDate.parse("2026-11-15")));
+        assertEquals("UNSUPPORTED_FACILITY",manifest.rejection(ManifestSample.facility("FAC_NMK"),LocalDate.parse("2026-11-15")));
         assertThrows(UnsupportedOperationException.class,()->manifest.facilities().clear());
     }
     @Test void rejectsFilesChangedAfterManifestWasWritten() throws Exception {
@@ -57,7 +57,7 @@ class RealAiManifestTest {
             new Bad("wrong unit",m->((ObjectNode)m.get("target_definition")).put("unit","VISITS")),
             new Bad("wrong target",m->((ObjectNode)m.get("target_definition")).put("target","FACILITY_INFLOW")),
             new Bad("unknown ID",m->facility(m).put("facility_id","INVENTED")),
-            new Bad("wrong branch",m->facility(m).put("model_facility_key","SeMA_남서울미술관")),
+            new Bad("wrong branch",m->facility(m).put("model_facility_key","NMK_국립중앙박물관")),
             new Bad("wrong display name",m->facility(m).put("display_name","임의 시설")),
             new Bad("unverified asof",m->((ObjectNode)facility(m).get("evidence")).put("as_of_verified",false)),
             new Bad("anchor outside training",m->((ObjectNode)facility(m).get("evidence")).put("anchor_end","2026-11-30")),

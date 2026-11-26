@@ -59,7 +59,7 @@ class OfficialPredictionValidatorTest {
         assertFalse(check.ok()); assertTrue(check.violations().stream().anyMatch(v->v.contains("operating_days")));
     }
     @Test void mappingMetadataIsImmutableAndNotFuzzyMatched() {
-        assertEquals("SeMA_북서울미술관",com.whatif.aiclient.model.OfficialFacilityMapping.KEYS.get("FAC_SEMA_BUKSEOUL"));
+        assertEquals("SAC_예술의전당",com.whatif.aiclient.model.OfficialFacilityMapping.KEYS.get("FAC_SAC"));
         assertNull(com.whatif.aiclient.model.OfficialFacilityMapping.KEYS.get("북서울"));
         assertThrows(UnsupportedOperationException.class,()->com.whatif.aiclient.model.OfficialFacilityMapping.KEYS.put("unknown","unknown"));
         assertThrows(IllegalArgumentException.class,()->new EnvelopeAiResultValidator(List.of(support(),support())));

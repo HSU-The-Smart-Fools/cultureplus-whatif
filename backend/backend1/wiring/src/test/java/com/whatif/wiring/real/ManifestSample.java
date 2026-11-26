@@ -45,8 +45,8 @@ public final class ManifestSample {
             source.put("available_at","2026-11-15T00:00:00+09:00"); source.put("snapshot_id",root.get("data_snapshot_id").asString());
         }
         var facilities=root.putArray("facilities");
-        var f=facilities.addObject(); f.put("facility_id","FAC_SEMA_BUKSEOUL"); f.put("model_facility_key","SeMA_북서울미술관");
-        f.put("display_name","서울시립 북서울미술관"); f.put("facility_type","ART_MUSEUM"); f.put("supported",true); f.putNull("reason_code");
+        var f=facilities.addObject(); f.put("facility_id","FAC_SAC"); f.put("model_facility_key","SAC_예술의전당");
+        f.put("display_name","예술의전당"); f.put("facility_type","ART_MUSEUM"); f.put("supported",true); f.putNull("reason_code");
         var location=f.putObject("location"); for(String key:List.of("region","address","lat","lon","indoor_outdoor")) location.putNull(key);
         var evidence=f.putObject("evidence"); evidence.put("observed_start","2025-01-01"); evidence.put("observed_end","2026-11-14");
         evidence.put("anchor_start","2026-11-01"); evidence.put("anchor_end","2026-11-14"); evidence.put("as_of_verified",true);
@@ -54,8 +54,8 @@ public final class ManifestSample {
         c.put("min_days",7); c.put("max_days",14); c.put("max_forecast_days",14);
         c.putArray("operating_weekdays").add("SAT").add("SUN"); c.putArray("closed_weekdays"); c.putArray("closed_dates");
         c.putArray("event_types").add("EXHIBITION"); c.put("period_interval_validated",false); f.set("limitations",JSON.valueToTree(LIMITS));
-        var disabled=f.deepCopy(); disabled.put("facility_id","FAC_SEMA_PHOTO"); disabled.put("model_facility_key","SeMA_사진미술관");
-        disabled.put("display_name","서울시립 사진미술관"); disabled.put("supported",false); disabled.put("reason_code","MODEL_NOT_APPROVED");
+        var disabled=f.deepCopy(); disabled.put("facility_id","FAC_NMK"); disabled.put("model_facility_key","NMK_국립중앙박물관");
+        disabled.put("display_name","국립중앙박물관"); disabled.put("supported",false); disabled.put("reason_code","MODEL_NOT_APPROVED");
         disabled.putNull("capabilities"); disabled.putNull("evidence"); facilities.add(disabled);
         resignMetadata(root);
         return root;
@@ -66,7 +66,7 @@ public final class ManifestSample {
     public static Path create(Path directory) throws IOException { return write(directory,document(directory)); }
     public static NormalizedScenario scenario() {
         return new BasicScenarioValidator().validate(new ScenarioInput("계약 시험 전시","EXHIBITION","합성 시험 조건",
-                "FAC_SEMA_BUKSEOUL","2026-11-16","2026-11-29",new ScenarioInput.Schedule(List.of("SAT","SUN"),"14:00","20:00",null),
+                "FAC_SAC","2026-11-16","2026-11-29",new ScenarioInput.Schedule(List.of("SAT","SUN"),"14:00","20:00",null),
                 null,null,null,null,null,null)).normalized();
     }
     public static NormalizedScenario facility(String id) {

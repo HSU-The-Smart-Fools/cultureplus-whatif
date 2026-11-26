@@ -58,8 +58,8 @@ class RealWiringTest {
             assertInstanceOf(ManifestAiClient.class,ctx.getBean(InternalAiClient.class));
             var catalog=ctx.getBean(FacilityCatalog.class); assertInstanceOf(RealFacilityCatalog.class,catalog);
             assertEquals(1,ctx.getBeansOfType(InternalAiClient.class).size()); assertEquals(1,ctx.getBeansOfType(AiResultValidator.class).size());
-            assertTrue(catalog.find("FAC_SEMA_BUKSEOUL").orElseThrow().snapshot().supported());
-            assertFalse(catalog.find("FAC_SEMA_PHOTO").orElseThrow().snapshot().supported()); assertTrue(catalog.find("FAC_DEMO_001").isEmpty());
+            assertTrue(catalog.find("FAC_SAC").orElseThrow().snapshot().supported());
+            assertFalse(catalog.find("FAC_NMK").orElseThrow().snapshot().supported()); assertTrue(catalog.find("FAC_DEMO_001").isEmpty());
             assertEquals(1,catalog.search(null,null,null,true).size());
         }
     }
@@ -67,9 +67,9 @@ class RealWiringTest {
         var p=properties(ManifestSample.create(temp));p.put("whatif.ai.client","python-sync");p.put("whatif.ai.contract","PYTHON-SIMULATE-1.0-COMPAT");p.put("whatif.ai.sync-compatibility-reviewed",true);p.put("whatif.ai.read-timeout","75s");
         try(var ctx=context(p)){
             var client=ctx.getBean(InternalAiClient.class);assertInstanceOf(com.whatif.aiclient.api.SynchronousAiClient.class,client);
-            var response=client.validate(request("FAC_SEMA_BUKSEOUL"),"SYNC_TEST");assertTrue(response.predictable());
+            var response=client.validate(request("FAC_SAC"),"SYNC_TEST");assertTrue(response.predictable());
             assertTrue(response.inputs().stream().anyMatch(i->i.field().equals("operating_schedule")&&i.reasonCode().equals("DAILY_GRAIN_ONLY")));
-            assertFalse(client.validate(request("FAC_SEMA_PHOTO"),"SYNC_TEST").predictable());
+            assertFalse(client.validate(request("FAC_NMK"),"SYNC_TEST").predictable());
             assertThrows(UnsupportedOperationException.class,()->client.getJobStatus("NOT_A_JOB","SYNC_TEST"));
         }
         p.put("whatif.ai.manifest",temp.resolve("missing").toString());assertThrows(RuntimeException.class,()->context(p));
@@ -147,7 +147,7 @@ class RealWiringTest {
     @Test void unsupportedInputsAreRejectedBeforeAnyNetworkCall() throws Exception {
         try(var ctx=context(properties(ManifestSample.create(temp)))) {
             var client=ctx.getBean(InternalAiClient.class);
-            for(String id:List.of("UNKNOWN","FAC_SEMA_PHOTO")) {
+            for(String id:List.of("UNKNOWN","FAC_NMK")) {
                 var result=client.validate(request(id),"req_local"); assertFalse(result.predictable());
                 assertFalse(result.facilitySupported()); assertEquals("UNSUPPORTED_FACILITY",result.issues().getFirst().code());
             }
@@ -203,8 +203,8 @@ class RealWiringTest {
             var props=properties(path);props.put("whatif.ai.base-url","http://127.0.0.1:"+server.getAddress().getPort());
             try(var ctx=context(props)) {
                 var client=ctx.getBean(InternalAiClient.class);assertEquals(0,calls.get());
-                var response=client.validate(request("FAC_SEMA_BUKSEOUL"),"request");assertTrue(response.predictable());assertEquals(model,response.modelVersion());
-                wrong.set(true);var failure=assertThrows(AiClientException.class,()->client.validate(request("FAC_SEMA_BUKSEOUL"),"request"));
+                var response=client.validate(request("FAC_SAC"),"request");assertTrue(response.predictable());assertEquals(model,response.modelVersion());
+                wrong.set(true);var failure=assertThrows(AiClientException.class,()->client.validate(request("FAC_SAC"),"request"));
                 assertEquals(ApiErrorCode.AI_RESPONSE_INVALID,failure.code());assertEquals(2,calls.get());
             }
         } finally {server.stop(0);}
