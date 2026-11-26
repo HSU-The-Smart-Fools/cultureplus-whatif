@@ -48,3 +48,6 @@ whatif-venv/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ── 채택 기능(adopted) 비공개 자료: 블로그 후기 원문(제3자 글) ──
+assets/data/private_*

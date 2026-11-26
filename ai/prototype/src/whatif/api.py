@@ -27,7 +27,8 @@ from . import config as C
 _LOCK = threading.RLock()
 
 FIELDS = {"facility": str, "period": str, "closed": str, "goal": str, "program_name": str, "description": str,
-          "fee": str, "interview": bool, "n_personas": int, "include_program_attendance": bool}
+          "fee": str, "interview": bool, "n_personas": int, "include_program_attendance": bool,
+          "venue": str, "n_sessions": int}   # 채택 기능(adopted) 선택 입력: 예술의전당 공연장 이름(예: 자유소극장), 공연 회차·전시 운영일 수
 REQUIRED = ("facility", "period")
 MAX_TEXT = 1000
 
@@ -129,6 +130,11 @@ def warmup() -> dict:
     t0 = time.time()
     r1 = run({"facility": "국립중앙박물관", "period": "2027.7.1~2027.7.14", "interview": False})
     r2 = run({"facility": "서울역사박물관", "period": "2027.7.1~2027.7.14", "interview": False})
+    try:   # 채택 기능(adopted): 예술의전당 공연장 모델도 미리 적재(국중박은 r1 에서 적재됨)
+        from .adopted.facmodel import facility as _adopted_facility
+        _adopted_facility("SAC")
+    except Exception:  # noqa: BLE001
+        pass
     return {"ok": bool(r1.get("ok") and r2.get("ok")), "elapsed_sec": round(time.time() - t0, 1),
             "checked": [r1.get("status"), r2.get("status")]}
 

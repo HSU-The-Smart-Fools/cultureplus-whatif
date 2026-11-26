@@ -608,7 +608,14 @@ _run_core = run
 def run(*args, **kwargs) -> dict:
     """Entry point. Adds input-interpretation notices (unsupported goal, holiday closures, closed dates) to the output
     and the report so the user sees exactly how the input was read."""
+    venue, n_sessions = kwargs.pop("venue", None), kwargs.pop("n_sessions", None)
     out = _run_core(*args, **kwargs)
+    try:   # 채택 기능(adopted) 블록 추가 — 기존 필드는 그대로, 오류가 나도 기존 응답 유지
+        from whatif import adopted
+        adopted.attach(out, kwargs.get("facility", args[0] if args else ""), kwargs.get("program_name"), bool(kwargs.get("interview", True)),
+                       venue, n_sessions, int(kwargs.get("n_personas") or 8))
+    except Exception as ex:  # noqa: BLE001
+        out.setdefault("adopted", {"status": "ERROR", "error": f"{type(ex).__name__}: {str(ex)[:200]}"})
     p = out.get("parsed_input", {})
     notes = ([p["facility"]["note"]] if (p.get("facility") or {}).get("note") else []) + list((p.get("goal") or {}).get("notes", []))         + list((p.get("closed") or {}).get("notes", []))
     per_ = p.get("period") or {}
