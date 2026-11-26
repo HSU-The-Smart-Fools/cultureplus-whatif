@@ -22,7 +22,8 @@ export const TODAY = (() => { const d = new Date(); return new Date(d.getFullYea
 /* Server planning window wins. This is a horizon, not the maximum program duration. */
 export let MIND = TODAY;
 export let MAXD = new Date(TODAY.getFullYear()+1,TODAY.getMonth(),Math.min(TODAY.getDate(),new Date(TODAY.getFullYear()+1,TODAY.getMonth()+1,0).getDate()));
-export function applyPlanningWindow(policy){const w=policy?.forecast_window;if(!w)return;MIND=parseD(w.first_date);MAXD=parseD(w.last_date);}
+/* 백엔드는 시작일이 오늘(서울)보다 뒤여야 받음. 서버 창의 첫날이 이미 지났으면 내일부터 선택 가능 */
+export function applyPlanningWindow(policy){const w=policy?.forecast_window;if(!w)return;const f=parseD(w.first_date),tm=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+1);MIND=f>tm?f:tm;MAXD=parseD(w.last_date);}
 export const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // API용 YYYY-MM-DD
 export const fmtD = d => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 export const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
