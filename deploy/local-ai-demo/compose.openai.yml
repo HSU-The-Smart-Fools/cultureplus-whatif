@@ -7,8 +7,8 @@ services:
       DEMO_OPENAI_INTERVIEW_ENABLED: "true"
       DEMO_OPENAI_API_KEY_FILE: /run/private/openai_api_key
       DEMO_OPENAI_MODEL: ${DEMO_OPENAI_MODEL:-gpt-6-luna}
-      DEMO_OPENAI_MAX_CALLS: "10"
-      DEMO_OPENAI_MAX_COST_USD: "0.30"
+      DEMO_OPENAI_MAX_CALLS: "3"
+      DEMO_OPENAI_MAX_COST_USD: "0.05"
       DEMO_OPENAI_TIMEOUT_MS: "90000"
       DEMO_OPENAI_PROXY_PORT: "8011"
     volumes:
