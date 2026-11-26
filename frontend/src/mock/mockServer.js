@@ -27,6 +27,7 @@
      ?mock=compat2    compat.2 + ai_insights 전체 블록 (합성값)
      ?mock=localtest2 local-test.2 봉투 + compat.2 전체 블록 (합성값)
      ?mock=compat2all compat.2 + 백엔드가 지금은 보류하는 블록까지 전부 (합성값 · 화면 준비 확인용)
+     ?mock=adopted    compat.2 + 채택 기능 블록(adopted: 국립중앙박물관 2024 인디언전 실제 AI 계산값) — 11/26 결과 화면 확인용
      ?mock=stress     긴 문구·큰 숫자·26주·서울 밖 지역·모르는 코드 (화면 깨짐 확인용 합성값)
      ?mock=compat2min 백엔드 공개 예시 그대로 (blocks 일부만: explain·checks·uncertainty)
    ========================================================= */
@@ -46,6 +47,7 @@ import RESULT_COMPAT from './fixtures/29_result_python_sync_compat_synthetic.jso
 import RESULT_LOCAL from './fixtures/30_result_local_test_synthetic.json';
 import RESULT_COMPAT2 from './fixtures/31_result_compat2_full_synthetic.json';
 import RESULT_COMPAT2_ALL from './fixtures/35_result_compat2_all_blocks_synthetic.json';
+import RESULT_ADOPTED from './fixtures/37_result_compat2_adopted_nmk.json';
 import RESULT_STRESS from './fixtures/36_result_compat2_stress_synthetic.json';
 import RESULT_LOCAL2 from './fixtures/32_result_local_test2_full_synthetic.json';
 import RESULT_COMPAT2_MIN from './fixtures/33_result_compat2_backend_example.json';
@@ -230,13 +232,14 @@ export async function getResult(id) {
   if (st === 'UNSUPPORTED') fail(422, 'UNSUPPORTED_TARGET_WEEK', 'P07 status.error.code 와 같은 코드');
   if (st !== 'COMPLETED') fail(409, 'RESULT_NOT_READY', '아직 결과가 준비되지 않았습니다.');
   /* 결과 모양 시험: 주소의 ?mock= 값이 결과 형식이면 그걸 우선 (예전 검증을 이어 보는 중에 주소만 바꿔도 반영) */
-  const RESULT_MODES = ['v14', 'compat', 'localtest', 'compat2', 'compat2all', 'stress', 'localtest2', 'compat2min', 'compatnull', 'badversion', 'nobefore'];
+  const RESULT_MODES = ['v14', 'compat', 'localtest', 'compat2', 'compat2all', 'adopted', 'stress', 'localtest2', 'compat2min', 'compatnull', 'badversion', 'nobefore'];
   const m = RESULT_MODES.includes(MODE) ? MODE : sim.mode;
   if (m === 'v14') return clone(RESULT_V14);
   if (m === 'compat') return clone(RESULT_COMPAT);
   if (m === 'localtest') return clone(RESULT_LOCAL);
   if (m === 'compat2') return clone(RESULT_COMPAT2);
   if (m === 'compat2all') return clone(RESULT_COMPAT2_ALL);
+  if (m === 'adopted') return clone(RESULT_ADOPTED);
   if (m === 'stress') return clone(RESULT_STRESS);
   if (m === 'localtest2') return clone(RESULT_LOCAL2);
   if (m === 'compat2min') return clone(RESULT_COMPAT2_MIN);

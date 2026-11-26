@@ -1128,3 +1128,30 @@ html.ent .sc-model[data-st="compare"] :is(.lg-b,.gapchip){opacity:0}
 .grp4 p{margin:4px 0 0;font-size:13px;color:var(--mu4);word-break:keep-all}
 .hr4-s{font-size:12px;font-weight:500;color:var(--fa4)}
 .c4-f b{color:var(--ink4);font-weight:700}
+
+/* ===== 11/26 채택 기능 기준 결과 화면 (기존 색·글꼴·카드 틀 그대로, 필요한 부품만 추가) ===== */
+/* 카드 아래 '얼마나 맞았나' 한 줄: 과거 실제로 맞혀 본 결과 */
+html.ent #v-result .vf4{margin:12px 0 0;padding:9px 12px;border-radius:8px;background:var(--soft4);font-size:12px;line-height:1.55;color:var(--mu4)}
+html.ent #v-result .vf4 b{display:inline-block;margin-right:8px;font-weight:800;color:#3D3A47}
+/* 결정 포인트: 출처 꼬리표 + '근거' 버튼 한 줄 */
+html.ent #v-result ol.dc4 .src{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+html.ent #v-result ol.dc4 .src .more4{font-size:12px}
+html.ent #v-result ol.dc4 b em{font-style:normal;color:var(--hot)}
+/* 목표 달성 3단계 배지 */
+html.ent #v-result .lv4-b{flex:none;min-width:92px;padding:12px 18px;border-radius:12px;text-align:center;font-size:26px;font-weight:800}
+html.ent #v-result .lv4-b.ok{background:#E3F7F0;color:#047857}html.ent #v-result .lv4-b.yl{background:#FFF4DB;color:#92400E}html.ent #v-result .lv4-b.gr{background:#F1F5F9;color:#475569}
+/* 비교 막대 (올해 계산 · 작년 실적 등) */
+html.ent #v-result .hb4.cmp4{margin:6px 0 2px}html.ent #v-result .hb4.cmp4>div{grid-template-columns:minmax(90px,130px) 1fr 64px}
+html.ent #v-result .hb4.cmp4>div:not(.hot) .bar4 i{background:#CBD5E1}
+/* 붐빌 날 칩 */
+html.ent #v-result .bd4{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+html.ent #v-result .bd4 span{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:var(--soft4);font-size:12.5px;color:var(--ink4);font-variant-numeric:tabular-nums}
+html.ent #v-result .bd4 span.we{background:var(--hot2,#FDE7F3);color:#B8006A}html.ent #v-result .bd4 small{font-size:10.5px;color:var(--mu4)}
+/* 요일 × 시간대 표 */
+html.ent #v-result .t4.ts4{table-layout:fixed}html.ent #v-result .t4.ts4 th,html.ent #v-result .t4.ts4 td{text-align:center;padding:6px 4px;font-size:12px}
+html.ent #v-result .t4.ts4 thead th small{display:block;font-weight:500;font-size:10.5px;color:var(--fa4)}
+html.ent #v-result .t4.ts4 tbody th{width:38px;font-weight:800}html.ent #v-result .t4.ts4 td{font-variant-numeric:tabular-nums;border-radius:4px}
+html.ent #v-result .t4.ts4 td.pk{font-weight:800;box-shadow:inset 0 0 0 2px #E6007E}
+/* 인터뷰: '이렇게 바뀌면 간다' 한 줄 */
+html.ent #v-result .ivc4{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:#3D3A47}
+html.ent #v-result .ivc4 b{margin-right:6px;font-size:11.5px;font-weight:800;color:#7C3AED}

@@ -26,6 +26,8 @@ import java.util.List;
 public final class LgInsightPublication {
     public static final String REASON = "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE";
     static final List<String> LG_BLOCKS = List.of("segments", "simulation.target_audience", "simulation.lgu_insights");
+    /** adopted(채택 기능) 안의 LG U+ 기반 항목: 붐비는 날(LG 패턴 결합·시간대), 홍보 우선 지역, 지역 분포 */
+    static final List<String> ADOPTED_LG = List.of("busy_days", "promotion_districts", "region_distribution");
     static final String TARGET_GOAL = "목표층 인원";
     static final String LG_ROW_BASIS = com.whatif.aiclient.model.DecisionCardProjection.LG_REFERENCE;
 
@@ -59,6 +61,8 @@ public final class LgInsightPublication {
         if(targetDuration(l1))withhold((ObjectNode)insight.get("blocks"),(ObjectNode)insight.get("availability"),"duration_options");
 
         for (String key : LG_BLOCKS) withhold(blocks, availability, key);
+        if (blocks.path("adopted").get("features") instanceof ObjectNode af)
+            for (String key : ADOPTED_LG) if (af.remove(key) != null) af.putObject(key).put("status", "WITHHELD").put("reason_code", REASON);
         boolean targetGoal = TARGET_GOAL.equals(blocks.path("goal_probability").path("what").asString(""));
         if (targetGoal) withhold(blocks, availability, "goal_probability");
         if (blocks.path("decision_card").path("rows") instanceof tools.jackson.databind.node.ArrayNode rows) {
@@ -81,6 +85,7 @@ public final class LgInsightPublication {
     private static boolean hasLgContent(JsonNode blocks) {
         if (blocks.path("recommended_plan").has("lg_comparison")) return true;
         for (String key : LG_BLOCKS) if (blocks.has(key)) return true;
+        for (String key : ADOPTED_LG) if (blocks.path("adopted").path("features").path(key).path("status").asString("").equals("OK")) return true;
         if (TARGET_GOAL.equals(blocks.path("goal_probability").path("what").asString(""))) return true;
         JsonNode plan = blocks.path("recommended_plan").path("result");
         for (String side : List.of("current", "recommended")) if (plan.path(side).has("target_visitors")) return true;
