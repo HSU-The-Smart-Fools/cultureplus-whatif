@@ -1,8 +1,7 @@
 """최근 실험에서 살린 기능 (E103·E120, 2026-11-27) — 시뮬레이터 예측에 LG U+ 월·요일 패턴(과 작년 실적)을 섞어 계산.
 
   start_timing      운영 시작 시기 비교: 같은 길이로 시작일을 옮겼을 때 하루 평균 순위 (E103 T1)
-  weekday_share     요일별 관람 비중: (모델×LG) 요일 비중과 작년 같은 기간 요일 비중의 평균 (E120 W1)
-  recommend_start   추천 시작 시기: start_timing 의 1위 (E120 W3)
+  (요일 비중·추천 시작 시기는 실제 프로그램 검증 E123·E126·E128 에서 단순 기준선을 확실히 이기지 못해 삭제)
 공통 계산: B(날) = 시설 모델 예측과 LG 2025 '같은 달·요일 하루 평균 방문'(공휴일=일요일)을 각각 평균으로 나눈 상대값의 기하평균 × 예측 평균.
 작년 실적은 입력으로만 쓴다(2025 자료만 학습 규칙). 검증 수치는 VALIDATION.
 """
@@ -20,12 +19,7 @@ from .facmodel import LG_ID, NAME, NMK, facility
 DOW = ["월", "화", "수", "목", "금", "토", "일"]
 r10 = lambda x: int(round(float(x), -1))  # noqa: E731
 VALIDATION = {
-    "start_timing": {"국립중앙박물관": "28일 기간 하루 평균 순위 일치도 0.70 vs 작년 순서 0.64 (5년 중 3년 우세, 근소)",
-                     "예술의전당": "0.67 vs 작년 순서 0.21 (5년 중 4년 우세)"},
-    "weekday_share": {"국립중앙박물관": "요일 비중 오차 0.79%p vs 직전 8주 평균 1.13·작년 그대로 1.01",
-                      "예술의전당": "0.52%p vs 1.00·0.75"},
-    "recommend_start": {"국립중앙박물관": "추천 기간이 그해 실제 최상위(작년 1위 기간을 추천해도 같은 수준)",
-                        "예술의전당": "추천 기간이 실제 상위 8% (작년 1위 기간은 상위 22%)"},
+    "start_timing": {"국립중앙박물관": "실제 특별전 6건 순위 일치도 0.76 vs 작년 순서 0.51", "예술의전당": "실제 공연 38건 0.49 vs 작년 순서 0.04"},
 }
 
 
@@ -61,40 +55,9 @@ def start_timing(key, s, e, open_filter, span_weeks: int = 26, step_days: int = 
             "top": [{"start_date": r.start_date, "end_date": r.end_date, "per_day": r10(r.per_day), "vs_current_pct": round(float(r.vs_current_pct), 1)} for r in best.itertuples()],
             "current_rank": int((R.per_day > cur.per_day).sum()) + 1, "n_candidates": int(len(R)),
             "method": "시설 모델 × LG U+ 월·요일 패턴(반반) 하루 평균, 같은 기간 길이·같은 휴관 규칙", "reading": "순서(어느 시기가 더 나은가) 중심으로 읽고 %는 참고",
+            "meaning": "시설의 시기별 방문 환경 비교 — 프로그램을 그 시기로 옮기면 더 성공한다는 근거가 아님",
             "validation": VALIDATION["start_timing"][NAME[key]]}
 
 
-def weekday_share(key, s, e, days) -> dict:
-    b = blended(key, days, s.year)
-    ly = facility(key).actual(s - pd.DateOffset(years=1), e - pd.DateOffset(years=1))
-    sh = lambda x: x.groupby(x.index.weekday).sum() / x.sum()  # noqa: E731
-    sb = sh(b)
-    sl = sh(ly).reindex(sb.index) if len(ly) >= 14 else None
-    comb = (sb + sl.fillna(sb)) / 2 if sl is not None else sb
-    comb = comb / comb.sum()
-    per_day = b.groupby(b.index.weekday).mean()
-    wk = [int(d) for d in comb.index if d < 5]
-    least = min(wk, key=lambda d: per_day[d]) if wk else None
-    return {"status": "OK", "rows": [{"weekday": DOW[int(d)], "share_pct": round(float(v) * 100, 1)} for d, v in comb.items()],
-            "weekend_share_pct": round(float(comb[[d for d in comb.index if d >= 5]].sum()) * 100, 1),
-            "least_busy_weekday": DOW[least] if least is not None else None,
-            "basis": "(모델×LG) 요일 비중과 작년 같은 기간 실제 요일 비중의 평균" if sl is not None else "(모델×LG) 요일 비중(작년 기록 없음)",
-            "validation": VALIDATION["weekday_share"][NAME[key]],
-            "note": "'하루 더 쉰다면' 요일은 별도 검증 기준을 통과하지 못해 참고로만 표시"}
-
-
-def recommend_start(timing: dict, key) -> dict:
-    if not timing.get("top"):
-        return {"status": "NOT_AVAILABLE"}
-    t = timing["top"][0]
-    better = t["vs_current_pct"] > 0
-    return {"status": "OK", "recommended": t, "keep_current": not better,
-            "message": f"{t['start_date']} 시작이 하루 평균 {t['vs_current_pct']:+.1f}%" if better else "지금 일정이 비교한 시기 중 가장 좋습니다",
-            "validation": VALIDATION["recommend_start"][NAME[key]],
-            "note": "기간 길이·휴관 규칙은 그대로 두고 시작일만 옮긴 비교입니다. 입력에 자동 적용되지 않습니다." + (" 국립중앙박물관은 작년 가장 붐볐던 시기를 고르는 것과 같은 수준입니다." if key == NMK else "")}
-
-
 def run(key, s, e, open_filter) -> dict:
-    days = open_filter(pd.date_range(s, e))
-    tm = start_timing(key, s, e, open_filter)
-    return {"start_timing": tm, "weekday_share": weekday_share(key, s, e, days), "recommend_start": recommend_start(tm, key)}
+    return {"start_timing": start_timing(key, s, e, open_filter)}

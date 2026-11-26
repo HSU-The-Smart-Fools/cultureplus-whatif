@@ -44,56 +44,22 @@ def attach(out: dict, facility: str, program_name: str | None = None, interview:
     key = parse_adopted_facility(facility or "")
     if key is None:
         return out
-    from . import features as F
-    block = {"version": VERSION, "facility": NAME[key], "facility_key": key, "kind": KIND[key],
-             "rule": "수치 모델은 2025 자료만 학습, 직전 해 실제 수준은 입력으로만 사용(다른 해 실제로 검증한 방식)", "features": {}, "errors": []}
-    out["adopted"] = block
+    from . import final
     per = (out.get("parsed_input") or {}).get("period") or {}
     if per.get("status") != "OK":
-        block["status"] = "INVALID_PERIOD"; return out
-    s, e = pd.Timestamp(per["start_date"]), pd.Timestamp(per["end_date"])
+        out["adopted"] = {"version": VERSION, "status": "INVALID_PERIOD"}; return out
     plan = out.get("plan") or {}
     dow = [WD[d] for d in plan.get("days_of_week") or [] if d in WD] or list(range(7))
-    closed = set(pd.to_datetime(plan.get("closed_dates") or []))
-    open_filter = lambda idx: pd.DatetimeIndex([d for d in idx if d.weekday() in dow and d not in closed])  # noqa: E731
-    days = open_filter(pd.date_range(s, e))
-    if not len(days):
-        block["status"] = "NO_OPEN_DAYS"; return out
-    venue = venue or _venue_from(facility)
     goal = ((out.get("parsed_input") or {}).get("goal") or {}).get("goal_visitors")
-    f = block["features"]
-
-    def safe(name, fn):
-        try:
-            return fn()
-        except Exception as ex:  # noqa: BLE001
-            block["errors"].append({"feature": name, "error": f"{type(ex).__name__}: {str(ex)[:200]}"})
-            return None
-
-    res = safe("expected_visitors", lambda: F.expected(key, s, e, days))
-    if res:
-        f["expected_visitors"], p = res
-        f["busy_days"] = safe("busy_days", lambda: F.busy(key, p))
-        f["duration_compare"] = safe("duration_compare", lambda: F.duration(key, s, e, float(p.sum()), open_filter))
-        pr = safe("program_participants", lambda: F.participants(key, program_name, venue, s, e, n_sessions, float(p.sum())))
-        if pr:
-            f["program_participants"], f["attendance_ratio"] = pr
-        f["goal_level"] = safe("goal_level", lambda: F.goal_level(key, float(p.sum()), goal, f["expected_visitors"].get("last_year_same_period")))
-        f["in_season_update"] = safe("in_season_update", lambda: F.in_season(key, s, e, p))
-    R = safe("region", F.region)
-    months = sorted(set(days.month))
-    if R is not None:
-        f["promotion_districts"] = safe("promotion_districts", lambda: R.promotion(key, months))
-        f["region_distribution"] = safe("region_distribution", lambda: R.distribution(key))
-    else:
-        block["errors"].append({"feature": "region", "error": "LG U+ 거주지 집계 또는 좌표 파일 없음"})
-    if interview and os.getenv("WHATIF_ADOPTED_INTERVIEW", "0") != "1":
-        block["interview_v3"] = {"status": "DISABLED", "reason_code": "NOT_ENABLED",
-                                "reason": "WHATIF_ADOPTED_INTERVIEW=1 이면 켜짐(기본 꺼짐: 기존 가상인터뷰 대기 시간 보호, 켜면 LLM 호출 약 20회·7초 추가)"}
-    elif interview:
+    block = final.build(key, program_name or "신규 프로그램", per["start_date"], per["end_date"], venue=venue or _venue_from(facility), n_sessions=n_sessions,
+                        description=plan.get("description"), closed_weekdays=[d for d in range(7) if d not in dow], closed_dates=plan.get("closed_dates"), goal=goal)
+    block["version"] = VERSION
+    if interview and os.getenv("WHATIF_ADOPTED_INTERVIEW", "0") == "1":   # 가상인터뷰 v3 는 별도 시험 중(기본 꺼짐)
         from . import interview_v3 as V
-        block["interview_v3"] = safe("interview_v3", lambda: V.run(key, program_name or "신규 프로그램", s, e, venue,
-                                                                  plan.get("description"), months, k=min(6, max(4, n_personas))))
-    block["excluded_features"] = F.EXCLUDED
-    block["status"] = "OK" if not block["errors"] else "PARTIAL"
+        try:
+            months = sorted({d.month for d in pd.date_range(per["start_date"], per["end_date"])})
+            block["interview_v3"] = V.run(key, program_name or "신규 프로그램", pd.Timestamp(per["start_date"]), pd.Timestamp(per["end_date"]), venue, plan.get("description"), months, k=min(6, max(4, n_personas)))
+        except Exception as ex:  # noqa: BLE001
+            block["errors"].append({"feature": "interview_v3", "error": f"{type(ex).__name__}: {str(ex)[:160]}"})
+    out["adopted"] = block
     return out

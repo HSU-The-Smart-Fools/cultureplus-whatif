@@ -4,4 +4,4 @@
     ①~⑦ 시뮬레이터(시설 기록), ⑧·⑨ LG U+ 거주지, 가상인터뷰 v3(+LG 방문 시간대)
 원칙: 수치 모델은 2025 자료만 학습하고 직전 해 실제 수준은 입력으로만 쓴다(다른 해 실제로 검증한 방식 그대로).
 """
-from .hook import attach, parse_adopted_facility  # noqa: F401
+# 가벼운 패키지: 필요한 모듈을 직접 불러 쓴다 (from adopted import similar, features, extra, decision_points, hook)

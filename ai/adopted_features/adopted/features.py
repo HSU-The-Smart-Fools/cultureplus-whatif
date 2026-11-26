@@ -47,7 +47,7 @@ def expected(key, s, e, open_days) -> dict:
     return {"total": r10(p.sum()), "per_day": r10(p.mean()), "operating_days": int(len(p)),
             "weekly": [{"week_start": str(k.date()), "visitors": r10(v)} for k, v in wk.items()],
             "last_year_same_period": r10(ly.mean() * len(p)) if len(ly) else None,
-            "scope": "시설 전체 관람객" if key == NMK else "예술의전당 공연장 전체 입장객(전시 건물·인춘아트홀 제외)",
+            "scope": "시설 전체 방문량" if key == NMK else "예술의전당 공연장 전체 입장객(전시 건물·인춘아트홀 제외)", "meaning": "시설 전체 방문량 — 이 프로그램의 참여 인원이 아님",
             "level_basis": basis, "validation": _val("expected_visitors", key)}, p
 
 
@@ -58,11 +58,6 @@ def _lg_dow():
     return pd.read_parquet(f).assign(FACL_ID=lambda x: x.FACL_ID.astype(str)) if f.exists() else None
 
 
-@lru_cache(maxsize=1)
-def _lg_sevn():
-    f = C.DATA / "lgu_sevn.parquet"
-    return pd.read_parquet(f).assign(FACL_ID=lambda x: x.FACL_ID.astype(str)) if f.exists() else None
-
 
 def busy(key, p: pd.Series) -> dict:
     import holidays
@@ -72,22 +67,12 @@ def busy(key, p: pd.Series) -> dict:
     d = d[d.FACL_ID == fid]; days = pd.Series(pd.date_range("2025-01-01", "2025-12-31")); cnt = days.groupby([days.dt.month, days.dt.weekday]).size()
     ix = d.set_index(["month", "dow"]); lg = ix.frth / cnt.reindex(ix.index).to_numpy()
     L1 = pd.Series([lg.get((x.month, 6 if x.date() in KR else x.weekday()), np.nan) for x in p.index], index=p.index).fillna(lg.mean())
-    L2 = np.exp(0.5 * np.log(p / p.mean()) + 0.5 * np.log(L1 / L1.mean()))     # E97 L2: 시설 모델 × LG 월·요일 패턴 반반 결합
+    L2 = np.exp(0.5 * np.log(p.clip(lower=1) / p.mean()) + 0.5 * np.log(L1 / L1.mean()))   # 공연 없는 날(0)은 1로 막아 계산 경고 방지     # E97 L2: 시설 모델 × LG 월·요일 패턴 반반 결합
     k = max(1, int(round(0.1 * len(p))))
     top = L2.nlargest(k)
     out = {"status": "OK", "top_days": [{"date": str(x.date()), "weekday": DOW[x.weekday()], "holiday": x.date() in KR} for x in top.index],
-           "method": "시설 모델 예측 × LG U+ 2025 같은 월·요일 방문 패턴(반반 결합), 기간 안 상위 10% 날",
+           "method": "시설 모델 예측 × LG U+ 2025 같은 월·요일 방문 패턴(반반 결합), 기간 안 상위 10% 날", "meaning": "시설 방문량이 많을 날(실시간 밀집도·안전 위험 예측 아님)",
            "validation": _val("busy_days", key), "note": "붐비는 '주' 표시는 국립중앙박물관에서 검증 실패로 제공하지 않음"}
-    S = _lg_sevn()
-    if S is not None:
-        ms = sorted(set(p.index.month)); s = S[(S.FACL_ID == fid) & S.TMZN_CD.isin([3, 4, 5, 6, 7])]
-        s2 = s[s.month.isin(ms)]; s = s2 if len(s2) else s
-        sh = s.groupby(["dow", "TMZN_CD"]).visits.sum().unstack().fillna(0); sh = sh.div(sh.sum(1), axis=0)
-        out["timeslot_by_weekday"] = [{"weekday": DOW[int(dw)], "peak": ZL[int(r.idxmax())],
-                                       "shares_pct": {ZL[int(z)]: round(float(v) * 100) for z, v in r.items()}} for dw, r in sh.iterrows()]
-        out["timeslot_note"] = ("LG U+ 2025 요일×시간대 방문 비중(기획 월). LG 에는 시설을 지나가는 사람도 포함되어 저녁 비중을 실제 관객보다 낮게 잡으므로 "
-                                "'몇 %'보다 '언제 몰리나' 순서로 읽는다. 시간대 구간은 패턴으로 추정한 시각.")
-        out["timeslot_validation"] = _val("timeslot", key)
     return out
 
 
@@ -102,7 +87,7 @@ def duration(key, s, e, base_total, open_filter) -> list:
         t = float(F.predict(days, s.year).sum())
         out.append({"change_days": d, "end_date": str(e2.date()), "total": r10(t), "change_pct": round((t / base_total - 1) * 100, 1),
                     "per_day": r10(t / max(1, len(days)))})
-    return [{"validation": _val("duration", key)}] + out if out else []
+    return [{"validation": _val("duration", key), "meaning": "운영 기간을 바꿨을 때 시설 방문량 합계(참고). 프로그램 연장 효과는 검증되지 않음"}] + out if out else []
 
 
 # ---------------------------------------------------------------------- ④ 참여 인원 + 80% 범위, ⑤ 관람 비율
@@ -152,8 +137,13 @@ def goal_level(key, total, goal, last_year) -> dict:
     if not g or not len(pool):
         return {"status": "NOT_AVAILABLE"}
     p = float((pool >= np.log(g / total)).mean())
+    if key == NMK:
+        return {"status": "HOLD", "goal": r10(g), "goal_basis": basis,
+                "reason": "국립중앙박물관은 실제 특별전으로 확인한 사례가 6건뿐이고 '높음' 판정 사례가 없어 판정을 보류합니다."}
+    scope_ok = not goal
     return {"status": "OK", "goal": r10(g), "goal_basis": basis, "level": "높음" if p >= 0.7 else ("낮음" if p < 0.3 else "반반"),
-            "note": "확률(%)은 시간 순서 검증에서 보정이 맞지 않아 3단계로만 표시", "validation": _val("goal_level", key)}
+            "note": "확률(%)은 시간 순서 검증에서 보정이 맞지 않아 3단계로만 표시", "validation": _val("goal_level", key),
+            "evidence_scope": "검증 범위: '작년 같은 기간 시설 방문량을 넘는가' 목표(예술의전당 높음 24/31·중간 2/8·낮음 1/8, 제한적)" + ("" if scope_ok else " — 입력한 목표는 검증 범위 밖이라 참고로만")}
 
 
 # ---------------------------------------------------------------------- ⑦ 운영 중 갱신
