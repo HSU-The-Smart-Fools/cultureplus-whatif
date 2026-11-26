@@ -1119,3 +1119,12 @@ html.ent .sc-model[data-st="compare"] :is(.lg-b,.gapchip){opacity:0}
 .h4-pp2 .tag4{margin-right:6px;vertical-align:1px;white-space:nowrap}
 /* 가상인터뷰 평균 관심도 칸 가운데 정렬 */
 #c-iv .ivst4>.ivst4-k{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+/* 11/26 문구·배치 정리: 카드 한 줄 설명 · 상세 분석 묶음 제목 · 예상 범위 쉬운 설명 */
+.c4-d{margin:-4px 0 10px;font-size:12.5px;line-height:1.55;color:var(--fa4);word-break:keep-all}
+.c4.grad .c4-d{color:rgba(255,255,255,.75)}
+.grp4{padding:22px 2px 0;border-top:1px solid var(--ln4)}
+.grid4>.w12:first-child .grp4{border-top:0;padding-top:0}
+.grp4 h3{margin:0;font-size:19px;font-weight:800;color:var(--ink4);word-break:keep-all}
+.grp4 p{margin:4px 0 0;font-size:13px;color:var(--mu4);word-break:keep-all}
+.hr4-s{font-size:12px;font-weight:500;color:var(--fa4)}
+.c4-f b{color:var(--ink4);font-weight:700}

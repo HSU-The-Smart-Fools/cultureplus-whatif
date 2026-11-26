@@ -39,12 +39,12 @@ function about() {
     ${chip(62, 344, 70, '확정', 'chip-hot', 2.1)}
     <path class="fl" style="--d:.55s" d="M252 268 H290"/>
     <g class="ap" style="--d:.75s"><rect class="node" x="290" y="230" width="76" height="76" rx="20"/>
-      <g class="logo" transform="translate(310 250) scale(1.5)">${LOGO}</g><text class="t-s" x="328" y="332" text-anchor="middle">What-if 검증</text></g>
+      <g class="logo" transform="translate(310 250) scale(1.5)">${LOGO}</g><text class="t-s" x="328" y="332" text-anchor="middle">시뮬레이션</text></g>
     <path class="fl" style="--d:1.05s" d="M366 268 H396"/>
     <g class="ap" style="--d:1.2s"><rect class="k" x="396" y="150" width="210" height="138" rx="12"/><rect class="scr" x="406" y="160" width="190" height="112" rx="6"/>
       <rect class="ln" x="420" y="174" width="74" height="7" rx="3.5"/><line class="axis" x1="420" x2="582" y1="262" y2="262"/>${bars}
       <path class="k" d="M382 288 H620 L606 302 H396 Z"/></g>
-    ${chip(430, 330, 156, '결정 전에 근거 확인', 'chip-mint', 2.3)}
+    ${chip(430, 330, 156, '결정 전에 미리 확인', 'chip-mint', 2.3)}
     <g class="ap" style="--d:2.3s">${ic('check', 440, 334, 20)}</g>
   </svg>`;
 }
@@ -59,9 +59,9 @@ function check() {
       (i < items.length - 1 ? `<line class="sep" x1="150" x2="488" y1="${y + 40}" y2="${y + 40}"/>` : '');
   }).join('');
   return `<svg viewBox="0 0 640 500" class="exsvg" role="presentation">
-    ${card(122, 58, 396, 410, `<text class="t-h" x="150" y="100">입력 확인</text><text class="t-xs" x="488" y="100" text-anchor="end">반영 · 참고</text>${rows}`, 0)}
+    ${card(122, 58, 396, 410, `<text class="t-h" x="150" y="100">입력 확인</text><text class="t-xs" x="488" y="100" text-anchor="end">계산 사용 · 참고</text>${rows}`, 0)}
     <g class="scanl"><rect x="132" y="120" width="376" height="34" class="scan-glow"/><rect x="132" y="152" width="376" height="2" class="scan-line"/></g>
-    ${chip(150, 424, 200, '예측할 수 있는 조건입니다', 'chip-mint', 2.7)}
+    ${chip(150, 424, 200, '시뮬레이션할 수 있는 조건', 'chip-mint', 2.7)}
   </svg>`;
 }
 
@@ -85,9 +85,9 @@ function model() {
       <text class="t-xs pon" x="104" y="360">운영 조건 반영</text><text class="t-xs poff" x="104" y="360">조건에서 제외</text>
     </g>
     <g class="cmp-side">
-      ${side(104, 'diff', '예상 관람객 · 범위', '80% 범위 함께 제공', .05)}
-      ${side(206, 'past', '다른 시기 · 기간', '같은 조건으로 다시 계산', .15)}
-      ${side(308, 'shield', '범위 · 한계', '미검증 값은 참고 표시', .25)}
+      ${side(104, 'diff', '예상 관람객 · 범위', '실제와 다를 수 있는 폭까지', .05)}
+      ${side(206, 'past', '다른 시기 · 기간', '시작일·기간을 바꿔 비교', .15)}
+      ${side(308, 'shield', '참고 표시', '확인 중인 값은 따로 표시', .25)}
     </g>
     <g class="wires">
       <path class="fl" style="--d:.45s" d="M226 140 C262 140 252 262 288 262"/>
@@ -96,12 +96,12 @@ function model() {
       <path class="fl" style="--d:.8s" d="M362 262 H392"/>
     </g>
     <g class="mnode"><g class="ap" style="--d:.65s"><rect class="node" x="288" y="225" width="74" height="74" rx="20"/>
-      <g class="logo" transform="translate(307 244) scale(1.5)">${LOGO}</g><text class="t-s" x="325" y="322" text-anchor="middle">예측 모델</text></g></g>
+      <g class="logo" transform="translate(307 244) scale(1.5)">${LOGO}</g><text class="t-s" x="325" y="322" text-anchor="middle">시뮬레이션</text></g></g>
     <g class="chartw">
     ${card(392, 104, 226, 316, `<text class="t-b" x="414" y="138">기간별 예상 관람객</text><line class="axis" x1="412" x2="600" y1="360" y2="360"/>${bars}
       <g class="lg"><g class="lg-a"><rect x="414" y="394" width="10" height="10" rx="2" class="sw-a"/><text class="t-xs" x="430" y="403">예상 관람객</text></g>
-      <g class="lg-b"><rect x="480" y="394" width="10" height="10" rx="2" class="sw-b"/><text class="t-xs" x="496" y="403">미포함</text></g></g>`, .8)}
-    <g class="gapchip">${'<rect x="430" y="440" width="158" height="28" rx="14"/><text x="509" y="458.5" text-anchor="middle">차이 = 모델상 조건 차이</text>'}</g></g>
+      <g class="lg-b"><rect x="480" y="394" width="10" height="10" rx="2" class="sw-b"/><text class="t-xs" x="496" y="403">전시 없을 때</text></g></g>`, .8)}
+    <g class="gapchip">${'<rect x="430" y="440" width="158" height="28" rx="14"/><text x="509" y="458.5" text-anchor="middle">차이 = 이 전시의 효과</text>'}</g></g>
   </svg>`;
 }
 
@@ -126,7 +126,7 @@ function data() {
     <g class="ap" style="--d:.8s"><circle class="node" cx="338" cy="252" r="27"/><g class="logo" transform="translate(326 240) scale(1)">${IC.link}</g>
       <text class="t-xs" x="338" y="300" text-anchor="middle">날짜 · 시설</text><text class="t-xs" x="338" y="316" text-anchor="middle">으로 연결</text></g>
     <path class="fl" style="--d:1.05s" d="M365 252 H384"/>
-    ${card(384, 112, 230, 270, `<text class="t-b" x="404" y="144">관람객 흐름 학습</text><text class="t-xs" x="404" y="164">기간마다 달라지는 조건 반영</text>
+    ${card(384, 112, 230, 270, `<text class="t-b" x="404" y="144">날짜별 관람 패턴 분석</text><text class="t-xs" x="404" y="164">기간마다 달라지는 조건 반영</text>
       <rect class="band ap" style="--d:2.2s" x="${bx + 16 * bw - 2}" y="182" width="${bw * 3 + 2}" height="150" rx="3"/>
       <line class="axis" x1="398" x2="596" y1="330" y2="330"/>${mb}
       <text class="t-xs hotx ap" style="--d:2.3s" x="${bx + 17.5 * bw}" y="352" text-anchor="middle">전시 기간</text>`, 1.15)}

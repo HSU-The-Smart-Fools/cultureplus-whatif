@@ -23,13 +23,13 @@
     <nav aria-label="진행 단계"><ol class="nav7 stp4" id="nav7">
       <li><button data-go="build"><span class="c" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span><span>프로젝트 입력</span></button></li>
       <li class="ln" aria-hidden="true"></li>
-      <li><button data-go="sim"><span class="c" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg></span><span>검증 중</span></button></li>
+      <li><button data-go="sim"><span class="c" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg></span><span>시뮬레이션</span></button></li>
       <li class="ln" aria-hidden="true"></li>
-      <li><button data-go="result"><span class="c" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></span><span>검증 결과</span></button></li>
+      <li><button data-go="result"><span class="c" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></span><span>결과</span></button></li>
     </ol></nav>
     <div class="hd4-r"><span class="datapill" id="modePill" hidden><i aria-hidden="true"></i><span id="modeTxt">연결 확인 중</span></span></div>
   </div>
-  <div class="mockbar" id="mockBar" role="note" hidden><b>MOCK</b>연동 시험용 가상 수치입니다. 모델 예측이나 검증 결과가 아닙니다.</div>
+  <div class="mockbar" id="mockBar" role="note" hidden><b>MOCK</b>연동 시험용 가상 수치입니다. 실제 시뮬레이션 결과가 아닙니다.</div>
 </header>
 
 <main class="wrap" id="main" tabindex="-1">
@@ -42,10 +42,10 @@
     <div class="brand"><span class="logo img" aria-hidden="true"><img src="/src/assets/logo.png" alt="" width="34" height="34"></span><span>What-if <b>Simulator</b></span></div>
     <nav class="intro-nav" aria-label="서비스 안내">
       <a href="#ch-about" data-jump="ch-about">서비스 소개</a>
-      <a href="#ch-check" data-jump="ch-check">검증 방식</a>
+      <a href="#ch-check" data-jump="ch-check">작동 방식</a>
       <a href="#ch-data" data-jump="ch-data">데이터</a>
     </nav>
-    <button type="button" class="intro-topgo" id="introTopGo">검증 시작</button>
+    <button type="button" class="intro-topgo" id="introTopGo">시뮬레이션 시작</button>
   </header>
 
   <section id="introHero" class="intro" aria-labelledby="introH">
@@ -56,14 +56,14 @@
       </div>
     </div>
     <div class="intro-copy">
-      <h1 id="introH">문화 기획안 운영 전, 예상 결과를 먼저 확인합니다.</h1>
-      <div class="feats" id="feats" role="group" aria-label="이런 것을 검증합니다">
-        <button type="button" class="feat" data-mode="night" data-yaw="-38"><i aria-hidden="true"></i>예상 관람객 · 80% 범위</button>
-        <button type="button" class="feat" data-mode="weekend" data-yaw="14"><i aria-hidden="true"></i>요일 · 영향 요인</button>
-        <button type="button" class="feat" data-mode="day" data-yaw="40"><i aria-hidden="true"></i>다른 시기 · 기간 비교</button>
+      <h1 id="introH">전시를 열기 전에, 몇 명이 올지 미리 시뮬레이션합니다.</h1>
+      <div class="feats" id="feats" role="group" aria-label="이런 것을 알 수 있습니다">
+        <button type="button" class="feat" data-mode="night" data-yaw="-38"><i aria-hidden="true"></i>예상 관람객과 범위</button>
+        <button type="button" class="feat" data-mode="weekend" data-yaw="14"><i aria-hidden="true"></i>요일별 차이 · 영향 요인</button>
+        <button type="button" class="feat" data-mode="day" data-yaw="40"><i aria-hidden="true"></i>더 좋은 시기 · 기간</button>
       </div>
-      <button type="button" class="hotbtn intro-cta" id="introGo">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      <span class="intro-hint">AI 관람객 시뮬레이터</span>
+      <button type="button" class="hotbtn intro-cta" id="introGo">시뮬레이션 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <span class="intro-hint">문화시설 관람객 시뮬레이션 · 의사결정 지원</span>
     </div>
     <a class="scrollcue" href="#ch-about" data-jump="ch-about"><span>서비스 안내 보기</span><i aria-hidden="true"></i></a>
   </section>
@@ -73,32 +73,32 @@
 
       <article class="chap" id="ch-about" data-scene="about" data-n="1" aria-labelledby="chH1">
         <span class="chap-k">01 · 서비스 소개</span>
-        <h2 id="chH1">확정된 문화 기획안을<br>운영 전에 검증합니다.</h2>
-        <p class="lead">문화시설에서 새 기획안을 운영하기 전에, 확정된 계획을 넣어 예상 관람객과 대안을 미리 확인합니다. 기획을 대신하지 않고, 결정 직전에 근거를 더합니다.</p>
+        <h2 id="chH1">확정된 기획안으로<br>관람객을 미리 시뮬레이션합니다.</h2>
+        <p class="lead">전시를 열기 전에 계획을 입력하면, 몇 명이 올지와 더 나은 일정·기간을 함께 보여 드립니다. 최종 결정은 담당자가 하고, 이 서비스는 판단에 필요한 자료를 드립니다.</p>
         <dl class="chap-rows">
           <div><dt>누가</dt><dd>문화시설·문화재단의 기획·운영 담당자</dd></div>
           <div><dt>어떻게</dt><dd>시설·운영 기간·휴관일 같은 계획을 입력하면 잠시 뒤 결과를 받습니다</dd></div>
-          <div><dt>원칙</dt><dd>입력한 계획 그대로 계산하고, 검증되지 않은 값은 참고로 표시합니다</dd></div>
+          <div><dt>원칙</dt><dd>입력한 계획 그대로 계산하고, 실제와 다를 수 있는 폭을 함께 보여 드립니다</dd></div>
         </dl>
       </article>
 
       <article class="chap" id="ch-check" data-scene="check" data-n="2" aria-labelledby="chH2">
-        <span class="chap-k">02 · 검증 방식 — 입력 확인</span>
-        <h2 id="chH2">먼저, 예측할 수 있는<br>조건인지 확인합니다.</h2>
-        <p class="lead">입력한 계획이 예측 가능한 조건인지와 시스템의 해석 결과를 먼저 안내합니다.</p>
+        <span class="chap-k">02 · 작동 방식 — 입력 확인</span>
+        <h2 id="chH2">먼저, 시뮬레이션할 수 있는<br>조건인지 확인합니다.</h2>
+        <p class="lead">입력한 시설·기간·휴관일이 계산할 수 있는 조건인지, 어떤 입력이 관람객 수 계산에 쓰이는지 먼저 알려 드립니다.</p>
       </article>
 
       <article class="chap" id="ch-with" data-scene="with" data-n="3" aria-labelledby="chH3">
-        <span class="chap-k">03 · 검증 방식 — 예측</span>
-        <h2 id="chH3">입력한 조건으로<br>관람객을 예측합니다.</h2>
+        <span class="chap-k">03 · 작동 방식 — 시뮬레이션</span>
+        <h2 id="chH3">입력한 조건으로<br>관람객을 계산합니다.</h2>
         <p class="lead">과거 관람객 기록과 달력·날씨 같은 조건을 바탕으로, 운영 기간 동안의 예상 관람객을 계산합니다.</p>
       </article>
 
       <article class="chap" id="ch-compare" data-scene="compare" data-n="4" aria-labelledby="chH5">
-        <span class="chap-k">04 · 검증 방식 — 결과 정리</span>
-        <h2 id="chH5">예상 결과와 대안을<br>함께 정리합니다.</h2>
-        <p class="lead">예상 관람객과 범위, 다른 시기·기간 등 대안을 함께 제공합니다. 검증되지 않은 값은 참고 추정으로 표시합니다.</p>
-        <p class="chap-note"><b>결과 해석 기준</b> 결과는 결정을 돕는 참고 자료이며, 실제 관람객 수와 차이가 있을 수 있습니다.</p>
+        <span class="chap-k">04 · 작동 방식 — 결과 정리</span>
+        <h2 id="chH5">예상 결과와 대안을<br>나란히 비교합니다.</h2>
+        <p class="lead">예상 관람객과 범위에 더해, 시작일·기간·휴관 요일을 바꾸면 어떻게 달라지는지 지금 일정과 비교해 보여 드립니다.</p>
+        <p class="chap-note"><b>결과를 볼 때</b> 결정을 돕는 참고 자료이며, 실제 관람객 수와 차이가 있을 수 있습니다.</p>
       </article>
 
       <article class="chap" id="ch-data" data-scene="data" data-n="5" aria-labelledby="chH6">
@@ -107,15 +107,15 @@
         <dl class="chap-rows">
           <div><dt>관람객 자료</dt><dd>시설별 과거 관람객 기록</dd></div>
           <div><dt>달력 · 환경</dt><dd>공휴일·방학·날씨 등 기간마다 달라지는 조건</dd></div>
-          <div><dt>LG U+ Culture+</dt><dd>관객 구성·지역 분석 참고 (공개 범위 협의 중)</dd></div>
+          <div><dt>LG U+ Culture+</dt><dd>관람객 구성·거주 지역 분석</dd></div>
         </dl>
         <p class="chap-lim">개인 단위 데이터는 쓰지 않으며, 지원 시설과 제공 항목은 계속 늘려갈 예정입니다.</p>
       </article>
 
       <article class="chap chap-end" id="ch-start" data-scene="start" aria-labelledby="chH7">
-        <h2 id="chH7">계획을 입력하여<br>결과를 확인합니다.</h2>
-        <p class="lead">확정된 계획을 입력하면 분석 결과를 제공합니다.</p>
-        <button type="button" class="hotbtn intro-cta" id="storyGo">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <h2 id="chH7">기획안을 입력하고<br>결과를 확인해 보세요.</h2>
+        <p class="lead">시설과 운영 기간만 있으면 바로 시작할 수 있습니다.</p>
+        <button type="button" class="hotbtn intro-cta" id="storyGo">시뮬레이션 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </article>
     </div>
 
@@ -137,14 +137,14 @@
 <section id="v-build" hidden aria-labelledby="h-build">
   <div class="b4">
     <div class="b4-main">
-      <h1 id="h-build" class="b4-title">검증할 기획안을 입력해 주십시오.</h1>
+      <h1 id="h-build" class="b4-title">시뮬레이션할 기획안을 입력해 주세요.</h1>
       <form class="b4-form" id="bform" novalidate>
         <section class="s4" id="secBasic" aria-labelledby="s4h1">
           <div class="s4-h"><span class="n" aria-hidden="true">01</span><h2 id="s4h1">기본 정보</h2><span class="tag4 req">필수</span></div>
           <div class="g4 g4-2">
             <div class="f4"><label for="pname">프로젝트명<i aria-hidden="true">*</i></label><input id="pname" class="in4" maxlength="100" required aria-required="true" autocomplete="off"></div>
             <div class="f4"><label for="psearch">문화시설<i aria-hidden="true">*</i></label>
-              <div class="search sbox in4wrap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="psearch" class="in4" placeholder="시설 이름으로 찾기" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac"><span class="ok" id="okBadge" hidden>예측 지원</span><ul class="ac" id="ac" role="listbox" aria-label="검색 결과" hidden></ul></div>
+              <div class="search sbox in4wrap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="psearch" class="in4" placeholder="시설 이름으로 찾기" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac"><span class="ok" id="okBadge" hidden>시뮬레이션 가능</span><ul class="ac" id="ac" role="listbox" aria-label="검색 결과" hidden></ul></div>
               <div id="placeCard" class="place4" aria-live="polite"></div></div>
             <!-- 설명: 입력 정책을 불러오면 표시. 필수 여부는 서버 정책(description_required)을 따름 — 시연 경로에서는 선택 입력(AI 인터뷰·흥행 등급이 참고) -->
             <div class="f4 span2" id="descWrap" hidden><label for="pdesc">기획안 설명<i id="pdescReq" aria-hidden="true">*</i><small id="pdescOpt" hidden> (선택)</small> <small id="pdesc-hint"><span id="pdescN">0</span>/<span id="pdescMax">—</span>자</small></label>
@@ -181,17 +181,17 @@
           <div class="s4-h"><span class="n" aria-hidden="true">03</span><h2 id="h-opt">목표 · 옵션</h2><span class="tag4">선택</span></div>
           <div class="g4 g4-opt">
             <div class="f4"><span class="lb4" id="fl-tgt">목표 연령대 · 성별 <small>여러 연령대 선택 가능</small></span><div class="chips4" id="tgtChips" role="group" aria-labelledby="fl-tgt"></div></div>
-            <div class="f4 goal4"><label for="goalVisitors">목표 인원 <small>선택 · 입력 시 달성 가능성(참고 추정) 제공</small></label><span class="in4 won4"><input id="goalVisitors" type="number" min="1" max="1000000000" step="1" inputmode="numeric" disabled placeholder="예: 30,000"><i>명</i></span></div>
+            <div class="f4 goal4"><label for="goalVisitors">목표 인원 <small>선택 · 입력하면 목표 달성 가능성을 함께 보여 드립니다</small></label><span class="in4 won4"><input id="goalVisitors" type="number" min="1" max="1000000000" step="1" inputmode="numeric" disabled placeholder="예: 30,000"><i>명</i></span></div>
             <!-- 가상인터뷰 → 요금: 요금은 가상인터뷰 응답에만 쓰이므로 인터뷰를 켰을 때만 입력 -->
             <div class="ivopt4 span3">
               <div class="ivrow4">
                 <div class="feerow2">
-                  <div class="f4"><span class="lb4" id="fl-iv">가상인터뷰 <span class="tag4 vio">AI 생성</span></span><div class="seg4" id="interviewSeg" role="group" aria-labelledby="fl-iv"><button type="button" data-on="false" aria-pressed="true">끄기</button><button type="button" data-on="true">켜기</button></div></div>
+                  <div class="f4"><span class="lb4" id="fl-iv">가상인터뷰 <span class="tag4 vio">가상 응답</span></span><div class="seg4" id="interviewSeg" role="group" aria-labelledby="fl-iv"><button type="button" data-on="false" aria-pressed="true">끄기</button><button type="button" data-on="true">켜기</button></div></div>
                   <label class="f4 amt"><span class="lb4">인터뷰 인원 <small>4~24명</small></span><span class="in4 won4 sm"><input id="nPersonas" type="number" min="4" max="24" step="1" value="8" inputmode="numeric" disabled><i>명</i></span></label>
                 </div>
                 <div class="feedep4" id="feeDep">
                   <div class="feerow2">
-                    <div class="f4"><span class="lb4" id="fl-fee">요금 <small id="feeNote">가상인터뷰 사용 시 입력</small></span><div class="seg4" id="feeSeg" role="group" aria-labelledby="fl-fee"><button type="button" data-f="FREE">무료</button><button type="button" data-f="PAID">유료</button></div></div>
+                    <div class="f4"><span class="lb4" id="fl-fee">요금 <small id="feeNote">가상인터뷰를 켜면 입력할 수 있습니다</small></span><div class="seg4" id="feeSeg" role="group" aria-labelledby="fl-fee"><button type="button" data-f="FREE">무료</button><button type="button" data-f="PAID">유료</button></div></div>
                     <label class="f4 amt"><span class="lb4">성인 요금</span><span class="in4 won4"><input id="feeAdult" type="number" min="0" step="100" inputmode="numeric" placeholder="예: 8,000"><i>원</i></span></label>
                     <input id="feeChild" type="hidden">
                   </div>
@@ -229,7 +229,7 @@
       <div class="policy4" id="policyBox">
         <p id="inputPolicyStatus" class="hint4" role="status" aria-live="polite">입력 조건 확인 중</p>
         <button type="button" id="policyRetry" class="outbtn" hidden>입력 조건 다시 불러오기</button></div>
-      <button class="hotbtn cta4" id="go" type="button">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="hotbtn cta4" id="go" type="button">시뮬레이션 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </aside>
   </div>
 </section>
@@ -238,10 +238,10 @@
 <section id="v-sim" hidden aria-labelledby="simH">
   <div class="v4sim">
     <div class="sim7-r v4sim-l">
-      <span class="eb4" id="simK">분석 중</span>
-      <h1 id="simH">기획안을 토대로 시뮬레이션 진행 중입니다...</h1>
+      <span class="eb4" id="simK">시뮬레이션 중</span>
+      <h1 id="simH">관람객을 시뮬레이션하고 있습니다</h1>
       <p class="sub" id="simSub"><span id="simProj"></span></p>
-      <div class="pg4" id="pbar" role="progressbar" aria-label="검증 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="b" aria-hidden="true"><i id="pbarI"></i></span><b id="pct" aria-hidden="true">0%</b><span class="pleft" id="pleft"></span><small id="simNote" role="status"></small></div>
+      <div class="pg4" id="pbar" role="progressbar" aria-label="시뮬레이션 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="b" aria-hidden="true"><i id="pbarI"></i></span><b id="pct" aria-hidden="true">0%</b><span class="pleft" id="pleft"></span><small id="simNote" role="status"></small></div>
       <ol class="stream4" id="steps7" aria-live="polite"></ol>
       <div class="sim-err" id="simErr" role="alert" hidden><span class="ic" aria-hidden="true">!</span><div><b id="simErrT"></b><p id="simErrD"></p><small id="simErrC"></small></div><div class="acts"><button type="button" class="prev" id="simEdit">입력 수정</button><button type="button" class="hotbtn" id="simRetry">다시 시도</button></div></div>
       <div class="sim4-cta"><button class="hotbtn" id="toResult" disabled>결과 확인<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -256,19 +256,19 @@
     <a class="side4-logo" href="#" id="sideHome" aria-label="처음 화면으로"><span class="logo4 img" aria-hidden="true"><img src="/src/assets/logo.png" alt="" width="34" height="34"></span></a>
     <nav aria-label="결과 섹션 이동"><ul id="rnav"></ul></nav>
     <div class="side4-b">
-      <button type="button" class="side4-new" id="resAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>새 검증</span></button>
+      <button type="button" class="side4-new" id="resAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>새 시뮬레이션</span></button>
     </div>
   </aside>
   <div class="r4wrap">
     <div class="r4-top">
-      <ol class="stp4m" aria-label="진행 단계"><li class="done"><button type="button" data-go="build"><i aria-hidden="true">✓</i>프로젝트 입력</button></li><li class="ln" aria-hidden="true"></li><li class="done"><span><i aria-hidden="true">✓</i>분석</span></li><li class="ln" aria-hidden="true"></li><li class="now" aria-current="step"><span><i aria-hidden="true">3</i>검증 결과</span></li></ol>
+      <ol class="stp4m" aria-label="진행 단계"><li class="done"><button type="button" data-go="build"><i aria-hidden="true">✓</i>프로젝트 입력</button></li><li class="ln" aria-hidden="true"></li><li class="done"><span><i aria-hidden="true">✓</i>시뮬레이션</span></li><li class="ln" aria-hidden="true"></li><li class="now" aria-current="step"><span><i aria-hidden="true">3</i>결과</span></li></ol>
       <span class="datapill" id="r4Mode" hidden><i aria-hidden="true"></i><span></span></span>
     </div>
     <div class="res-load" id="resLoad" role="status" hidden><span class="spin7" aria-hidden="true"></span>결과를 불러오는 중입니다.</div>
     <div class="res-err" id="resErr" role="alert" hidden><b id="resErrT">결과를 불러오지 못했습니다.</b><p id="resErrD"></p><div class="acts"><button type="button" class="prev" id="resNew">새 검증</button><button type="button" class="hotbtn" id="resRetry">다시 불러오기</button></div></div>
     <div id="resBody" class="r4" hidden>
       <div class="r4-head">
-        <div><span class="eb4">검증 결과</span><h2 id="rName"></h2><p id="rMeta"></p></div>
+        <div><span class="eb4">시뮬레이션 결과</span><h2 id="rName"></h2><p id="rMeta"></p></div>
       </div>
       <div class="res-warn" id="resWarn" role="note" hidden></div>
       <!-- ① 핵심 결과 -->
@@ -278,9 +278,9 @@
         <div class="jrow4" id="judgeTop"></div>
       </section>
       <!-- ③ 상세 분석 -->
-      <div class="more4-h" id="s-more"><div><h2>상세 분석</h2></div><p>항목별 '자세히 보기'에서 산출 근거를 확인할 수 있습니다</p></div>
+      <div class="more4-h" id="s-more"><div><h2>자세히 살펴보기</h2></div><p>카드의 '자세히 보기'를 누르면 계산 방법과 상세 표를 볼 수 있습니다</p></div>
       <div class="grid4" id="moreGrid"></div>
-      <section class="note4" id="s-note" aria-labelledby="ntH"><div class="more4-h"><div><h2 id="ntH">결과 해석 시 유의사항</h2></div></div><div class="c4 note4c" id="limits"></div></section>
+      <section class="note4" id="s-note" aria-labelledby="ntH"><div class="more4-h"><div><h2 id="ntH">결과를 볼 때 알아 두세요</h2></div></div><div class="c4 note4c" id="limits"></div></section>
     </div>
   </div>
 </section>

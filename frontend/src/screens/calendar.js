@@ -44,7 +44,7 @@ function renderPop() {
   /* 아래 요약: 달력 일수(기간)와 휴관을 뺀 운영일 수를 따로 표시 */
   $('rangeBox').innerHTML = offMode
     ? `특정 휴관일 <b>${S.offD.size}일</b>${S.offD.size ? ' · ' + [...S.offD].sort().map(k => mdTxt(parseD(k))).join(', ') : ''}`
-    : !S.start ? '시작일을 선택하십시오.'
+    : !S.start ? '시작일을 선택해 주세요.'
     : !S.end ? `<b>${fmtD(S.start)}</b> ~ <span class="pend4">종료일 선택</span>`
     : `<b>${r.text}</b><span class="cnt4">기간 ${r.tot}일 · 휴관 ${r.off}일 · <em>운영 ${r.ops}일</em></span>`;
   $('calLegend').hidden = offMode;
@@ -67,7 +67,7 @@ export function renderCal() {
   $('dateOps').textContent = S.start && S.end ? `운영 ${r.ops}일` : '';
   $('wd').innerHTML = MON_FIRST.map(i => `<button type="button" data-w="${i}" aria-pressed="${S.offW.has(i)}" aria-label="매주 ${WD[i]}요일 휴관">${WD[i]}</button>`).join('');
   const ks = [...S.offD].sort();
-  $('offList').innerHTML = `<button type="button" class="chip4 add" id="offAdd"${S.start && S.end ? '' : ' disabled title="운영 기간을 먼저 선택하십시오"'}>+ 날짜 선택</button>`
+  $('offList').innerHTML = `<button type="button" class="chip4 add" id="offAdd"${S.start && S.end ? '' : ' disabled title="운영 기간을 먼저 선택해 주세요"'}>+ 날짜 선택</button>`
     + ks.map(k => `<span class="chip4 on">${mdTxt(parseD(k))}<button type="button" data-k="${k}" aria-label="${mdTxt(parseD(k))} 휴관 취소">✕</button></span>`).join('')
     + Object.keys(HOLI).map(h => `<button type="button" class="chip4 dash" data-h="${h}"${S.start && S.end ? '' : ' disabled'}>+ ${h}</button>`).join('');
   if (!$('calPop').hidden) renderPop();
@@ -80,7 +80,7 @@ function openPop(mode) {
   const base = (mode === 'off' && S.start) ? S.start : (S.start || TODAY);
   S.view = { y: base.getFullYear(), m: base.getMonth() };
   if (new Date(S.view.y, S.view.m + 1, 1) > lastMonth()) { const p = new Date(S.view.y, S.view.m - 1, 1); S.view = { y: p.getFullYear(), m: p.getMonth() }; }
-  $('modeHint').textContent = mode === 'off' ? '운영 기간 내 날짜만 선택할 수 있습니다.' : S.start && !S.end ? '종료일을 선택하십시오.' : '시작일과 종료일을 차례로 선택하십시오.';
+  $('modeHint').textContent = mode === 'off' ? '운영 기간 내 날짜만 선택할 수 있습니다.' : S.start && !S.end ? '종료일을 선택해 주세요.' : '시작일과 종료일을 차례로 선택해 주세요.';
   lastF = document.activeElement;
   $('calPop').hidden = false; renderPop();
   $('dateBtn').setAttribute('aria-expanded', mode === 'range');
@@ -117,10 +117,10 @@ $('months').addEventListener('click', e => {
     S.offD.has(k) ? S.offD.delete(k) : S.offD.add(k);
     hint.textContent = S.offD.has(k) ? `${mdTxt(d)}을 휴관일로 지정했습니다.` : `${mdTxt(d)} 휴관을 취소했습니다.`;
   } else {
-    if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 선택하십시오.'; }
-    else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 선택하십시오.'; }
-    else if (d < S.start) { S.start = d; hint.textContent = '시작일을 변경했습니다. 종료일을 선택하십시오.'; }
-    else { S.end = d; hint.textContent = '기간을 선택했습니다. 적용을 누르거나 다른 날짜를 선택하십시오.'; }
+    if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 선택해 주세요.'; }
+    else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 선택해 주세요.'; }
+    else if (d < S.start) { S.start = d; hint.textContent = '시작일을 바꿨습니다. 종료일을 선택해 주세요.'; }
+    else { S.end = d; hint.textContent = '기간을 선택했습니다. 적용을 누르거나 다른 날짜를 골라 주세요.'; }
   }
   renderCal(); renderPop(); app.renderSum && app.renderSum();
   const nb = $('months').querySelector(`[data-k="${k}"]`); nb && nb.focus();

@@ -20,11 +20,11 @@ import { SCENES } from '../fx/explain.js';
 const stage = $('stage');
 const chaps = [...document.querySelectorAll('#story .chap')];
 const CAP = {
-  about: '확정된 기획안을 넣으면, 결정 전에 근거를 확인합니다',
-  check: '반영 = 관람객 계산에 쓰임 · 참고 = 관련 분석에만 쓰임',
-  with: '입력한 조건으로 예측 · 막대 높이는 예시',
-  compare: '예상 결과와 대안을 함께 정리 · 막대 높이는 예시',
-  data: '관람객 자료에 달력·환경 조건을 연결해 학습합니다',
+  about: '기획안을 입력하면, 결정하기 전에 결과를 미리 볼 수 있습니다',
+  check: '계산 사용 = 관람객 수 계산에 쓰임 · 참고 = 관련 분석에만 쓰임',
+  with: '입력한 조건으로 시뮬레이션 · 막대 높이는 예시',
+  compare: '예상 결과와 대안을 나란히 비교 · 막대 높이는 예시',
+  data: '관람 기록에 공휴일·방학·날씨를 연결해 관람 패턴을 분석합니다',
   start: ''
 };
 const EL = { about: $('exAbout'), check: $('exCheck'), model: $('exModel'), data: $('exData') };
