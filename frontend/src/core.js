@@ -81,9 +81,9 @@ export function offText() {
 
 /* 설명 글 = 사용자가 쓴 설명 (+ 키워드 한 줄). 키워드는 계약에 자리가 없어 여기에 붙입니다. */
 export function descriptionText() {
-  /* 설명 칸은 서버 정책이 설명을 필수로 요구할 때만 화면에 있음. 그 외(시연 경로)에는 빈 문자열을 보냄
-     (프로젝트명으로 대체하지 않음 · 백엔드 11/17 확정). 숨겨진 칸에 남은 예전 값도 보내지 않음 */
-  const d = INPUT.policy?.description_required === true ? ($('pdesc')?.value || '').trim() : '', extra = [];
+  /* 설명 칸은 입력 정책을 불러오면 화면에 있음(시연 경로는 선택 입력). 비우면 빈 문자열을 보냄
+     (프로젝트명으로 대체하지 않음 · 백엔드 11/17 확정). 정책이 없어 칸이 숨겨진 동안 남은 예전 값은 보내지 않음 */
+  const d = INPUT.policy ? ($('pdesc')?.value || '').trim() : '', extra = [];
   /* 청소년 요금은 계약 v1.3에 자리가 없어 설명 끝에 붙여 보냄 (예측 미반영) */
   if (S.fee.youth !== '' && S.fee.youth != null) extra.push(`청소년 요금: ${Math.max(0, Math.round(+S.fee.youth)).toLocaleString()}원`);
   return extra.length ? [d, extra.join('\n')].filter(Boolean).join('\n\n') : d;

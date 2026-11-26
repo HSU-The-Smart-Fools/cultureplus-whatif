@@ -146,8 +146,8 @@
             <div class="f4"><label for="psearch">문화시설<i aria-hidden="true">*</i></label>
               <div class="search sbox in4wrap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="psearch" class="in4" placeholder="시설 이름으로 찾기" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac"><span class="ok" id="okBadge" hidden>예측 지원</span><ul class="ac" id="ac" role="listbox" aria-label="검색 결과" hidden></ul></div>
               <div id="placeCard" class="place4" aria-live="polite"></div></div>
-            <!-- 설명: 서버 입력 정책이 필수로 요구할 때만 표시 (시연 경로 DAILY_PYTHON_DEMO에서는 숨김 · 빈 문자열 전송) -->
-            <div class="f4 span2" id="descWrap" hidden><label for="pdesc">기획안 설명<i aria-hidden="true">*</i> <small id="pdesc-hint"><span id="pdescN">0</span>/<span id="pdescMax">—</span>자</small></label>
+            <!-- 설명: 입력 정책을 불러오면 표시. 필수 여부는 서버 정책(description_required)을 따름 — 시연 경로에서는 선택 입력(AI 인터뷰·흥행 등급이 참고) -->
+            <div class="f4 span2" id="descWrap" hidden><label for="pdesc">기획안 설명<i id="pdescReq" aria-hidden="true">*</i><small id="pdescOpt" hidden> (선택)</small> <small id="pdesc-hint"><span id="pdescN">0</span>/<span id="pdescMax">—</span>자</small></label>
               <input id="pdesc" class="in4 wide" disabled aria-describedby="pdesc-hint inputPolicyStatus" autocomplete="off"></div>
           </div>
           <div id="themes" hidden></div>
