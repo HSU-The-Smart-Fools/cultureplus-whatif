@@ -7,6 +7,7 @@ import './theme-enterprise.css';
 import './theme-creative.css';
 import './theme-polish.css';
 import './theme-v4.css';   // 11/17 새 디자인 (입력·분석·결과)
+import './theme-deck.css'; // 11/28 첫 화면 발표 본문 (#v-intro 안에서만)
 if (THEME === 'ent') document.documentElement.classList.add('ent');
 import { $, app, store, S, INPUT } from './core.js';
 import { initInput, renderTime } from './screens/input.js';
