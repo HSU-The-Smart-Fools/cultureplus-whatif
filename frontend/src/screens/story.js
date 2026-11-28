@@ -1,64 +1,45 @@
 /* =========================================================
-   story.js — 첫 화면 소개 장 (왼쪽 글 스크롤 · 오른쪽 장면 고정)
+   story.js — 첫 화면 발표 본문 (2026-11-28)
 
-   장(chapter)이 화면 가운데를 지나면 오른쪽 장면이 바뀝니다.
-   설명 장면은 선으로 그린 도식(fx/explain.js)이 글 내용대로 움직입니다.
-   about   기획안 → 검증 → 결과 화면
-   check   입력 항목을 훑으며 '반영 / 저장만' 표시
-   with    입력 3개 → 예측 모델 → 분홍 막대 (신규 프로그램 켜짐)
-   without 같은 모델 · 신규 프로그램 꺼짐 → 보라 막대
-   compare 두 막대를 나란히 + 결과에 함께 나오는 항목
-   data    공식 관람객 · 달력·날씨 → 날짜·시설로 연결 → 기간 관람객 학습
-   start   정면을 향한 박물관 → '검증 시작하기'로 정문 진입
-
-   ※ 막대 높이는 모양을 보여주는 예시입니다 (수치 없음 — 장면 캡션에 표시)
+   예전 '왼쪽 글 · 오른쪽 장면' 소개 장을 발표 흐름 섹션(#deck)으로 바꾸면서,
+   이 파일은 상단 메뉴에 지금 보고 있는 섹션을 표시하는 일만 합니다.
+   (섹션 이동·검증 시작·결과 화면 복귀는 intro.js)
    ========================================================= */
-import { $, app, THEME } from '../core.js';
-import { mountMuseum } from '../fx/museum.js';
-import { SCENES } from '../fx/explain.js';
+import { app } from '../core.js';
 
-const stage = $('stage');
-const chaps = [...document.querySelectorAll('#story .chap')];
-const CAP = {
-  about: '확정된 기획안을 넣으면, 결정 전에 근거를 확인합니다',
-  check: '반영 = 관람객 계산에 쓰임 · 참고 = 관련 분석에만 쓰임',
-  with: '입력한 조건으로 예측 · 막대 높이는 예시',
-  compare: '예상 결과와 대안을 함께 정리 · 막대 높이는 예시',
-  data: '관람객 자료에 달력·환경 조건을 연결해 학습합니다',
-  start: ''
-};
-const EL = { about: $('exAbout'), check: $('exCheck'), model: $('exModel'), data: $('exData') };
-EL.about.innerHTML = SCENES.about(); EL.check.innerHTML = SCENES.check(); EL.model.innerHTML = SCENES.model(); EL.data.innerHTML = SCENES.data();
-const SCENE_EL = { about: 'about', check: 'check', with: 'model', without: 'model', compare: 'model', data: 'data' };
+const links = [...document.querySelectorAll('#v-intro .intro-nav a[data-jump]')];
+const secs = links.map(a => document.getElementById(a.dataset.jump)).filter(Boolean);
 
-/* 마지막 장의 박물관 (정문 진입용) */
-let hero = null;
-if (THEME === 'ent') { hero = mountMuseum($('scHero'), { kind: 'hero', yaw: 24 }); hero.setMode('day', 24); app.storyModel = hero; }
-
-/* 장면 재생: 처음 보일 때(또는 다른 장면에서 돌아왔을 때) 처음부터 */
-function play(el) { el.classList.remove('play'); void el.getBoundingClientRect(); el.classList.add('play'); }
-
-let cur = null, curEl = null;
-function show(scene, n) {
-  if (scene === cur) return; cur = scene;
-  stage.dataset.scene = scene;
-  $('sceneCap').textContent = CAP[scene] || '';
-  if (n) { $('railN').textContent = String(n).padStart(2, '0'); $('railBar').style.transform = `scaleY(${n / 5})`; }
-  $('stageRail').classList.toggle('off', !n);
-  const key = SCENE_EL[scene], el = key ? EL[key] : null;
-  if (key === 'model') EL.model.dataset.st = scene;                 // 같은 도식 안에서 상태만 바뀜 (다시 그리지 않음)
-  if (el && el !== curEl) play(el);
-  curEl = el;
-  if (hero) { if (scene === 'start') { hero.setMode('day', 24); hero.setLive(true); } else hero.setLive(false); }
-  chaps.forEach(c => c.classList.toggle('on', c.dataset.scene === scene));
-}
-
-/* 화면 세로 가운데 띠를 지나는 장을 '현재 장'으로 */
+/* 화면 세로 가운데 띠를 지나는 섹션의 메뉴를 표시 */
 const io = new IntersectionObserver(es => {
-  es.forEach(e => { if (e.isIntersecting) show(e.target.dataset.scene, +e.target.dataset.n || 0); });
-}, { rootMargin: '-45% 0px -45% 0px' });
-chaps.forEach(c => io.observe(c));
+  es.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => {
+      const on = a.dataset.jump === e.target.id;   // 첫 화면(히어로)이면 모두 해제
+      a.classList.toggle('on', on);
+      on ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current');
+    });
+  });
+}, { rootMargin: '-45% 0px -50% 0px' });
+secs.forEach(s => io.observe(s));
+const hero = document.getElementById('introHero');
+if (hero) io.observe(hero);
 
-/* 정문 진입 뒤 / 첫 화면으로 돌아왔을 때 처음 상태로 */
-app.storyReset = () => { cur = null; curEl = null; Object.values(EL).forEach(e => e.classList.remove('play')); hero && hero.setLive(false); };
-$('sceneCap').textContent = CAP.about;
+/* 예전 코드가 부르는 이름 유지 (입력 화면 진입 뒤 초기화) */
+app.storyReset = () => {};
+
+/* ---------- 등장 효과 (11/28) ----------
+   화면에 들어온 요소에 is-in 을 붙여 부드럽게 나타나게 합니다.
+   - 동작 줄이기 설정이거나 IntersectionObserver 가 없으면 효과 없이 처음부터 모두 보임
+   - 한 번 나타난 요소는 다시 숨기지 않음 (발표 중 위로 돌아가도 그대로) */
+const rv = [...document.querySelectorAll('#v-intro .dk-rv')];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!calm && 'IntersectionObserver' in window && rv.length) {
+  document.documentElement.classList.add('dk-motion');
+  const rio = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('is-in'); rio.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -8% 0px', threshold: 0 });
+  rv.forEach(el => rio.observe(el));
+  /* 메뉴로 바로 이동했을 때 지나친 위쪽 요소도 보이게 */
+  addEventListener('scroll', () => rv.forEach(el => { if (!el.classList.contains('is-in') && el.getBoundingClientRect().bottom < 0) el.classList.add('is-in'); }), { passive: true });
+}

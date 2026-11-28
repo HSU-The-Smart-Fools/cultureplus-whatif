@@ -34,16 +34,18 @@
 
 <main class="wrap" id="main" tabindex="-1">
 
-<!-- ================= 0. INTRO: 스크롤 소개 페이지 =================
-     히어로(박물관) → 서비스 소개 → 검증 방식 4단계 → 데이터 → 시작
-     왼쪽 글이 스크롤되고, 오른쪽 장면(박물관 3D·주차 막대)이 고정된 채 장마다 바뀝니다. -->
+<!-- ================= 0. INTRO: 첫 화면 + 발표 본문 =================
+     히어로(박물관) → 01 핵심 사용자 → 02 서비스 구현 → 03 시뮬레이션 → 04 가상 인터뷰
+     → 05 실제 서비스 검증 시작 → 06 기대효과 → 07 한계 및 보완 -->
 <div id="v-intro" class="introwrap">
   <header class="intro-top" id="introTop">
     <div class="brand"><span class="logo img" aria-hidden="true"><img src="/src/assets/logo.png" alt="" width="34" height="34"></span><span>What-if <b>Simulator</b></span></div>
-    <nav class="intro-nav" aria-label="서비스 안내">
-      <a href="#ch-about" data-jump="ch-about">서비스 소개</a>
-      <a href="#ch-check" data-jump="ch-check">검증 방식</a>
-      <a href="#ch-data" data-jump="ch-data">데이터</a>
+    <nav class="intro-nav" aria-label="발표 섹션">
+      <a href="#p-problem" data-jump="p-problem">서비스 소개</a>
+      <a href="#p-sim" data-jump="p-sim">시뮬레이션</a>
+      <a href="#p-iv" data-jump="p-iv">가상 인터뷰</a>
+      <a href="#p-effect" data-jump="p-effect">기대효과</a>
+      <a href="#p-limit" data-jump="p-limit">한계 및 보완</a>
     </nav>
     <button type="button" class="intro-topgo" id="introTopGo">검증 시작</button>
   </header>
@@ -55,82 +57,216 @@
         <span class="core" id="introCore"></span>
       </div>
     </div>
+    <div class="hx-lead">
+      <h1 id="introH">문화 프로그램 기획안을 시뮬레이션합니다.</h1>
+      <div class="feats" id="feats" hidden></div>
+    </div>
     <div class="intro-copy">
-      <h1 id="introH">문화 기획안 운영 전, 예상 결과를 먼저 확인합니다.</h1>
-      <div class="feats" id="feats" role="group" aria-label="이런 것을 검증합니다">
-        <button type="button" class="feat" data-mode="night" data-yaw="-38"><i aria-hidden="true"></i>예상 관람객 · 80% 범위</button>
-        <button type="button" class="feat" data-mode="weekend" data-yaw="14"><i aria-hidden="true"></i>요일 · 영향 요인</button>
-        <button type="button" class="feat" data-mode="day" data-yaw="40"><i aria-hidden="true"></i>다른 시기 · 기간 비교</button>
-      </div>
-      <button type="button" class="hotbtn intro-cta" id="introGo">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       <span class="intro-hint">AI 관람객 시뮬레이터</span>
+      <p class="hx-name" aria-hidden="true">What-if Simulator</p>
     </div>
-    <a class="scrollcue" href="#ch-about" data-jump="ch-about"><span>서비스 안내 보기</span><i aria-hidden="true"></i></a>
+    <a class="scrollcue" href="#p-problem" data-jump="p-problem"><span>서비스 소개 보기</span><i aria-hidden="true"></i></a>
   </section>
 
-  <section class="story" id="story" aria-label="서비스 안내">
-    <div class="story-text">
+  <!-- ================= 발표 본문 (11/28 디자인 재설계) =================
+       흐름: 01 핵심 사용자 → 02 구현 → 03 시뮬레이션 → 04 가상 인터뷰 → 05 검증 시작 → 06 기대효과 → 07 한계 및 보완
+       스타일은 theme-deck.css (#v-intro 안에서만 적용), 등장 효과는 story.js -->
+  <div class="dk" id="deck">
 
-      <article class="chap" id="ch-about" data-scene="about" data-n="1" aria-labelledby="chH1">
-        <span class="chap-k">01 · 서비스 소개</span>
-        <h2 id="chH1">확정된 문화 기획안을<br>운영 전에 검증합니다.</h2>
-        <p class="lead">문화시설에서 새 기획안을 운영하기 전에, 확정된 계획을 넣어 예상 관람객과 대안을 미리 확인합니다. 기획을 대신하지 않고, 결정 직전에 근거를 더합니다.</p>
-        <dl class="chap-rows">
-          <div><dt>누가</dt><dd>문화시설·문화재단의 기획·운영 담당자</dd></div>
-          <div><dt>어떻게</dt><dd>시설·운영 기간·휴관일 같은 계획을 입력하면 잠시 뒤 결과를 받습니다</dd></div>
-          <div><dt>원칙</dt><dd>입력한 계획 그대로 계산하고, 검증되지 않은 값은 참고로 표시합니다</dd></div>
-        </dl>
-      </article>
-
-      <article class="chap" id="ch-check" data-scene="check" data-n="2" aria-labelledby="chH2">
-        <span class="chap-k">02 · 검증 방식 — 입력 확인</span>
-        <h2 id="chH2">먼저, 예측할 수 있는<br>조건인지 확인합니다.</h2>
-        <p class="lead">입력한 계획이 예측 가능한 조건인지와 시스템의 해석 결과를 먼저 안내합니다.</p>
-      </article>
-
-      <article class="chap" id="ch-with" data-scene="with" data-n="3" aria-labelledby="chH3">
-        <span class="chap-k">03 · 검증 방식 — 예측</span>
-        <h2 id="chH3">입력한 조건으로<br>관람객을 예측합니다.</h2>
-        <p class="lead">과거 관람객 기록과 달력·날씨 같은 조건을 바탕으로, 운영 기간 동안의 예상 관람객을 계산합니다.</p>
-      </article>
-
-      <article class="chap" id="ch-compare" data-scene="compare" data-n="4" aria-labelledby="chH5">
-        <span class="chap-k">04 · 검증 방식 — 결과 정리</span>
-        <h2 id="chH5">예상 결과와 대안을<br>함께 정리합니다.</h2>
-        <p class="lead">예상 관람객과 범위, 다른 시기·기간 등 대안을 함께 제공합니다. 검증되지 않은 값은 참고 추정으로 표시합니다.</p>
-        <p class="chap-note"><b>결과 해석 기준</b> 결과는 결정을 돕는 참고 자료이며, 실제 관람객 수와 차이가 있을 수 있습니다.</p>
-      </article>
-
-      <article class="chap" id="ch-data" data-scene="data" data-n="5" aria-labelledby="chH6">
-        <span class="chap-k">05 · 데이터</span>
-        <h2 id="chH6">공공·제휴 데이터를<br>바탕으로 합니다.</h2>
-        <dl class="chap-rows">
-          <div><dt>관람객 자료</dt><dd>시설별 과거 관람객 기록</dd></div>
-          <div><dt>달력 · 환경</dt><dd>공휴일·방학·날씨 등 기간마다 달라지는 조건</dd></div>
-          <div><dt>LG U+ Culture+</dt><dd>관객 구성·지역 분석 참고 (공개 범위 협의 중)</dd></div>
-        </dl>
-        <p class="chap-lim">개인 단위 데이터는 쓰지 않으며, 지원 시설과 제공 항목은 계속 늘려갈 예정입니다.</p>
-      </article>
-
-      <article class="chap chap-end" id="ch-start" data-scene="start" aria-labelledby="chH7">
-        <h2 id="chH7">계획을 입력하여<br>결과를 확인합니다.</h2>
-        <p class="lead">확정된 계획을 입력하면 분석 결과를 제공합니다.</p>
-        <button type="button" class="hotbtn intro-cta" id="storyGo">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      </article>
-    </div>
-
-    <div class="story-stage" aria-hidden="true">
-      <div class="stage-in" id="stage" data-scene="about">
-        <canvas class="scene sc-hero" id="scHero"></canvas>
-        <div class="scene ex sc-about" id="exAbout"></div>
-        <div class="scene ex sc-check" id="exCheck"></div>
-        <div class="scene ex sc-model" id="exModel" data-st="with"></div>
-        <div class="scene ex sc-data" id="exData"></div>
-        <div class="scene-cap" id="sceneCap"></div>
+    <!-- 01 핵심 사용자 -->
+    <section class="dk-sec dk-s1" id="p-problem" aria-labelledby="dkH1">
+      <div class="dk-in">
+        <header class="dk-head dk-rv">
+          <p class="dk-no">01</p>
+          <h2 id="dkH1" class="is-sm">문제 정의</h2>
+        </header>
+        <div class="dk-talk">
+          <figure class="dk-face dk-rv"><img src="/src/assets/curator.jpg" alt="" width="740" height="740"><figcaption>역사 박물관 큐레이터</figcaption></figure>
+          <ul class="dk-bubbles">
+            <li class="dk-rv is-c1"><q>우리 프로그램 목표 인원이 6만 명인데, 가능할까?</q></li>
+            <li class="dk-rv is-c2"><q>운영 전에 미리 시뮬레이션해 볼 수 없을까?</q></li>
+            <li class="dk-rv is-c3"><q>실제 관람객들의 반응은 어떨까?</q></li>
+          </ul>
+        </div>
       </div>
-      <div class="stage-rail" id="stageRail"><b id="railN">01</b><span><i id="railBar"></i></span><small>05</small></div>
-    </div>
-  </section>
+    </section>
+
+    <!-- 02 구현 -->
+    <section class="dk-sec dk-s2" id="p-service" aria-labelledby="dkH2">
+      <div class="dk-in">
+        <header class="dk-head dk-rv">
+          <p class="dk-no">02</p>
+          <h2 id="dkH2" class="is-sm">구현</h2>
+        </header>
+        <div class="dk-impl">
+          <div class="dk-page dk-rv">
+            <p class="dk-page-h">입력</p>
+            <dl>
+              <div><dt>프로젝트명</dt><dd><i style="width:62%"></i></dd></div>
+              <div><dt>위치</dt><dd><i style="width:48%"></i></dd></div>
+              <div><dt>설명</dt><dd><i style="width:88%"></i><i style="width:54%"></i></dd></div>
+              <div><dt>기간</dt><dd><i style="width:56%"></i></dd></div>
+              <div><dt>휴관일</dt><dd><i style="width:40%"></i></dd></div>
+              <div><dt>목표 인원</dt><dd><i style="width:34%"></i></dd></div>
+              <div><dt>목표 대상</dt><dd><i style="width:46%"></i></dd></div>
+            </dl>
+          </div>
+          <div class="dk-core dk-rv" aria-hidden="true"><span class="dk-cyl2"><b>데이터 · 검증</b></span></div>
+          <div class="dk-out dk-rv">
+            <svg class="dk-minichart" viewBox="0 0 120 56" aria-hidden="true"><line x1="2" x2="118" y1="54" y2="54"/><rect x="8" y="30" width="14" height="24" rx="2"/><rect x="28" y="18" width="14" height="36" rx="2"/><rect class="on" x="48" y="6" width="14" height="48" rx="2"/><rect x="68" y="22" width="14" height="32" rx="2"/><rect x="88" y="34" width="14" height="20" rx="2"/></svg>
+            <p class="dk-page-h">출력 값들</p>
+            <ul class="dk-outlist">
+              <li><b>예상 관람객</b>운영 기간 전체 예상 관람객 수와 80% 범위</li>
+              <li><b>목표 달성 가능성</b>입력한 목표 인원을 달성할 가능성</li>
+              <li><b>주차별 · 요일별</b><span>7일 구간별 예상 관람객, 요일별 관람객 비중 <em class="dk-src">LG U+</em></span></li>
+              <li><b>관객 구성 · 지역</b><span>성별 · 연령대별 예상 관람객 비율, 거주 지역별 분포 <em class="dk-src">LG U+</em></span></li>
+              <li><b>대안 비교</b>다른 시작 시기 · 운영 기간별 예상 관람객, AI 추천 일정</li>
+              <li><b>가상 인터뷰</b>방문 의향, 방문 저해 요인, 대표 응답</li>
+            </ul>
+          </div>
+</div>
+      </div>
+    </section>
+
+    <!-- 03 시뮬레이션 -->
+    <section class="dk-sec dk-sys" id="p-sim" aria-labelledby="dkH3">
+      <div class="dk-panel dk-panel2">
+        <header class="dk-head2">
+          <p class="dk-no">03</p>
+          <h2 id="dkH3">시뮬레이션</h2>
+        </header>
+        <div class="dk-rail">
+          <div class="dk-stage">
+            <p class="dk-stage-k"><span>01</span>데이터 · 학습</p>
+            <div class="dk-flowx">
+              <div class="fx-col fx-src">
+                <div class="fx-box"><b>LG U+</b><p>방문인구 · 연령 비중 · 방문 시간</p></div>
+                <div class="fx-box"><b>2025 문화프로그램 정보</b><p>테마 · 문화프로그램 · 개최 기간 · 시간 · 유·무료</p></div>
+              </div>
+              <i class="fx-ar is-join" aria-hidden="true"></i>
+              <div class="fx-col"><div class="fx-box"><b>학습 데이터셋</b></div></div>
+              <i class="fx-ar" aria-hidden="true"></i>
+              <div class="fx-col"><div class="fx-box is-key"><b>TabPFN</b><p>V2 사용 · 학습 22 Epoch</p></div></div>
+            </div>
+          </div>
+          <div class="dk-stage">
+            <p class="dk-stage-k"><span>02</span>추론 · 검증</p>
+            <ol class="dk-pipe">
+              <li><span class="k">V2 사용</span><b>TabPFN</b><span class="s">학습 22 Epoch</span></li>
+              <li><span class="k">추론</span><b>관람객 수</b></li>
+              <li class="is-cmp"><span class="k">비교</span>
+                <div class="dk-vs">
+                  <div class="a"><small>예측</small><b>관람객 수</b></div>
+                  <span class="x" aria-hidden="true"><svg viewBox="0 0 44 12"><path d="M3 6h38M8 1.5 3 6l5 4.5M36 1.5 41 6l-5 4.5"/></svg></span>
+                  <div class="b"><small>실제</small><b>문화프로그램 관람객 수</b><span class="dk-yrs"><span>2022</span><span>2023</span><span>2024</span><span>2026</span></span></div>
+                </div>
+              </li>
+              <li class="is-res"><span class="k">검증 결과</span><b class="dk-wape"><small>WAPE</small>0.3 ~ 0.4</b><span class="dk-wdef">실제 대비 예측 오차 비율</span></li>
+            </ol>
+            <p class="dk-lic">TabPFN v2 — Prior Labs License (Apache License 2.0 및 출처 표기 조건) · Built with PriorLabs-TabPFN</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 가상 인터뷰 -->
+    <section class="dk-sec dk-sys is-iv" id="p-iv" aria-labelledby="dkH4">
+      <div class="dk-panel dk-panel2">
+        <header class="dk-head2">
+          <p class="dk-no">04</p>
+          <h2 id="dkH4">가상 인터뷰</h2>
+        </header>
+        <div class="dk-rail">
+          <div class="dk-stage">
+            <p class="dk-stage-k"><span>01</span>데이터 · 생성</p>
+            <div class="dk-flowx is-iv">
+              <div class="fx-col fx-src">
+                <div class="fx-box"><b>LG U+</b><p>실제 문화시설 방문객 특성 · 패턴 집계</p></div>
+                <div class="fx-box"><b>NVIDIA Nemotron-Personas-Korea</b><p>개인별 특성 다양화</p></div>
+                <div class="fx-box"><b>국민문화예술활동조사</b><p>문화예술 관람 성향 세분화</p></div>
+              </div>
+              <i class="fx-ar is-join" aria-hidden="true"></i>
+              <div class="fx-col"><div class="fx-box"><svg class="fx-ico" viewBox="0 0 84 34" aria-hidden="true"><g><circle cx="14" cy="8" r="6"/><path d="M4 33c0-8 4-13 10-13s10 5 10 13"/></g><g><circle cx="42" cy="8" r="6"/><path d="M32 33c0-8 4-13 10-13s10 5 10 13"/></g><g><circle cx="70" cy="8" r="6"/><path d="M60 33c0-8 4-13 10-13s10 5 10 13"/></g></svg><b>가상 패널 생성</b><p>LG U+ 기반 나이 / 성별 비율</p></div></div>
+              <i class="fx-ar" aria-hidden="true"></i>
+              <div class="fx-col"><div class="fx-box"><b>LLM 정렬 페르소나 인터뷰 진행</b><p>검증 과정 100회</p></div></div>
+              <i class="fx-ar" aria-hidden="true"></i>
+              <div class="fx-col"><div class="fx-box is-key"><svg class="fx-ico" viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="2" width="58" height="11" rx="2"/><path d="M9 7.5c5-3 9 3 14 0s9 3 14 0 9 3 14 0"/><rect x="2" y="17" width="58" height="11" rx="2"/><path d="M9 22.5c5-3 9 3 14 0s9 3 14 0 9 3 14 0"/><rect x="2" y="32" width="58" height="11" rx="2"/><path d="M9 37.5c5-3 9 3 14 0s9 3 14 0 9 3 14 0"/></svg><b>답변</b></div></div>
+            </div>
+          </div>
+          <div class="dk-stage">
+            <p class="dk-stage-k"><span>02</span>답변 검증</p>
+            <ol class="dk-pipe is-iv">
+              <li><span class="k">대상</span><b>서울시립미술관 2025 문화프로그램 5곳 이상</b></li>
+              <li class="is-cmp"><span class="k">비교</span>
+                <div class="dk-vs">
+                  <div class="a"><small><svg class="vs-ico" viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="2" width="58" height="11" rx="2"/><path d="M9 7.5c5-3 9 3 14 0s9 3 14 0 9 3 14 0"/><rect x="2" y="17" width="58" height="11" rx="2"/><path d="M9 22.5c5-3 9 3 14 0s9 3 14 0 9 3 14 0"/><rect x="2" y="32" width="58" height="11" rx="2"/><path d="M9 37.5c5-3 9 3 14 0s9 3 14 0 9 3 14 0"/></svg>가상 인터뷰 답변</small><b>참여 긍정 / 부정 비율 + 이유</b></div>
+                  <span class="x" aria-hidden="true"><svg viewBox="0 0 44 12"><path d="M3 6h38M8 1.5 3 6l5 4.5M36 1.5 41 6l-5 4.5"/></svg></span>
+                  <div class="b"><small>2025 서울서베이 데이터</small><b>문화 설문조사 응답 · 참여 의향 + 이유</b></div>
+                </div>
+              </li>
+              <li class="is-res"><span class="k">검증 결과</span>
+                <dl class="dk-res2"><div><dt>참여 의향 비율</dt><dd>66% 정답</dd></div><div><dt>설문조사에 없는 이유</dt><dd>약 19% ~ 21%</dd></div></dl>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 검증 시작 -->
+    <section class="dk-sec dk-go" id="p-start" aria-labelledby="dkH5">
+      <div class="dk-in">
+        <h2 id="dkH5" class="dk-vh">검증 시작</h2>
+        <button type="button" class="dk-btn dk-rv" id="deckGo">실제 서비스 검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </section>
+
+    <!-- 06 기대효과 -->
+    <section class="dk-sec dk-s6" id="p-effect" aria-labelledby="dkH6" tabindex="-1">
+      <div class="dk-in">
+        <header class="dk-head dk-rv">
+          <p class="dk-no">06</p>
+          <h2 id="dkH6">기대효과</h2>
+        </header>
+        <div class="dk-eff2">
+          <div class="dk-rv">
+            <h3>문화시설 기획자</h3>
+            <ol>
+              <li><span>01</span><p>시행 전 사전 예측·검증으로 경험 의존 기획에서 근거 기반 의사결정으로 전환</p></li>
+              <li><span>02</span><p>비용·운영 리스크를 시행 전에 줄여 운영 효율 향상</p></li>
+              <li><span>03</span><p>일정·기간 What-if 시뮬레이션으로 대안을 반복 비교하며 기획안 개선</p></li>
+            </ol>
+          </div>
+          <div class="dk-rv">
+            <h3>LG U+</h3>
+            <ol>
+              <li><span>01</span><p>Culture+를 사후 방문 분석에서 문화시설 대상 사전 예측·의사결정 지원 서비스로 고도화</p></li>
+              <li><span>02</span><p>Survey+와 연동해 실제 타깃의 반응 검증 가능</p></li>
+              <li><span>03</span><p>실측 관람·설문 데이터 연동으로 예측·가상 인터뷰 정밀도 향상</p></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 한계 및 보완 -->
+    <section class="dk-sec dk-s7" id="p-limit" aria-labelledby="dkH7">
+      <div class="dk-in dk-split2">
+        <header class="dk-head dk-rv">
+          <p class="dk-no">07</p>
+          <h2 id="dkH7">한계 및 보완</h2>
+        </header>
+        <div class="dk-table dk-rv" role="table" aria-label="한계 및 보완">
+          <div class="dk-tr is-h" role="row"><span role="columnheader"></span><span role="columnheader">한계</span><span aria-hidden="true"></span><span role="columnheader">보완</span></div>
+          <div class="dk-tr" role="row"><span class="n" role="cell">01</span><b role="cell">학습 데이터 기간 짧음 (2025년 1년치 집계)</b><i aria-hidden="true"></i><p role="cell">Culture+ 다년도 데이터와 일별, 시간대 집계를 활용해 기간 확대 가능</p></div>
+          <div class="dk-tr" role="row"><span class="n" role="cell">02</span><b role="cell">전시 주제, 규모와 같은 속성 미약하게 반영</b><i aria-hidden="true"></i><p role="cell">속성 칼럼을 추가 정의하고 변수를 확장 후 재학습</p></div>
+          <div class="dk-tr" role="row"><span class="n" role="cell">03</span><b role="cell">가상 인터뷰 실제 응답 근거 부족</b><i aria-hidden="true"></i><p role="cell">실제 설문과의 연계를 통한 답변 보정 및 정확도 상향</p></div>
+          <div class="dk-tr" role="row"><span class="n" role="cell">04</span><b role="cell">표본 수 적은 구간의 신뢰도 한계</b><i aria-hidden="true"></i><p role="cell">실제 결과를 수집 후 반복 학습을 통한 순환 구조</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
 </div>
 
 <!-- ================= 1. INPUT ================= -->
