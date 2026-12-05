@@ -1,0 +1,30 @@
+# Backend2 로컬 개발용 PostgreSQL
+# 실행: deploy/local 에서 `cp .env.example .env` 후 비밀번호 설정 → `docker compose up -d`
+# 스키마는 Flyway(B1 = V1_xx, B2 = V2_xx)가 생성하며 이 파일에서는 만들지 않는다.
+name: cultureplus-local
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cultureplus-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cultureplus}
+      POSTGRES_USER: ${POSTGRES_USER:-cultureplus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in deploy/local/.env}
+      TZ: Asia/Seoul
+      PGTZ: Asia/Seoul
+    ports:
+      # 로컬 루프백에만 바인딩한다. 외부 네트워크에 5432를 공개하지 않는다.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres-data:
