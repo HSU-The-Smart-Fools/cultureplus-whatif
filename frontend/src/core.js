@@ -3,6 +3,7 @@
    ========================================================= */
 
 import { inputPolicyIssues, aiOptionsIssues, planningIssues } from './input-policy.js';
+import { venuesOf } from './venues.js';
 export const $ = id => document.getElementById(id);
 export const INPUT = { policy: null };
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,7 +24,8 @@ export const TODAY = (() => { const d = new Date(); return new Date(d.getFullYea
 export let MIND = TODAY;
 export let MAXD = new Date(TODAY.getFullYear()+1,TODAY.getMonth(),Math.min(TODAY.getDate(),new Date(TODAY.getFullYear()+1,TODAY.getMonth()+1,0).getDate()));
 /* 백엔드는 시작일이 오늘(서울)보다 뒤여야 받음. 서버 창의 첫날이 이미 지났으면 내일부터 선택 가능 */
-export function applyPlanningWindow(policy){const w=policy?.forecast_window;if(!w)return;const f=parseD(w.first_date),tm=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+1);MIND=f>tm?f:tm;MAXD=parseD(w.last_date);}
+/* 서버가 정한 예측 가능 기간을 그대로 따름(채택안 시연은 실증 재현을 위해 과거 날짜부터 열 수 있음 — 서버 policy.test_window_first) */
+export function applyPlanningWindow(policy){const w=policy?.forecast_window;if(!w)return;MIND=parseD(w.first_date);MAXD=parseD(w.last_date);}
 export const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // API용 YYYY-MM-DD
 export const fmtD = d => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 export const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -31,7 +33,7 @@ export const fmtT = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;   // 분(0
 
 /* ---------- 입력 상태: 사용자가 고른 값은 전부 여기 ---------- */
 export const S = {
-  interview:false, nPersonas:8, goalVisitors:'',
+  interview:false, nPersonas:8, goalVisitors:'', venue:'', genre:'', oneDay:false,
   place: null,                       // {facility_id, name, facility_type, region, address, ...} (P02 응답 그대로)
   placeDetail: null,                 // P03 응답 (supported · data_coverage) 또는 { error }
   etype: null,                       // 프로그램 유형 코드 1개 (EXHIBITION · EXPERIENCE · EDUCATION · PERFORMANCE)
@@ -101,7 +103,7 @@ export function ageCodes() {
   return out;
 }
 /* 요금 입력 칸이 켜져 있는지 = 가상인터뷰를 쓸 수 있고 켠 상태 */
-export const feeActive = () => INPUT.policy?.ai_options_supported === true && S.interview === true;
+export const feeActive = () => INPUT.policy?.ai_options_supported === true;   // 채택안: 요금은 가상인터뷰와 관계없이 항상 입력·반영(예측 모델이 유무료를 씀)
 /* 유료인데 성인 요금이 비었거나 0 이하이면 입력 필요 (인터뷰를 켰을 때만 검사) */
 export const feeMissing = () => feeActive() && S.feeType === 'PAID' && !(S.fee.adult !== '' && S.fee.adult != null && +S.fee.adult > 0);
 /* 요금 입력 → 계약 fee (모두 비우면 키 자체를 뺌) */
@@ -141,6 +143,8 @@ export function toScenarioInput() {
     body.ai_options={interview:S.interview};
     if(S.interview)body.ai_options.n_personas=Number(S.nPersonas);
     if(S.goalVisitors!==''&&S.goalVisitors!=null)body.ai_options.goal_visitors=Number(S.goalVisitors);
+    if(S.venue&&venuesOf(S.place?.facility_id))body.ai_options.venue=S.venue;   // 채택안: 선택한 홀
+    if(S.genre&&venuesOf(S.place?.facility_id))body.ai_options.genre=S.genre;   // 채택안: 세부 유형
   }
   if (INPUT.policy.operating_time_required) {
     body.operating_schedule.start_time = fmtT(S.t0);
@@ -156,7 +160,8 @@ export function toScenarioInput() {
 }
 
 export function scenarioInputIssues() {
-  return [...inputPolicyIssues(INPUT.policy, descriptionText(), S.t0 == null ? null : fmtT(S.t0), S.t1 == null ? null : fmtT(S.t1)),...aiOptionsIssues(INPUT.policy,S),...planningIssues(INPUT.policy,S.start?dkey(S.start):null,S.end?dkey(S.end):null)];
+  const v = venuesOf(S.place?.facility_id);
+  return [...(v?.required && !S.venue ? ['홀(공간)을 선택하십시오.'] : []), ...(v && !S.genre ? ['테마를 선택하십시오.'] : []), ...inputPolicyIssues(INPUT.policy, descriptionText(), S.t0 == null ? null : fmtT(S.t0), S.t1 == null ? null : fmtT(S.t1)),...aiOptionsIssues(INPUT.policy,S),...planningIssues(INPUT.policy,S.start?dkey(S.start):null,S.end?dkey(S.end):null)];
 }
 
 /* ---------- 새로고침 복원: 실행 중·완료된 검증을 브라우저에 보관 (계약서 8장) ---------- */

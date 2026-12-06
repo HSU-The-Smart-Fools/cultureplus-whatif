@@ -1,0 +1,750 @@
+{
+ "plan": {
+  "plan_id": "PLAN_00000000000000000000000000000000",
+  "facility": {
+   "lat": null,
+   "lon": null,
+   "name": "세종문화회관",
+   "region": null,
+   "address": null,
+   "facility_id": "FAC_SEJONG",
+   "facility_type": "PERFORMANCE_HALL",
+   "indoor_outdoor": null
+  },
+  "scenario": {
+   "end_date": "2027-06-20",
+   "event_type": "PERFORMANCE",
+   "start_date": "2027-06-01",
+   "description": "",
+   "facility_id": "FAC_SEJONG",
+   "program_name": "뮤지컬 레미제라블",
+   "indoor_outdoor": null,
+   "operating_schedule": {
+    "days_of_week": [
+     "TUE",
+     "WED",
+     "THU",
+     "FRI",
+     "SAT",
+     "SUN"
+    ],
+    "closed_dates": [],
+    "start_time": "19:30",
+    "end_time": "22:00"
+   },
+   "confirmed_attributes": []
+  },
+  "plan_version": 1
+ },
+ "status": "COMPLETED",
+ "data_mode": "MOCK",
+ "prediction": {
+  "rounding": "VISITORS_NEAREST_10_PERCENT_ONE_DECIMAL",
+  "provenance": {
+   "feature_id_reported": null,
+   "api_version_reported": "1.0",
+   "execution_attestation": "NOT_PROVIDED_BY_PYTHON_API",
+   "forecast_origin_usage": "BACKEND_ADMISSION_ONLY_NOT_MODEL_CUTOFF",
+   "executed_model_version": null,
+   "model_version_reported": "3.2",
+   "data_snapshot_id_reported": null
+  },
+  "consistency": {
+   "before_weekly_sum": 0,
+   "after_weekly_sum": 23120,
+   "before_period_matches_weekly_sum": true,
+   "after_period_matches_weekly_sum": true,
+   "delta_matches_reported_period": true
+  },
+  "limitations": [
+   "NOT_CAUSAL",
+   "MODEL_CONDITIONAL_DIFFERENCE",
+   "DAILY_GRAIN_ONLY",
+   "TEXT_NOT_USED_IN_TOTAL",
+   "FEE_NOT_USED_IN_TOTAL",
+   "TARGET_NOT_USED_IN_TOTAL",
+   "INDEPENDENTLY_ROUNDED_TOTALS",
+   "EXECUTION_METADATA_NOT_ATTESTED",
+   "MODEL_VALIDATION_NOT_INDEPENDENTLY_VERIFIED"
+  ],
+  "period_reported": {
+   "before": 0,
+   "after": 23120,
+   "program_participants": 23120,
+   "absolute_change": 23120,
+   "percent_change": null,
+   "percent_reason_code": "PYTHON_PERCENT_NOT_PROVIDED_OR_NONFINITE"
+  },
+  "weekly_reported": [
+   {
+    "window_index": 1,
+    "operating_day_count": 6,
+    "operating_start_date": "2027-06-01",
+    "operating_end_date": "2027-06-06",
+    "before": 0,
+    "after": 7710,
+    "percent_change": null,
+    "percent_reason_code": "PYTHON_PERCENT_NOT_PROVIDED_OR_NONFINITE"
+   },
+   {
+    "window_index": 2,
+    "operating_day_count": 6,
+    "operating_start_date": "2027-06-08",
+    "operating_end_date": "2027-06-13",
+    "before": 0,
+    "after": 7710,
+    "percent_change": null,
+    "percent_reason_code": "PYTHON_PERCENT_NOT_PROVIDED_OR_NONFINITE"
+   },
+   {
+    "window_index": 3,
+    "operating_day_count": 6,
+    "operating_start_date": "2027-06-15",
+    "operating_end_date": "2027-06-20",
+    "before": 0,
+    "after": 7700,
+    "percent_change": null,
+    "percent_reason_code": "PYTHON_PERCENT_NOT_PROVIDED_OR_NONFINITE"
+   }
+  ],
+  "transport_contract": "1.4.0-python-sync-compat.1",
+  "prediction_interval": null,
+  "raw_daily_available": false,
+  "interval_reason_code": "INTERVAL_NOT_VALIDATED_FOR_SCHEDULE"
+ },
+ "ai_insights": {
+  "blocks": {},
+  "source": "PYTHON_V3_2_REPORTED_NOT_BACKEND_VALIDATED",
+  "availability": {
+   "checks": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "explain": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "notices": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "segments": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "interview": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "sensitivity": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "uncertainty": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "best_windows": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "decision_card": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "duration_options": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "goal_probability": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "recommended_plan": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "weekday_contribution": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "simulation.lgu_insights": "NOT_RETURNED_OR_NOT_CALCULABLE",
+   "simulation.target_audience": "NOT_RETURNED_OR_NOT_CALCULABLE"
+  },
+  "contract_version": "python-ai-insights.2",
+  "requested_end_date": "2027-06-20",
+  "requested_start_date": "2027-06-01",
+  "independently_verified": false,
+  "schedule_interval_validated": false,
+  "extensions": {
+   "contract_version": "python-ai-extensions.1",
+   "independently_verified": false,
+   "interview_disclaimer": "본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.",
+   "request": {
+    "interview": true,
+    "n_personas": 8,
+    "goal_visitors": 20000
+   },
+   "blocks": {
+    "adopted": {
+     "version": "adopted-2026-11-27",
+     "facility": {
+      "code": "SEJONG",
+      "name": "세종문화회관",
+      "venue": "세종대극장",
+      "kind": "공연",
+      "n_train": 33
+     },
+     "inputs": {
+      "theme": "연극·뮤지컬",
+      "theme_source": "기획자 선택(뮤지컬·오페라)",
+      "time_slot": "오후",
+      "time_source": "입력한 운영 시간",
+      "paid": true,
+      "recognition": 0,
+      "recognition_text": "일반에 널리 알려지지 않은 수준",
+      "recognition_source": "규칙(자동 라벨 미사용: 인지도 0으로 계산)",
+      "period_days": 20,
+      "operating_days": 18
+     },
+     "forecast": {
+      "visitors": 23120,
+      "range_80": [
+       3470,
+       58550
+      ],
+      "range_80_raw_model": [
+       4730,
+       65730
+      ],
+      "daily_avg": 1280,
+      "operating_days": 18,
+      "range_method": "보정 80% 범위(E180: 다른 해 실제 기록으로 보정, 2022 같은 해에는 범위를 벗어날 수 있음)",
+      "goal": {
+       "goal_visitors": 20000,
+       "probability_pct": 56,
+       "bound": null,
+       "reading": "반반",
+       "method": "모델 예측 분포에서 목표 이상일 확률(보정 없음, E180)"
+      }
+     },
+     "similar_cases": {
+      "status": "OK",
+      "query_genre": "뮤지컬",
+      "content_method": "제목·장르 규칙(Gemini 미사용)",
+      "cases": [
+       {
+        "title": "뮤지컬 <피에타>",
+        "facility": "예술의전당",
+        "venue": "예술의전당 자유소극장",
+        "start_date": "2024-03-14",
+        "end_date": "2024-03-24",
+        "days": 10,
+        "sessions": 14,
+        "total_visitors": 1659,
+        "per_unit": 118,
+        "unit": "회차당",
+        "facility_period_total": 29291,
+        "share_of_facility_pct": 5.7,
+        "genre": "뮤지컬",
+        "content_similarity": 1.0,
+        "content_reason": null,
+        "similarity": 0.696,
+        "sim_level": 2,
+        "same": [
+         "같은 장르"
+        ],
+        "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+       },
+       {
+        "title": "뮤지컬 <시라노>",
+        "facility": "예술의전당",
+        "venue": "예술의전당 CJ 토월극장",
+        "start_date": "2024-12-06",
+        "end_date": "2025-02-23",
+        "days": 69,
+        "sessions": 99,
+        "total_visitors": 73475,
+        "per_unit": 742,
+        "unit": "회차당",
+        "facility_period_total": 291548,
+        "share_of_facility_pct": 25.2,
+        "genre": "뮤지컬",
+        "content_similarity": 0.98,
+        "content_reason": null,
+        "similarity": 0.69,
+        "sim_level": 2,
+        "same": [
+         "같은 장르"
+        ],
+        "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+       },
+       {
+        "title": "뮤지컬 <그날들> 10주년 기념 공연",
+        "facility": "예술의전당",
+        "venue": "예술의전당 오페라극장",
+        "start_date": "2023-07-12",
+        "end_date": "2023-09-03",
+        "days": 47,
+        "sessions": 69,
+        "total_visitors": 49879,
+        "per_unit": 723,
+        "unit": "회차당",
+        "facility_period_total": 94454,
+        "share_of_facility_pct": 52.8,
+        "genre": "뮤지컬",
+        "content_similarity": 0.76,
+        "content_reason": null,
+        "similarity": 0.634,
+        "sim_level": 2,
+        "same": [
+         "같은 장르",
+         "같은 시기"
+        ],
+        "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+       },
+       {
+        "title": "뮤지컬 <팬레터> 10주년 기념 공연",
+        "facility": "예술의전당",
+        "venue": "예술의전당 CJ 토월극장",
+        "start_date": "2025-12-05",
+        "end_date": "2025-12-31",
+        "days": 23,
+        "sessions": 34,
+        "total_visitors": 18448,
+        "per_unit": 543,
+        "unit": "회차당",
+        "facility_period_total": 105145,
+        "share_of_facility_pct": 17.5,
+        "genre": "뮤지컬",
+        "content_similarity": 0.8,
+        "content_reason": null,
+        "similarity": 0.59,
+        "sim_level": 2,
+        "same": [
+         "같은 장르"
+        ],
+        "source": "예술의전당 입장객 현황(공공데이터포털 15010271)",
+        "caution": "2025-12-31 자료 마감까지만 집계"
+       },
+       {
+        "title": "뮤지컬 <달샤베트> 2025 어린이 가족 페스티벌",
+        "facility": "예술의전당",
+        "venue": "예술의전당 자유소극장",
+        "start_date": "2025-08-01",
+        "end_date": "2025-08-23",
+        "days": 20,
+        "sessions": 40,
+        "total_visitors": 4946,
+        "per_unit": 124,
+        "unit": "회차당",
+        "facility_period_total": 60217,
+        "share_of_facility_pct": 8.2,
+        "genre": "뮤지컬",
+        "content_similarity": 0.64,
+        "content_reason": null,
+        "similarity": 0.504,
+        "sim_level": 2,
+        "same": [
+         "같은 장르"
+        ],
+        "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+       },
+       {
+        "title": "뮤지컬 <스쿨 오브 락> 월드투어",
+        "facility": "예술의전당",
+        "venue": "예술의전당 오페라극장",
+        "start_date": "2024-01-12",
+        "end_date": "2024-03-24",
+        "days": 63,
+        "sessions": 85,
+        "total_visitors": 23953,
+        "per_unit": 282,
+        "unit": "회차당",
+        "facility_period_total": 148623,
+        "share_of_facility_pct": 16.1,
+        "genre": "뮤지컬",
+        "content_similarity": 0.65,
+        "content_reason": null,
+        "similarity": 0.503,
+        "sim_level": 2,
+        "same": [
+         "같은 장르"
+        ],
+        "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+       }
+      ],
+      "match_summary": {
+       "compared": 40,
+       "by_level": {
+        "유사도 3칸": 0,
+        "유사도 2칸": 7,
+        "유사도 1칸": 33
+       },
+       "excluded_same_work": 0
+      },
+      "weights": {
+       "content": 0.55,
+       "genre": 0.15,
+       "facility": 0.08,
+       "venue": 0.07,
+       "period": 0.08,
+       "schedule": 0.07
+      },
+      "method": "같은 종류의 과거 프로그램 중 주제·테마·장르(내용)를 가장 크게 보고, 같은 시설·공간·시기·일정을 조금 더해 정렬",
+      "note": "과거 실제 기록입니다. 이 기획안의 예상 성과가 아닙니다."
+     },
+     "schedule_design": {
+      "status": "OK",
+      "rows": [
+       {
+        "label": "현재 일정(매주 월요일 휴관)",
+        "closed_weekdays": [
+         "월"
+        ],
+        "operating_days": 18,
+        "visitors": 23120,
+        "change_pct": 0.0,
+        "current": true,
+        "lg_weekly_share_closed_pct": 5.5
+       },
+       {
+        "label": "휴관 요일 없음",
+        "closed_weekdays": [],
+        "operating_days": 20,
+        "visitors": 23440,
+        "change_pct": 1.4,
+        "current": false,
+        "lg_weekly_share_closed_pct": 0
+       },
+       {
+        "label": "매주 화요일 휴관",
+        "closed_weekdays": [
+         "화"
+        ],
+        "operating_days": 17,
+        "visitors": 22830,
+        "change_pct": -1.2,
+        "current": false,
+        "lg_weekly_share_closed_pct": 13.6
+       },
+       {
+        "label": "매주 수요일 휴관",
+        "closed_weekdays": [
+         "수"
+        ],
+        "operating_days": 17,
+        "visitors": 22830,
+        "change_pct": -1.2,
+        "current": false,
+        "lg_weekly_share_closed_pct": 15.4
+       },
+       {
+        "label": "매주 목요일 휴관",
+        "closed_weekdays": [
+         "목"
+        ],
+        "operating_days": 17,
+        "visitors": 22830,
+        "change_pct": -1.2,
+        "current": false,
+        "lg_weekly_share_closed_pct": 10.1
+       },
+       {
+        "label": "매주 금요일 휴관",
+        "closed_weekdays": [
+         "금"
+        ],
+        "operating_days": 17,
+        "visitors": 22830,
+        "change_pct": -1.2,
+        "current": false,
+        "lg_weekly_share_closed_pct": 17.3
+       },
+       {
+        "label": "매주 토요일 휴관",
+        "closed_weekdays": [
+         "토"
+        ],
+        "operating_days": 17,
+        "visitors": 22830,
+        "change_pct": -1.2,
+        "current": false,
+        "lg_weekly_share_closed_pct": 21.0
+       },
+       {
+        "label": "매주 일요일 휴관",
+        "closed_weekdays": [
+         "일"
+        ],
+        "operating_days": 17,
+        "visitors": 22830,
+        "change_pct": -1.2,
+        "current": false,
+        "lg_weekly_share_closed_pct": 17.1
+       }
+      ],
+      "recommendation": {
+       "label": "현재 일정(매주 월요일 휴관)",
+       "basis": "모델+LG",
+       "why": "모델 예측이 가장 덜 줄고, LG U+ 시설 방문 비중도 낮은 요일(월요일)입니다."
+      },
+      "lg_weekday_share_pct": {
+       "월": 5.5,
+       "화": 13.6,
+       "수": 15.4,
+       "목": 10.1,
+       "금": 17.3,
+       "토": 21.0,
+       "일": 17.1
+      },
+      "time_of_day": {
+       "busiest": "오후",
+       "selected_slot": "오후",
+       "matches": true,
+       "reading": "이 시설 방문인구가 가장 많은 시간대는 오후입니다."
+      },
+      "caution": "휴관 요일 효과는 과거 패턴상 차이이며 원인 효과가 아닙니다. 학습 자료 대부분이 하루짜리 공연이라 운영일수 변화에 대한 반응은 참고값입니다. LG U+ 비중은 시설 전체 방문인구 기준(프로그램 관객 아님)입니다."
+     },
+     "audience_fit": {
+      "status": "OK",
+      "reference": "같은 유형 시설 평균(대형예술센터)",
+      "months": [
+       6
+      ],
+      "age_levels": {
+       "20대 미만": "평균보다 적음",
+       "20대": "평균보다 적음",
+       "30대": "평균과 비슷",
+       "40대": "평균보다 많음",
+       "50대": "평균보다 많음",
+       "60대 이상": "평균과 비슷"
+      },
+      "sex_levels": {
+       "여성": "평균과 비슷",
+       "남성": "평균과 비슷"
+      },
+      "main_groups": [
+       "50대",
+       "40대"
+      ],
+      "main_households": [
+       "중년 2인 가구",
+       "2인 가구"
+      ],
+      "outside_seoul": "평균보다 많음",
+      "foreigners": "평균보다 적음",
+      "age_index": {
+       "20대 미만": 0.76,
+       "20대": 0.72,
+       "30대": 0.98,
+       "40대": 1.21,
+       "50대": 1.24,
+       "60대 이상": 0.92
+      },
+      "sex_index": {
+       "여성": 1.01,
+       "남성": 0.98
+      },
+      "other_index": {
+       "서울 밖 거주": 1.21,
+       "외국인": 0.74
+      },
+      "household_index": {
+       "중년 2인 가구": 1.44,
+       "2인 가구": 1.29,
+       "중년 1인 가구": 1.22,
+       "자녀와 사는 가구(부모)": 1.18,
+       "1인 가구": 1.06,
+       "초등생 자녀 가구": 0.99,
+       "미취학 자녀 가구": 0.93,
+       "자녀와 사는 가구(자녀)": 0.92,
+       "중학생 자녀 가구": 0.75,
+       "시니어 가구": 0.71
+      },
+      "age_detail": {
+       "20대 미만": {
+        "weekend_pct": 55,
+        "female_pct": 58
+       },
+       "20대": {
+        "weekend_pct": 43,
+        "female_pct": 68
+       },
+       "30대": {
+        "weekend_pct": 44,
+        "female_pct": 65
+       },
+       "40대": {
+        "weekend_pct": 42,
+        "female_pct": 59
+       },
+       "50대": {
+        "weekend_pct": 38,
+        "female_pct": 69
+       },
+       "60대 이상": {
+        "weekend_pct": 32,
+        "female_pct": 61
+       }
+      },
+      "facility_weekend_pct": 40,
+      "target_fit": {
+       "target": "30대 40대 여성",
+       "level": "보통",
+       "reading": "타깃(30대 40대 여성)이 이 시설 방문인구에서 같은 유형 시설 평균과 비슷합니다."
+      },
+      "promotion": [
+       {
+        "signal": "서울 밖 거주 방문인구가 많음",
+        "suggestion": "교통·관광 연계 채널, 원거리 방문객용 일정 안내"
+       }
+      ],
+      "caution": "LG U+ 시설 방문인구 구성(프로그램 관객 구성 아님)을 같은 유형 시설 평균과 비교한 참고 정보입니다. 예측 인원에는 쓰지 않으며, 홍보 제안은 규칙에 따른 제안으로 효과가 검증되지 않았습니다(검증 E179 진행 전)."
+     },
+     "interview_split": {
+      "status": "OK",
+      "positive": [
+       {
+        "who": "40대 여성",
+        "comment": "(mock 응답)",
+        "point": "(mock)"
+       },
+       {
+        "who": "30대 여성",
+        "comment": "(mock 응답)",
+        "point": "(mock)"
+       },
+       {
+        "who": "40대 여성",
+        "comment": "(mock 응답)",
+        "point": "(mock)"
+       }
+      ],
+      "negative": [
+       {
+        "who": "30대 여성",
+        "comment": "(mock 응답)",
+        "point": "비용이 많이 든다"
+       },
+       {
+        "who": "20대 여성",
+        "comment": "(mock 응답)",
+        "point": "가까운 곳에 시설이 없다(거리)"
+       },
+       {
+        "who": "50대 여성",
+        "comment": "(mock 응답)",
+        "point": "비용이 많이 든다"
+       }
+      ],
+      "positive_points": [
+       "주말 낮",
+       "주중 낮"
+      ],
+      "negative_points": [
+       "비용이 많이 든다",
+       "가까운 곳에 시설이 없다(거리)",
+       "특별한 걸림돌 없음"
+      ],
+      "note": "AI가 만든 가상 응답입니다. 긍정·부정을 나눠 보여 줄 뿐, 실제 관람 의향 비율이 아닙니다."
+     },
+     "model": {
+      "name": "TabPFN v2 + LG 시설 프로필 − 좌석, 22변수, 미세조정",
+      "validation": {
+       "years": {
+        "2022": 1237,
+        "2023": 1170,
+        "2024": 1287,
+        "2026(KOPIS)": 785
+       },
+       "median_ape": [
+        0.318,
+        0.246,
+        0.228,
+        0.195
+       ],
+       "wape": [
+        0.44,
+        0.43,
+        0.49,
+        0.31
+       ],
+       "coverage80_raw": [
+        0.69,
+        0.77,
+        0.8,
+        0.82
+       ],
+       "source": "E178(2025 학습 → 다른 해 실제 기록), E180(보정)"
+      },
+      "license": "Built with PriorLabs-TabPFN (TabPFN v2 weights, Prior Labs License v1.1)",
+      "scope": "2025 학습 → 2022·2023·2024·2026 실제 프로그램 4,479건으로 검증"
+     },
+     "notices": []
+    },
+    "interview": {
+     "status": "COMPLETED",
+     "meaningful": true,
+     "provider": "gemini:gemini-3.5-flash-lite",
+     "n_personas": 8,
+     "answers": [
+      {
+       "interest": 5,
+       "intent": "가겠다",
+       "comment": "레미제라블은 원래 좋아하던 작품이라 대극장 공연이면 꼭 보고 싶어요.",
+       "would_change_mind": "평일 저녁 회차가 더 있으면 좋겠어요.",
+       "channel": "인스타그램 등 SNS"
+      },
+      {
+       "interest": 4,
+       "intent": "가겠다",
+       "comment": "주말에 가족이랑 시내 나갈 겸 보러 가기 좋을 것 같아요.",
+       "would_change_mind": "가족 할인 같은 게 있으면 더 끌릴 것 같아요.",
+       "channel": "인스타그램 등 SNS"
+      },
+      {
+       "interest": 3,
+       "intent": "잘 모르겠다",
+       "comment": "관심은 있는데 표 가격을 보고 결정할 것 같아요.",
+       "barrier": "비용이 많이 든다",
+       "channel": "인스타그램 등 SNS"
+      },
+      {
+       "interest": 4,
+       "intent": "가겠다",
+       "comment": "광화문 근처라 퇴근하고 들르기 편해서 괜찮아요.",
+       "would_change_mind": "공연 시작이 조금 늦으면 좋겠어요.",
+       "channel": "인스타그램 등 SNS"
+      },
+      {
+       "interest": 2,
+       "intent": "안 가겠다",
+       "comment": "뮤지컬은 좋아하지만 9만 원이면 부담돼서 이번엔 어려울 것 같아요.",
+       "barrier": "비용이 많이 든다",
+       "channel": "인스타그램 등 SNS"
+      },
+      {
+       "interest": 1,
+       "intent": "안 가겠다",
+       "comment": "집이 멀어서 저녁 공연 보고 돌아오기가 힘들어요.",
+       "barrier": "가까운 곳에 시설이 없다(거리)",
+       "channel": "인스타그램 등 SNS"
+      },
+      {
+       "interest": 3,
+       "intent": "잘 모르겠다",
+       "comment": "주변에서 평이 좋으면 가 볼 생각이에요.",
+       "barrier": "관심 있는 프로그램이 없다",
+       "channel": "인스타그램 등 SNS"
+      },
+      {
+       "interest": 2,
+       "intent": "안 가겠다",
+       "comment": "요즘은 시간이 없어서 공연까지 챙겨 보기는 어려워요.",
+       "barrier": "시간이 없다",
+       "channel": "인스타그램 등 SNS"
+      }
+     ],
+     "summary": {
+      "interest_mean": 3.0
+     }
+    },
+    "goal_probability": {
+     "goal": 20000,
+     "what": "총 관람객",
+     "predicted": 23120,
+     "probability_pct": 56,
+     "reading": "반반",
+     "method": "모델 예측 분포에서 목표 이상일 확률(보정 없음, E180)"
+    }
+   },
+   "availability": {
+    "interview": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+    "goal_probability": "PROVIDED_ALLOWLISTED_FIELDS_ONLY",
+    "simulation.target_audience": "NOT_RETURNED_OR_NOT_CALCULABLE",
+    "recommended_plan": "NOT_RETURNED_OR_NOT_CALCULABLE",
+    "decision_card": "WITHHELD_UNREVIEWED_FREE_TEXT",
+    "segments": "NOT_RETURNED_OR_NOT_CALCULABLE",
+    "simulation.lgu_insights": "NOT_RETURNED_OR_NOT_CALCULABLE",
+    "adopted": "PROVIDED_ALLOWLISTED_FIELDS_ONLY"
+   }
+  }
+ },
+ "simulation_id": "SIM_DEMO_ADOPTED",
+ "forecast_origin": "2026-11-16",
+ "contract_version": "1.4.0-python-sync-compat.2",
+ "target_definition": {
+  "unit": "PERSONS",
+  "target": "OFFICIAL_ATTENDANCE",
+  "aggregation_unit": "REQUEST_RELATIVE_7_DAY_OPERATING_DAYS",
+  "is_unique_persons": null,
+  "point_estimate_type": "REPORTED_ROUNDED_TO_NEAREST_10"
+ },
+ "deployment_declaration": {
+  "model_version": "official_0000000000000000000000000000000000000000000000000000000000000000",
+  "data_snapshot_id": "snapshot_0000000000000000000000000000000000000000000000000000000000000000",
+  "execution_verified": false
+ }
+}

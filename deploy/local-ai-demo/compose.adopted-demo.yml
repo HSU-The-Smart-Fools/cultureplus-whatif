@@ -1,0 +1,21 @@
+# 채택안 시연 공통 설정(2026-11-29) — 데스크탑 서버(GPU·Tailscale)와 노트북 예비 실행(CPU)이 함께 쓴다.
+# compose.yml + compose.llm-egress.yml + compose.llm-egress-ai.yml 위에 얹는다. 키는 비공개 폴더 llm.env 에만 있다.
+#
+# 인터뷰 서버(interview-ai):
+#  - 2026-11-28 사용자 승인: Gemini 무료 등급 과부하(503)로 인터뷰가 실패 → 인터뷰만 OpenAI gpt-6-luna(회당 약 $0.004)
+#  - 백엔드는 이 프로세스에서 interview 블록만 쓰므로 홍보 전략·사례 해설 Gemini 호출은 끔(중복 호출 방지)
+#  - E184: 응답 의향을 방문 가능성 구간에 맞추고(INTENT_FROM_PROB), 한마디도 같은 방향으로 쓰게 함(BASELINE_ADJUST)
+#  - 2026-11-29 인터뷰 전용 역할(WHATIF_SERVER_ROLE=interview): 백엔드가 POST /interview 로 인터뷰만 요청하고,
+#    이 서버는 TabPFN 예측 작업자를 띄우지 않는다(예전에는 같은 예측을 한 번 더 계산해 메모리 약 1.9GB 를 중복 사용).
+# 사례 이미지 조회는 기본 꺼짐(WHATIF_CASE_IMAGES 미설정) — 외부 이미지 서버 접속 없음.
+services:
+  interview-ai:
+    environment:
+      WHATIF_LLM_PROVIDER: "openai"
+      WHATIF_OPENAI_MODEL: "gpt-6-luna"
+      WHATIF_LLM_MIN_INTERVAL: "0"
+      WHATIF_IV_INTENT_FROM_PROB: "1"
+      WHATIF_IV_BASELINE_ADJUST: "1"
+      WHATIF_STRATEGY_LLM: "0"
+      WHATIF_SIMILAR_LLM: "0"
+      WHATIF_SERVER_ROLE: "interview"

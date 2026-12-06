@@ -430,3 +430,15 @@ ai_prototype/
 본 프로그램은 서울특별시 공공데이터(서울서베이 도시정책지표조사)를 활용했습니다.
 
 번들 라이브러리(`assets/vendor/`): `holidays`(MIT), `lightgbm`(MIT). 각 폴더에 라이선스 파일이 있습니다.
+
+## 채택안 모델 라이선스 (2026-11-27)
+
+**Built with PriorLabs-TabPFN.** 예술의전당·세종문화회관·국립중앙박물관 예측 모델(`whatif/adopted`)은 TabPFN v2 가중치를 바탕으로 만든 모델입니다. 모델 파일은 저장소에 포함하지 않습니다.
+
+| 대상 | 라이선스 | 위치 |
+|---|---|---|
+| TabPFN v2 가중치(미세조정 파생물 포함) | Prior Labs License v1.1 (Apache 2.0 + 출처 표기 조항 10) | [`LICENSES/TabPFN-v2-weights-LICENSE.txt`](LICENSES/TabPFN-v2-weights-LICENSE.txt) |
+| tabpfn 패키지 코드 | Apache 2.0 | 작업자 가상환경의 `tabpfn-10.2.0.dist-info/licenses/` |
+
+- 가중치·모델을 배포하거나 서비스로 제공할 때: 라이선스 사본을 함께 두고, 관련 웹사이트·화면·소개 페이지·문서에 "Built with PriorLabs-TabPFN"을 눈에 띄게 표시합니다(결과 화면 '예측 근거' 카드와 '결과 해석 시 유의사항'에 표시 중).
+- 모델을 배포하면 모델 이름이 "TabPFN"으로 시작해야 합니다.

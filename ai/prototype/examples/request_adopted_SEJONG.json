@@ -1,0 +1,15 @@
+{
+ "facility": "세종문화회관",
+ "venue": "세종대극장",
+ "event_type": "PERFORMANCE",
+ "period": "2027.6.1~2027.6.20",
+ "closed": "월요일",
+ "program_name": "뮤지컬 레미제라블",
+ "goal": "30대 40대 여성",
+ "goal_visitors": 20000,
+ "fee": "1인당 성인 90000원",
+ "time": "19:30~22:00",
+ "interview": true,
+ "n_personas": 8,
+ "genre": "뮤지컬·오페라"
+}

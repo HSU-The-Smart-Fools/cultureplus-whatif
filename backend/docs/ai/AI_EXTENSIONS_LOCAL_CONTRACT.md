@@ -110,3 +110,17 @@ Python 요청은 기존 `facility`, `period`, `closed`, `program_name`, `descrip
 6. 로컬 시연의 OpenAI 호환 URL/모델 설정과 별도 Python 프로세스 구성은 `deploy/local-ai-demo/LOCAL_LLM.md`를 따른다. 현재 기본 네트워크 격리를 유지하며 외부 API/자동 유료 fallback은 사용하지 않는다. URL은 완전한 `/v1/chat/completions` 경로이다.
 
 기존 Worker lease/version, 체크포인트, 결과 저장 트랜잭션 및 불확실한 `/simulate` 자동 재전송 금지 정책은 유지한다. PostgreSQL 스키마 변경은 없다. 인터뷰의 COMPLETED 합성 테스트는 계약 경로 검사이며 실제 LLM이나 실제 이용자 설문 검증이 아니다.
+
+## 채택안 확장 (2026-11-27)
+
+| 항목 | 내용 |
+|---|---|
+| `ai_options.venue` | 선택. 홀(공간) 이름 1~100자. `FAC_SAC`·`FAC_SEJONG`은 필수, `FAC_NMK`는 선택(없으면 행사 종류로 전시실·극장 용). 허용 이름은 `OfficialFacilityMapping.VENUES`(Python `assets/evidence/adopted_meta.json`과 같은 이름). 없는 이름·누락은 P05/P06에서 `OUT_OF_SUPPORTED_RANGE`(field `ai_options.venue`) |
+| `ai_options.genre` | 선택. 기획안 세부 유형 1~40자, 허용 이름·대응 event_type 은 `OfficialFacilityMapping.GENRES`(16개). event_type 과 맞지 않거나 채택 시설이 아니면 `OUT_OF_SUPPORTED_RANGE`(field `ai_options.genre`). Python 에 `genre` 로 전달 |
+| 시설 | `FAC_SAC`(SAC_예술의전당)·`FAC_SEJONG`(SEJONG_세종문화회관) 추가. 이 두 곳과 `FAC_NMK`는 `PERFORMANCE`·`EDUCATION`도 허용(결과 스키마 python-sync-compat-1.json event_type 에도 추가). 1월 1일 정기 휴관 규칙은 공연장 2곳에 적용하지 않음 |
+| Python 요청 | 위 3곳만 `venue`·`event_type`·`time`(`HH:MM~HH:MM`)을 추가로 보냄. 그 밖의 시설 요청은 기존과 같음 |
+| core 의미 | 3곳의 `period_reported.before`=0, `after`=`program_participants`=선택 홀의 예상 관람객 중앙값. 주차 값은 운영일 비례 배분 |
+| `extensions.blocks.adopted` | Python `result.adopted`(version `adopted-2026-11-27`)를 값 검사 후 그대로 전달: 키 문자 집합, 문자열 `safe()`(URL·이메일·경로·전화·키 금지, 800자), 유한 숫자, 깊이 ≤6, 배열 ≤60, 객체 ≤40키, 값 4,000개. 모르는 버전·위반은 `WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE`. 이전에 저장된 결과(adopted 없음)도 그대로 읽음 |
+| LG 공개 게이트 | `whatif.ai.lg-insights.public-release=false`(기본)이면 `adopted.audience_fit` 전체와 `adopted.schedule_design`의 LG 비중(`lg_weekday_share_pct`·`time_of_day`·행별 `lg_weekly_share_closed_pct`)·LG 근거 추천을 `WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE`로 숨김. 모델만으로 계산한 운영일수 재예측 행은 유지 |
+| 인터뷰 공급자 | `gemini:gemini-*` 허용 추가(기본 Gemini, OpenAI 경로 유지) |
+| 시연 과거 날짜 | 시연 실행기 전용 `DEMO_ALLOW_PAST=true`(compose.yml, 기본 false)이면 JVM 속성 `whatif.demo.allow-past` 가 켜져 채택 시설 3곳에 한해 forecast_origin 이전 시작일을 허용(DemoBundle 사전 검사·PythonSyncPublicContract). 일반 실행기는 이 속성을 설정하지 않음. 허용 기간 자체는 policy.json test_window_first/last |

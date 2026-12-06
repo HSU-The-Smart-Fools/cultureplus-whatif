@@ -32,11 +32,20 @@ public final class PythonInterviewGateway implements InterviewGateway {
   try(var pool=Executors.newVirtualThreadPerTaskExecutor()){
    var task=pool.submit(()->{
     var client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).followRedirects(HttpClient.Redirect.NEVER).build();
-    var req=HttpRequest.newBuilder(base.resolve("/simulate")).timeout(budget).header("Content-Type","application/json")
-      .POST(HttpRequest.BodyPublishers.ofString(PythonSimulateMapper.JSON.writeValueAsString(body))).build();
-    var response=client.send(req,HttpResponse.BodyHandlers.ofInputStream());
-    try(var stream=response.body()){active.set(stream);byte[] bytes=stream.readNBytes(2*1024*1024+1);if(response.statusCode()!=200||bytes.length>2*1024*1024)throw new IllegalArgumentException();
-     var raw=PythonSimulateMapper.JSON.readTree(bytes);PythonSimulateMapper.compatibility(expected,raw);return raw.path("result").path("interview");}
+    String payload=PythonSimulateMapper.JSON.writeValueAsString(body);
+    // 2026-11-29: interview-only endpoint first (no duplicate prediction work in the interview process); an older Python without it answers 404 -> legacy /simulate
+    for(String path:List.of("/interview","/simulate")){
+     var req=HttpRequest.newBuilder(base.resolve(path)).timeout(budget).header("Content-Type","application/json")
+       .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
+     var response=client.send(req,HttpResponse.BodyHandlers.ofInputStream());
+     try(var stream=response.body()){active.set(stream);
+      if(path.equals("/interview")&&response.statusCode()==404){continue;}
+      byte[] bytes=stream.readNBytes(2*1024*1024+1);if(response.statusCode()!=200||bytes.length>2*1024*1024)throw new IllegalArgumentException();
+      var raw=PythonSimulateMapper.JSON.readTree(bytes);
+      if(path.equals("/interview"))PythonSimulateMapper.interviewCompatibility(expected,raw);else PythonSimulateMapper.compatibility(expected,raw);
+      return raw.path("result").path("interview");}
+    }
+    throw new IllegalArgumentException();
    });
    try{return task.get(budget.toMillis(),TimeUnit.MILLISECONDS);}
    catch(TimeoutException timeout){task.cancel(true);return unavailable("INTERVIEW_TIMEOUT");}

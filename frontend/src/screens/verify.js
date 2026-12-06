@@ -15,21 +15,30 @@ import { errText, errCode, canResend, UNSUPPORTED_CODES } from '../errors.js';
 const STEP_TEXT = {
   DISPATCH: ['기획안 해석', '입력한 시설·기간·휴관일을 예측 서버로 전달하는 중입니다'],
   PREDICT: ['관람객 예측', '입력한 조건으로 예상 관람객을 산출하는 중입니다'],
-  PREDICT_ALT: ['더 나은 시기 찾기', '1년 이내 다른 시작일과 운영 기간 변경안을 비교하는 중입니다'],
-  SAVE_RESULT: ['결과 정리', '예측 근거와 참고 분석을 정리하는 중입니다']
+  PREDICT_ALT: ['시뮬레이팅 진행', '요금·개막 시기·운영 기간·휴관을 바꾼 여러 운영 조건으로 시뮬레이션하는 중입니다'],
+  SAVE_RESULT: ['시뮬레이팅 결과 분석', '조건별 시뮬레이션 결과와 관객층·홍보 전략을 분석하는 중입니다']
 };
 /* 끝난 단계는 한 줄 요약으로 (입력한 값만 사용, 숫자를 새로 만들지 않음) */
 let doneLine = {};
 const DEFAULT_STEPS = ['DISPATCH', 'PREDICT', 'SAVE_RESULT'].map(code => ({ code, status: 'PENDING' }));
 /* 서버가 아직 하지 않는 분석: 회색 줄로만 (진행처럼 보이지 않게) */
-/* 완료 후에는 실제로 결과에 포함되는 항목(관객·지역 분석, 요청한 가상인터뷰)을 체크 표시 */
+/* 완료 후에는 실제로 결과에 포함되는 항목(비슷한 유사 사례 조사, 요청한 가상 인터뷰)을 체크 표시 */
 let ivAsked = false;
 const extraRows = () => INPUT.policy?.ai_options_supported
-  ? [{ t: '관객 · 지역 분석', d: '결과 화면에서 확인', on: true },
+  ? [{ t: '비슷한 유사 사례 조사', d: '과거 비슷한 프로그램과 흥행 요소를 찾는 중', dd: '결과 화면에서 확인', on: true },
      INPUT.policy.interview_llm_configured
-       ? (ivAsked ? { t: '가상인터뷰', d: '결과 화면에서 확인', on: true } : { t: '가상인터뷰', d: '요청하지 않음', on: false })
-       : { t: '가상인터뷰', d: '현재 사용 불가', on: false }]
-  : [{ t: '관객 · 지역 분석', d: '현재 미지원', on: false }, { t: '가상인터뷰', d: '현재 미지원', on: false }];
+       ? (ivAsked ? { t: '가상 인터뷰 진행 중', d: '가상 관객에게 기획안 반응을 듣는 중', dt: '가상 인터뷰', dd: '결과 화면에서 확인', on: true } : { t: '가상 인터뷰', d: '요청하지 않음', on: false })
+       : { t: '가상 인터뷰', d: '현재 사용 불가', on: false }]
+  : [{ t: '비슷한 유사 사례 조사', d: '현재 미지원', on: false }, { t: '가상 인터뷰', d: '현재 미지원', on: false }];
+/* 예상 소요 시간: 기본값(2026-11-28 실측 중앙값 근처: 인터뷰 없음 100초·있음 130초)에서 시작해, 이 브라우저에서 실제 걸린 시간으로 보정(지수 평균) */
+const DUR_KEY = 'whatif.simdur';
+function expectedSec(iv) {
+  try { const d = JSON.parse(localStorage.getItem(DUR_KEY) || '{}')[iv ? 'iv' : 'base']; if (d > 20 && d < 400) return d; } catch { /* 저장 불가여도 기본값 */ }
+  return iv ? 130 : 100;
+}
+function recordSec(iv, sec) {
+  try { const all = JSON.parse(localStorage.getItem(DUR_KEY) || '{}'), k = iv ? 'iv' : 'base', prev = all[k] || sec; all[k] = Math.round(prev * 0.6 + sec * 0.4); localStorage.setItem(DUR_KEY, JSON.stringify(all)); } catch { /* 무시 */ }
+}
 let simT0 = 0;
 /* 남은 시간: 진행률 비례 계산은 한 단계에 오래 머무는 동안 계속 늘어나므로, 예상 소요 시간 기준으로 줄어들기만 하게 표시 */
 let expSec = 45, minLeft = Infinity, lastP = 0, lastTick = 0;
@@ -67,13 +76,13 @@ export async function startSim() {
   doneLine = {
     DISPATCH: `${fmtD(parseD(b.start_date)).slice(5)} ~ ${fmtD(parseD(b.end_date)).slice(5)}${opsDays(b) ? `, 운영 ${opsDays(b)}일` : ''}`,
     PREDICT: '예상 관람객 산출',
-    PREDICT_ALT: '다른 시작일·기간 비교',
-    SAVE_RESULT: '결과 저장 완료'
+    PREDICT_ALT: '운영 조건별 시뮬레이션 완료',
+    SAVE_RESULT: '결과 분석 완료'
   };
   $('simErr').hidden = true; document.querySelector('.sim7-r .sub').hidden = false; $('toResult').disabled = true; $('toResult').hidden = false; $('toResult').classList.remove('ready');   // 지난 검증의 파동이 남지 않게
   $('simH').textContent = '기획안을 토대로 시뮬레이션 진행 중입니다...'; $('simK').textContent = '분석 중'; $('simNote').textContent = '';   // 평소엔 비움 · 예외(60초 초과·기본 모델)만 안내
   app.simModel && app.simModel.build && app.simModel.build(b, rec.facility_name);   // 오른쪽 도식을 내 기획안으로 그림
-  ivAsked = b.ai_options?.interview === true; expSec = 40 + (ivAsked ? 35 : 0); minLeft = Infinity; lastP = 0; lastTick = 0;
+  ivAsked = b.ai_options?.interview === true; expSec = expectedSec(ivAsked); minLeft = Infinity; lastP = 0; lastTick = 0;
   simT0 = Date.now(); shown = 0; stepAt = Date.now(); pendingDone = null; instant = !!rec.done; clearInterval(paceT); paceT = setInterval(pace, 200);
   render({ progress: 0, steps: DEFAULT_STEPS });
   app.simulationId = rec.simulation_id;
@@ -149,14 +158,16 @@ function draw() {
   const steps = real.map((s, i) => s.status === 'FAILED' ? s : i < shown ? { ...s, status: s.status === 'SKIPPED' ? 'SKIPPED' : 'COMPLETED' } : i === shown && (i === 0 || isDone(s) || s.status === 'RUNNING' || pendingDone) ? { ...s, status: 'RUNNING' } : { ...s, status: 'PENDING' });
   let p = Math.max(0, Math.min(100, shown >= N ? 100 : Math.min(st.progress ?? 0, Math.round(100 * (shown + 0.6) / N))));
   /* 서버 단계가 오래 걸리는 동안에도 막대가 멈추지 않게: 경과 시간 비율만큼 다음 단계 직전까지 천천히 채움 (뒤로 가지 않음) */
-  if (p < 100 && simT0 && !instant) { const cap = Math.round(100 * (shown + 1) / N) - 2, tp = Math.round(95 * Math.min(1, (Date.now() - simT0) / 1000 / expSec)); p = Math.max(p, Math.min(cap, tp)); }
+  /* 서버 단계 경계(예: 48%)에서 멈추지 않게: 경과 시간 비율로 꾸준히 올리고(예상 시간에 약 90%), 예상보다 길어지면 97%까지 천천히 다가감. 서버가 단계를 끝내면 그만큼 앞당김 */
+  if (p < 100 && simT0 && !instant) { const r = (Date.now() - simT0) / 1000 / expSec, tp = Math.round(r <= 1 ? 90 * r : 90 + 7 * (1 - Math.exp(-(r - 1) * 2))); p = Math.max(p, Math.min(97, tp)); }
   p = Math.max(p, lastP); lastP = p;
   $('pct').textContent = p + '%'; app.simModel && app.simModel.setProgress(p); $('pct').parentElement.style.setProperty('--p', p); $('pbarI').style.transform = `scaleX(${p / 100})`; $('pbar').setAttribute('aria-valuenow', p); $('pbar').setAttribute('aria-valuetext', `${p}% 진행`);
   if (p < 100 && simT0 && !instant) {
     /* 예상 소요 시간 기준으로 실제 시간만큼 줄어들고, 진행이 많이 된 뒤(30%+)에는 진행률 기반 추정이 더 짧으면 그쪽으로 당김. 절대 늘어나지 않음 */
     const now = Date.now(), el = (now - simT0) / 1000, byPct = p >= 30 ? el * (100 - p) / p : Infinity;
-    minLeft = Math.min(minLeft === Infinity ? expSec : minLeft - (now - (lastTick || now)) / 1000, expSec - el, byPct); lastTick = now;
-    $('pleft').textContent = minLeft > 3 ? `약 ${Math.round(minLeft)}초 남음` : '마무리 중입니다';
+    const est = Math.max(expSec - el, p >= 40 ? el * (100 - p) / p : 0);   // 예상 시간 기준, 서버 진행이 앞서면 진행률로 보정
+    minLeft = Math.min(minLeft === Infinity ? est : minLeft - (now - (lastTick || now)) / 1000 + 0.5, est); lastTick = now;
+    $('pleft').textContent = minLeft > 5 ? `약 ${Math.round(minLeft)}초 남음` : el > expSec + 10 ? '예상보다 조금 더 걸리고 있습니다' : '마무리 중입니다';
   } else $('pleft').textContent = '';
   app.simModel && app.simModel.setSteps && app.simModel.setSteps(steps);
   const html = steps.map(s => {
@@ -166,7 +177,7 @@ function draw() {
       : cls === 'fail' ? `<span class="ln"><b>${a}</b> · 중단됨</span>` : cls === 'skipped' ? `<span class="ln"><b>${a}</b> · 건너뜀</span>` : `<span class="ln">${a}</span>`;
     return `<li class="${cls}"><span class="dt" aria-hidden="true">${cls === 'done' ? CHECK : cls === 'fail' ? '!' : ''}</span>${body}</li>`;
   }).join('') + extraRows().map(x => shown >= N && x.on
-    ? `<li class="done"><span class="dt" aria-hidden="true">${CHECK}</span><span class="ln"><b>${esc(x.t)}</b> · ${esc(x.d)}</span></li>`
+    ? `<li class="done"><span class="dt" aria-hidden="true">${CHECK}</span><span class="ln"><b>${esc(x.dt || x.t)}</b> · ${esc(x.dd || x.d)}</span></li>`
     : `<li class="wait na"><span class="dt" aria-hidden="true"></span><span class="ln">${esc(x.t)} · ${esc(x.d)}</span></li>`).join('');
   const doneN = steps.filter(s => s.status === 'COMPLETED' || s.status === 'SKIPPED').length;
   $('steps7').style.setProperty('--sp', Math.min(1, doneN / Math.max(1, steps.length - 1)).toFixed(3));   // 단계 연결선: 끝난 단계까지 채움
@@ -175,6 +186,7 @@ function draw() {
 }
 
 function done(st) {
+  if (simT0 && !instant) recordSec(ivAsked, (Date.now() - simT0) / 1000);   // 다음 예상 시간 보정
   store.patch({ done: true }); $('pleft').textContent = '';
   $('toResult').disabled = false; $('toResult').classList.remove('ready'); void $('toResult').offsetWidth; $('toResult').classList.add('ready');
   $('simH').textContent = '검증이 완료되었습니다.'; $('simK').textContent = '분석 완료';

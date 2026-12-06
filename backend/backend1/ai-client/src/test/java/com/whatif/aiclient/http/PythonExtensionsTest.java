@@ -21,7 +21,7 @@ class PythonExtensionsTest {
  @Test void pythonOpenAiInterviewWithoutBasisIsPublished(){var raw=JSON.createObjectNode();var iv=interview(true);iv.put("provider","openai:gpt-6-luna");raw.set("interview",iv);var ext=PythonAiExtensions.extract(raw,new AiOptions(true,4,null));assertEquals("COMPLETED",ext.at("/blocks/interview/status").asString());assertEquals("openai:gpt-6-luna",ext.at("/blocks/interview/provider").asString());assertFalse(ext.at("/blocks/interview").has("data_basis"));assertEquals("PROVIDED_ALLOWLISTED_FIELDS_ONLY",ext.at("/availability/interview").asString());PythonAiExtensions.validateStored(ext);}
  @Test void openAiInterviewLabelAndModelStayChecked(){
   var ok=interview(true);ok.put("provider","openai:gpt-6-luna").put("data_basis","SYNTHETIC_PERSONAS_MINIMAL_PROGRAM");var r1=JSON.createObjectNode();r1.set("interview",ok);var e1=PythonAiExtensions.extract(r1,new AiOptions(true,4,null));assertEquals("SYNTHETIC_PERSONAS_MINIMAL_PROGRAM",e1.at("/blocks/interview/data_basis").asString());PythonAiExtensions.validateStored(e1);
-  for(String[] bad:new String[][]{{"openai:gpt-6-luna","LG_RAW"},{"openai:gpt-4o-mini",null},{"gemini:gemini-3.5-flash-lite",null}}){var iv=interview(true);iv.put("provider",bad[0]);if(bad[1]!=null)iv.put("data_basis",bad[1]);var raw=JSON.createObjectNode();raw.set("interview",iv);var ext=PythonAiExtensions.extract(raw,new AiOptions(true,4,null));assertFalse(ext.get("blocks").has("interview"),bad[0]);assertEquals("WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE",ext.at("/availability/interview").asString());}
+  for(String[] bad:new String[][]{{"openai:gpt-6-luna","LG_RAW"},{"openai:gpt-4o-mini",null},{"unknown:model-x",null}}  /* 채택안(2026-11-27): gemini:gemini-* 는 허용으로 바뀜 */){var iv=interview(true);iv.put("provider",bad[0]);if(bad[1]!=null)iv.put("data_basis",bad[1]);var raw=JSON.createObjectNode();raw.set("interview",iv);var ext=PythonAiExtensions.extract(raw,new AiOptions(true,4,null));assertFalse(ext.get("blocks").has("interview"),bad[0]);assertEquals("WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE",ext.at("/availability/interview").asString());}
  }
  @Test void privateTextAndMalformedOptionalValuesAreWithheld(){var raw=JSON.createObjectNode();var iv=interview(true);((ObjectNode)iv.at("/answers/0")).put("comment","user@example.com");raw.set("interview",iv);var ext=PythonAiExtensions.extract(raw,new AiOptions(true,4,null));assertFalse(ext.get("blocks").has("interview"));PythonAiExtensions.validateStored(ext);}
  @Test void panelCountMismatchAndStoredRequestTamperingAreRejected(){var raw=JSON.createObjectNode();raw.set("interview",interview(true));var withheld=PythonAiExtensions.extract(raw,new AiOptions(true,8,null));assertFalse(withheld.get("blocks").has("interview"));var ext=PythonAiExtensions.extract(raw,new AiOptions(true,4,null));((ObjectNode)ext.get("request")).put("n_personas",8);assertThrows(RuntimeException.class,()->PythonAiExtensions.validateStored(ext));}
@@ -39,6 +39,30 @@ class PythonExtensionsTest {
    var p=client.simulate(ex,"test",Duration.ofSeconds(2));var ai=JSON.valueToTree(p.get(PythonAiInsights.INTERNAL_KEY));assertEquals("INTERVIEW_TIMEOUT",ai.at("/extensions/blocks/interview/reason_code").asString());PythonAiInsights.validateStored(ai);assertTrue(p.containsKey("period_reported"));assertEquals(false,JSON.readTree(core.last().body()).get("interview").asBoolean());assertTrue(JSON.readTree(secondary.last().body()).get("interview").asBoolean());
    // A timeout is scoped to that request: the next request dispatches the interview again (no permanent fence).
    var again=JSON.valueToTree(client.simulate(ex,"again",Duration.ofSeconds(2)).get(PythonAiInsights.INTERNAL_KEY));assertEquals("INTERVIEW_TIMEOUT",again.at("/extensions/blocks/interview/reason_code").asString());assertEquals(2,secondary.calls());assertEquals(2,core.calls());
+  }
+ }
+ // 2026-11-29: the interview process answers POST /interview with plan + interview only (no prediction work duplicated)
+ @Test void interviewOnlyEndpointNeedsNoPrediction()throws Exception{
+  try(var core=new FakeAiServer();var secondary=new FakeAiServer()){
+   core.handler=r->{var raw=PythonSimulateClientTest.response();for(var w:raw.at("/result/simulation/weekly"))((ObjectNode)w).put("delta_pct",10.0);return FakeAiServer.Reply.json(200,raw.toString());};
+   var only=PythonSimulateClientTest.response();var res=(ObjectNode)only.get("result");res.remove("simulation");res.remove("program_attendance");res.set("interview",interview(true));
+   secondary.handler=r->"/interview".equals(r.rawPath())?FakeAiServer.Reply.json(200,only.toString()):FakeAiServer.Reply.json(500,"");
+   var ex=expected();var client=new PythonSimulateClient(new AiClientSettings(core.baseUrl(),"test",Duration.ofMillis(100),Duration.ofSeconds(1),Duration.ofSeconds(1)),r->new AiDtos.ValidateResponse(true,true,ex.dataSnapshotId(),ex.modelVersion(),List.of(),List.of(),List.of(),List.of(),r.dataMode()),(e,p)->{},true,true).withInterviews(new PythonInterviewGateway(secondary.baseUrl(),core.baseUrl(),Duration.ofSeconds(1)));
+   var ai=JSON.valueToTree(client.simulate(ex,"interview-only",Duration.ofSeconds(3)).get(PythonAiInsights.INTERNAL_KEY));
+   assertEquals("COMPLETED",ai.at("/extensions/blocks/interview/status").asString(),ai.at("/extensions/blocks/interview").toString());PythonAiInsights.validateStored(ai);
+   assertEquals(1,secondary.calls());assertEquals("/interview",secondary.last().rawPath());assertTrue(JSON.readTree(secondary.last().body()).get("interview").asBoolean());
+  }
+ }
+ // an older Python without /interview answers 404: the gateway falls back to the legacy /simulate in the same budget
+ @Test void interviewFallsBackToSimulateOn404()throws Exception{
+  try(var core=new FakeAiServer();var secondary=new FakeAiServer()){
+   core.handler=r->{var raw=PythonSimulateClientTest.response();for(var w:raw.at("/result/simulation/weekly"))((ObjectNode)w).put("delta_pct",10.0);return FakeAiServer.Reply.json(200,raw.toString());};
+   var full=PythonSimulateClientTest.response();for(var w:full.at("/result/simulation/weekly"))((ObjectNode)w).put("delta_pct",10.0);((ObjectNode)full.get("result")).set("interview",interview(true));
+   secondary.handler=r->"/interview".equals(r.rawPath())?FakeAiServer.Reply.json(404,"{}"):FakeAiServer.Reply.json(200,full.toString());
+   var ex=expected();var client=new PythonSimulateClient(new AiClientSettings(core.baseUrl(),"test",Duration.ofMillis(100),Duration.ofSeconds(1),Duration.ofSeconds(1)),r->new AiDtos.ValidateResponse(true,true,ex.dataSnapshotId(),ex.modelVersion(),List.of(),List.of(),List.of(),List.of(),r.dataMode()),(e,p)->{},true,true).withInterviews(new PythonInterviewGateway(secondary.baseUrl(),core.baseUrl(),Duration.ofSeconds(1)));
+   var ai=JSON.valueToTree(client.simulate(ex,"legacy",Duration.ofSeconds(3)).get(PythonAiInsights.INTERNAL_KEY));
+   assertEquals("COMPLETED",ai.at("/extensions/blocks/interview/status").asString(),ai.at("/extensions/blocks/interview").toString());
+   assertEquals(2,secondary.calls());assertEquals("/simulate",secondary.last().rawPath());
   }
  }
  @Test void interviewRecoversAfterTimeout()throws Exception{

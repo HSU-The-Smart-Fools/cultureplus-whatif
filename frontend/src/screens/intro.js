@@ -1,9 +1,9 @@
 /* =========================================================
    intro.js — 0. 첫 화면 (스크롤 소개 페이지)
 
-   구성: 고정 상단바 · 히어로(박물관 쇼케이스) · 소개 장(story.js) · 마지막 시작
-   - 상단 메뉴(서비스 소개·검증 방식·데이터)는 해당 장으로 스크롤합니다 (옆 패널 없음)
-   - '검증 시작하기'는 박물관이 정면으로 돌고 정문으로 들어가며 입력 화면으로 이어집니다
+   구성: 고정 상단바 · 히어로(박물관 쇼케이스) · 발표 본문(#deck, 11/28)
+   - 상단 메뉴(서비스 소개·시뮬레이션·가상 인터뷰·기대효과·한계)는 해당 섹션으로 스크롤합니다
+   - '실제 서비스 검증 시작'(05 섹션)·상단바 '검증 시작'은 입력 화면으로 이어집니다
    ========================================================= */
 import { $, reduce, app } from '../core.js';
 
@@ -15,34 +15,23 @@ const hero = $('introHero');
    - 바탕색이 화면을 덮은 순간 입력 화면으로 바꾸고, 덮개를 걷어내며 입력 화면이 떠오름
    - 동작 줄이기 설정이면 확대 없이 바로 전환 · 연타·중복 실행 막음 */
 let entering = false;
-export function startFromIntro(model) {
+/* 11/28: 박물관 정문 확대 대신 깔끔한 화면 전환
+   메인 화면이 입력 화면 바탕색(#F7F7FA)으로 덮였다가 → 입력 화면으로 바뀌고 → 덮개가 걷힘 (약 0.5초)
+   동작 줄이기 설정이면 바로 전환 · 연타·중복 실행 막음 */
+export function startFromIntro() {
   if (entering) return;
-  const m = model || app.introModel;
   stopIntroSequence();
-  if (reduce || !m || !m.enter) { app.go('build'); return; }
-  /* 화면 밖에 있는 박물관이면 확대할 장면이 안 보이므로 바로 전환 */
-  const r = m.canvas && m.canvas.getBoundingClientRect();
-  if (r && (r.bottom < 40 || r.top > innerHeight - 40)) { app.go('build'); return; }
+  if (reduce) { app.go('build'); return; }
   entering = true;
-  $('v-intro').classList.add('leaving');
-  let ov = $('enterCv');
-  if (!ov) { ov = document.createElement('canvas'); ov.id = 'enterCv'; ov.className = 'enter-cv'; ov.setAttribute('aria-hidden', 'true'); document.body.appendChild(ov); }
-  ov.classList.remove('out'); ov.hidden = false;
-  m.enter(ov, {
-    onCover: () => {
-      app.go('build');                                  // 덮개 아래에서 화면 전환
-      document.body.classList.add('build-enter');
-      requestAnimationFrame(() => ov.classList.add('out'));
-      setTimeout(() => {
-        ov.hidden = true; ov.classList.remove('out'); document.body.classList.remove('build-enter');
-        $('v-intro').classList.remove('leaving');
-        m.reset(m === app.introModel ? 40 : 0);
-        if (m === app.introModel) { setMode('day', 40); m.setLive(false); }
-        app.storyReset && app.storyReset();
-        entering = false;
-      }, 460);
-    }
-  });
+  let ov = $('introFade');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'introFade'; ov.className = 'intro-fade'; ov.setAttribute('aria-hidden', 'true'); document.body.appendChild(ov); }
+  ov.hidden = false; ov.classList.remove('on');
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('on')));
+  setTimeout(() => {
+    app.go('build');
+    requestAnimationFrame(() => ov.classList.remove('on'));
+    setTimeout(() => { ov.hidden = true; app.introModel && app.introModel.setLive(false); app.storyReset && app.storyReset(); entering = false; }, 300);
+  }, 220);
 }
 
 /* ---------- 히어로 배지: 올리면 건물이 돌고 분위기(낮·야간·주말)가 바뀜 ---------- */
@@ -88,14 +77,11 @@ new IntersectionObserver(es => {
 app.stopIntroSequence = stopIntroSequence;
 app.playIntroSequence = playIntroSequence;
 
-/* ---------- 시작 버튼 · 메뉴 ---------- */
-$('introGo').onclick = () => startFromIntro(app.introModel);
-$('storyGo').onclick = () => startFromIntro(app.storyModel);
-$('introTopGo').onclick = () => {
-  /* 상단바 버튼: 지금 보이는 박물관으로 들어감 (히어로가 보이면 히어로, 아니면 마지막 장으로 가서 시작) */
-  if (heroSeen) startFromIntro(app.introModel);
-  else startFromIntro(app.storyModel);
-};
+/* ---------- 시작 버튼 · 메뉴 ----------
+   11/28: 첫 화면 큰 버튼·맨 아래 버튼을 없애고 05 '실제 서비스 검증 시작' 한 곳으로 옮김.
+   두 버튼 모두 같은 화면 전환(덮개 페이드)으로 입력 화면으로 이동합니다. */
+$('deckGo').onclick = () => startFromIntro();
+$('introTopGo').onclick = () => startFromIntro();
 document.querySelectorAll('#v-intro [data-jump]').forEach(a => a.addEventListener('click', e => {
   e.preventDefault();
   const el = $(a.dataset.jump); if (!el) return;
@@ -123,3 +109,39 @@ export function fitOrb() {
 }
 addEventListener('resize', fitOrb);
 app.fitOrb = fitOrb;
+
+/* ---------- 11/29 오른쪽 세로 리모컨: 발표 파트로 부드럽게 이동 + 지금 보는 파트 표시 ---------- */
+(function () {
+  const nav = $('dkRemote'); if (!nav) return;
+  const btns = [...nav.querySelectorAll('[data-remote]')], fill = $('rmFill');
+  const secs = btns.map(b => $(b.dataset.remote));
+  const topH = () => ($('introTop')?.getBoundingClientRect().height || 64);
+  const targetY = el => el.id === 'introHero' ? 0 : Math.max(0, el.getBoundingClientRect().top + scrollY - topH() + 1);
+  let raf = 0, lock = false;
+  function glide(y) {
+    cancelAnimationFrame(raf);
+    const from = scrollY, d = y - from;
+    if (reduce || Math.abs(d) < 4) { scrollTo(0, y); return; }
+    const dur = Math.min(1300, 550 + Math.abs(d) * 0.12), t0 = performance.now();
+    const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    lock = true;
+    const step = now => { const k = Math.min(1, (now - t0) / dur); scrollTo(0, from + d * ease(k)); if (k < 1) raf = requestAnimationFrame(step); else { lock = false; spy(); } };
+    raf = requestAnimationFrame(step);
+  }
+  function mark(i) {
+    btns.forEach((b, j) => { b.classList.toggle('on', j === i); b.classList.toggle('past', j < i); b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+    if (fill) fill.style.setProperty('--p', btns.length > 1 ? i / (btns.length - 1) : 0);
+  }
+  function spy() {
+    if ($('v-intro').hidden) return;
+    const line = innerHeight * 0.4; let cur = 0;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) cur = i; });
+    nav.classList.toggle('on-hero', cur === 0);
+    if (!lock) mark(cur);
+  }
+  btns.forEach((b, i) => b.addEventListener('click', () => { const el = secs[i]; if (!el) return; mark(i); glide(targetY(el)); }));
+  addEventListener('wheel', () => { if (lock) { cancelAnimationFrame(raf); lock = false; } }, { passive: true });   // 이동 중 사용자가 스크롤하면 바로 넘겨줌
+  addEventListener('scroll', () => requestAnimationFrame(spy), { passive: true });
+  addEventListener('resize', spy);
+  spy();
+})();

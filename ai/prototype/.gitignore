@@ -21,6 +21,12 @@ runtime/*.log
 runtime/*.jsonl
 runtime/openai_spend.json
 runtime/.write_test
+# 2026-11-29: 채택안 실행 캐시(PC마다 생성 · 외부 검색·LLM 결과 저장본) — 커밋하지 않음
+runtime/adopted_label_cache/
+runtime/naver_cache/
+runtime/similar_llm_cache/
+runtime/strategy_llm_cache/
+runtime/case_live_cache/
 output/
 
 # ── 파이썬 ─────────────────────────────────────────────────

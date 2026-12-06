@@ -87,6 +87,8 @@ public record NormalizedScenario(
             Map<String,Object> options=new LinkedHashMap<>();options.put("interview",Boolean.TRUE.equals(aiOptions.interview()));
             if(aiOptions.nPersonas()!=null)options.put("n_personas",aiOptions.nPersonas());
             if(aiOptions.goalVisitors()!=null)options.put("goal_visitors",aiOptions.goalVisitors());
+            if(aiOptions.venue()!=null)options.put("venue",aiOptions.venue());
+            if(aiOptions.genre()!=null)options.put("genre",aiOptions.genre());
             m.put("ai_options",options);
         }
         return m;

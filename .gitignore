@@ -2,3 +2,6 @@
 .DS_Store
 .idea/
 *.iml
+
+# 내부 작업 메모(구현·검증 내용 포함) — 커밋하지 않음
+docs/ADOPTED_INTEGRATION.md

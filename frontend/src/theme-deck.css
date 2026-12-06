@@ -1,0 +1,1067 @@
+/* =========================================================
+   theme-deck.css — 첫 화면(메인) 발표 본문 · 11/28 디자인 재설계
+   모든 규칙은 #v-intro 안에서만 적용합니다. 입력·분석·결과 화면 영향 없음.
+
+   레퍼런스(aitech.soijeong.com) 구조를 우리 서비스 톤으로 옮김
+   - 첫 화면: 큰 서비스 이름(아래) + 짧은 설명(왼쪽 위) + 가운데 시각 요소
+   - 01: 'AI Transition'의 세로형 타일 줄 (강조 타일 1개)
+   - 02: 'Our Approach'의 제목 + 실제 화면 분할 구성
+   - 03: 'AI Core Technology'의 안쪽 둥근 패널 + 어두운 그래픽 카드 + 오른쪽 구분선 목록
+   - 05: 'The Art of Intelligence'처럼 큰 글자 한 줄의 전환 화면
+   - 07: 'FAQ'처럼 왼쪽 제목 고정 + 오른쪽 행 목록
+   색: 기존 서비스(흰 바탕 · 남색 글자 · 마젠타/보라 포인트)
+   ========================================================= */
+#v-intro{
+  --dk-ink:#0F172A; --dk-ink2:#1E293B; --dk-tx:#475569; --dk-mu:#64748B; --dk-fa:#C9C6D4;
+  --dk-ln:#E8E7EE; --dk-soft:#F7F7FA; --dk-panel:#F3F2F7; --dk-dark:#14111F;
+  --dk-acc:#E6007E; --dk-acc-d:#B80064; --dk-acc-t:#F35AA8; --dk-acc-s:#FDF2F8;
+  --dk-vio:#7C3AED; --dk-vio-d:#5B32E0; --dk-vio-s:#F4F1FE; --dk-vio-l:#DCD2FB;
+  --dk-side:48px;
+}
+
+/* ---------- 첫 화면 ---------- */
+html.ent #introHero .hx-lead{position:absolute;z-index:3;left:var(--dk-side);top:calc(var(--introTopH,72px) + 36px);max-width:460px;text-align:left}
+html.ent #introHero .hx-lead h1{font-size:24px;font-weight:600;line-height:1.6;letter-spacing:-.01em;color:var(--dk-ink);margin:0 0 20px;max-width:none;word-break:keep-all;text-wrap:balance;transition:color .5s ease}
+html.ent #introHero .hx-lead .feats{justify-content:flex-start;margin:0}
+html.ent #introHero .intro-copy{align-items:center}
+html.ent #introHero .intro-hint{margin:0 0 10px}
+html.ent #introHero .hx-name{margin:0;font-size:clamp(64px,9.4vw,176px);font-weight:700;letter-spacing:-.05em;line-height:.95;color:var(--dk-ink);white-space:nowrap;transition:color .5s ease}
+html.ent #introHero:is(.mode-night,.mode-peak) :is(.hx-lead h1,.hx-name){color:#fff}
+
+/* ---------- 공통 틀 ---------- */
+#v-intro .dk{color:var(--dk-ink);font-family:var(--f-body);word-spacing:normal;letter-spacing:0;word-break:keep-all;overflow-wrap:break-word}
+#v-intro .dk *{box-sizing:border-box}
+#v-intro .dk :where(h2,h3,h4,p,ul,ol,dl,dd,figure){margin:0;padding:0}
+#v-intro .dk :where(ul,ol){list-style:none}
+#v-intro .dk-sec{position:relative;padding:160px 0;scroll-margin-top:var(--introTopH,64px);background:#fff}
+#v-intro .dk-sec:focus{outline:none}
+#v-intro .dk-in{max-width:calc(1248px + var(--dk-side) * 2);margin:0 auto;padding:0 var(--dk-side)}
+#v-intro .dk-head{margin-bottom:64px}
+#v-intro .dk-head.is-center{text-align:center}
+#v-intro .dk-no{font-size:16px;font-weight:800;color:var(--dk-acc);font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-bottom:14px}
+#v-intro .dk h2{font-family:var(--f-body);font-size:clamp(38px,3.57vw,54.5px);font-weight:800;letter-spacing:-.035em;line-height:1.2;color:var(--dk-ink);text-wrap:balance}
+
+/* 등장 효과 (JS가 켤 때만 숨김 → 꺼져 있어도 내용은 그대로 보임) */
+html.dk-motion #v-intro .dk-rv{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+html.dk-motion #v-intro .dk-rv.is-in{opacity:1;transform:none}
+
+/* ---------- 01 핵심 사용자: 세로 타일 ---------- */
+#v-intro .dk-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+#v-intro .dk-tile{position:relative;min-height:400px;border-radius:18px;background:var(--dk-panel);padding:32px 30px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+#v-intro .dk-tile .n{font-size:15px;font-weight:800;color:var(--dk-mu);font-variant-numeric:tabular-nums}
+#v-intro .dk-tile q{font-size:clamp(24px,2.05vw,30px);font-weight:700;line-height:1.45;letter-spacing:-.025em;color:var(--dk-ink);quotes:"“" "”"}
+#v-intro .dk-tile.is-key{background:var(--dk-dark)}
+#v-intro .dk-tile.is-key .n{color:var(--dk-acc-t)}
+#v-intro .dk-tile.is-key q{color:#fff}
+#v-intro .dk-tile.is-photo{padding:0;background:#4A8FE0}
+#v-intro .dk-tile.is-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html.dk-motion #v-intro .dk-tiles .dk-rv:nth-child(2){transition-delay:.08s}
+html.dk-motion #v-intro .dk-tiles .dk-rv:nth-child(3){transition-delay:.16s}
+html.dk-motion #v-intro .dk-tiles .dk-rv:nth-child(4){transition-delay:.24s}
+
+/* ---------- 02 구현: 실제 화면 + 흐름 ---------- */
+#v-intro .dk-s2{background:var(--dk-soft)}
+#v-intro .dk-flow2{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);column-gap:8px;row-gap:40px}
+#v-intro .dk-shot{border-radius:14px;overflow:hidden;border:1px solid var(--dk-ln);background:#fff;box-shadow:0 30px 60px -36px rgba(15,23,42,.35)}
+#v-intro .dk-shot img{display:block;width:100%;height:auto}
+#v-intro .dk-mid{display:flex;align-items:center;justify-content:center}
+#v-intro .dk-chev{display:grid;place-items:center;width:104px;height:72px;padding-right:20px;background:var(--dk-acc);color:#fff;font-size:21.5px;font-weight:800;clip-path:polygon(0 0,72% 0,100% 50%,72% 100%,0 100%)}
+#v-intro .dk-txt.is-a{grid-column:1}
+#v-intro .dk-txt.is-b{grid-column:3}
+#v-intro .dk-txt h3{font-size:15px;font-weight:800;color:var(--dk-acc);margin-bottom:6px}
+#v-intro .dk-txt.is-a .dk-list{margin-top:27px}
+#v-intro .dk-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+#v-intro .dk-list li{font-size:19.5px;font-weight:600;line-height:1.45;color:var(--dk-ink);padding:14px 0;border-top:1px solid var(--dk-ln)}
+#v-intro .dk-cap{margin-top:32px;font-size:14px;color:var(--dk-mu)}
+
+/* ---------- 03 시뮬레이션: 안쪽 패널 + 아키텍처 그래픽 ---------- */
+#v-intro .dk-s3{padding:120px 0}
+#v-intro .dk-panel{max-width:1440px;margin:0 auto;width:calc(100% - var(--dk-side) * 2);background:var(--dk-panel);border-radius:28px;padding:112px 72px 72px}
+#v-intro .dk-arch{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:56px;align-items:center}
+#v-intro .dk-archfig{background:var(--dk-dark);border-radius:20px;padding:44px 40px}
+#v-intro .dk-svg{display:block;width:100%;height:auto;color:rgba(255,255,255,.6);overflow:visible}
+#v-intro .dk-svg text{font-family:var(--f-body);text-anchor:middle}
+#v-intro .dk-svg .t1{fill:#fff;font-size:18.5px;font-weight:700}
+#v-intro .dk-svg .t2{fill:#fff;font-size:22.5px;font-weight:800}
+#v-intro .dk-svg .t3{fill:rgba(255,255,255,.72);font-size:16px;font-weight:600}
+#v-intro .dk-cylg :is(path,ellipse){fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.55);stroke-width:1.5}
+#v-intro .dk-cylg ellipse{fill:rgba(255,255,255,.1)}
+#v-intro .dk-cylg.is-set :is(path,ellipse){stroke:var(--dk-acc-t);fill:rgba(230,0,126,.14)}
+#v-intro .dk-cylg.is-set ellipse{fill:rgba(243,90,168,.32)}
+#v-intro .dk-link{fill:none;stroke:rgba(255,255,255,.42);stroke-width:1.6;stroke-dasharray:5 6}
+#v-intro .dk-link.is-arrow{stroke:rgba(255,255,255,.6);stroke-dasharray:none}
+#v-intro .dk-cube3 .front{fill:var(--dk-acc)}
+#v-intro .dk-cube3 .top{fill:var(--dk-acc-t)}
+#v-intro .dk-cube3 .side{fill:var(--dk-acc-d)}
+html.dk-motion #v-intro .dk-archfig.is-in .dk-link:not(.is-arrow){animation:dkFlow 1.4s linear infinite}
+@keyframes dkFlow{to{stroke-dashoffset:-22}}
+
+#v-intro .dk-rows>div{padding:24px 0;border-top:1px solid #DCD9E4}
+#v-intro .dk-rows>div:last-child{border-bottom:1px solid #DCD9E4}
+#v-intro .dk-rows dt{font-size:22.5px;font-weight:800;letter-spacing:-.02em}
+#v-intro .dk-rows dd{font-size:18px;color:var(--dk-tx);margin-top:8px;line-height:1.6}
+
+#v-intro .dk-report{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.15fr);margin-top:80px;border-top:1.5px solid var(--dk-ink)}
+#v-intro .dk-report li{position:relative;padding:28px 28px 8px}
+#v-intro .dk-report li:first-child{padding-left:0}
+#v-intro .dk-report li+li{border-left:1px solid #DCD9E4}
+#v-intro .dk-report li+li::before{content:"";position:absolute;left:-6px;top:36px;width:10px;height:10px;background:var(--dk-panel);border-top:1.5px solid var(--dk-fa);border-right:1.5px solid var(--dk-fa);transform:rotate(45deg)}
+#v-intro .dk-report .k{display:block;font-size:14.5px;font-weight:700;color:var(--dk-mu);margin-bottom:10px}
+#v-intro .dk-report b{display:block;font-size:22.5px;font-weight:800;line-height:1.4;letter-spacing:-.02em}
+#v-intro .dk-report .s{display:block;font-size:15.5px;color:var(--dk-mu);margin-top:6px}
+#v-intro .dk-report .is-metric{padding-right:0}
+#v-intro .dk-big{font-size:clamp(42px,4.2vw,63px)!important;line-height:1.1!important;color:var(--dk-acc);letter-spacing:-.03em!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+#v-intro .dk-range{display:block;position:relative;height:16px;margin-top:16px;max-width:170px}
+#v-intro .dk-range::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:var(--dk-acc)}
+#v-intro .dk-range::after{content:"";position:absolute;left:0;right:0;top:1px;height:14px;border-left:2px solid var(--dk-acc);border-right:2px solid var(--dk-acc)}
+#v-intro .dk-range i{position:absolute;left:56%;top:2px;width:12px;height:12px;border-radius:50%;background:var(--dk-panel);border:2px solid var(--dk-acc)}
+#v-intro .dk-years{display:flex;margin-top:18px;border-top:1.5px solid var(--dk-ink2)}
+#v-intro .dk-years span{flex:1;position:relative;padding-top:10px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--dk-ink2)}
+#v-intro .dk-years span::before{content:"";position:absolute;left:0;top:-5px;width:1.5px;height:9px;background:var(--dk-ink2)}
+#v-intro .dk-lic{margin-top:40px;font-size:14px;color:var(--dk-mu)}
+
+/* ---------- 04 가상 인터뷰 ---------- */
+#v-intro .dk-gen2{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1.9fr);align-items:center}
+#v-intro .dk-srcs3>div{padding:22px 0;border-top:1px solid var(--dk-ln)}
+#v-intro .dk-srcs3>div:last-child{border-bottom:1px solid var(--dk-ln)}
+#v-intro .dk-srcs3 dt{display:flex;align-items:center;gap:12px;font-size:20.5px;font-weight:800;letter-spacing:-.02em}
+#v-intro .dk-srcs3 dd{font-size:16.5px;color:var(--dk-tx);margin:6px 0 0 30px}
+#v-intro .dk-cyli{position:relative;flex:none;width:18px;height:22px;border:1.5px solid var(--dk-vio);border-top:0;border-radius:0 0 9px 9px / 0 0 4px 4px;margin-top:4px}
+#v-intro .dk-cyli::before{content:"";position:absolute;left:-1.5px;right:-1.5px;top:-4px;height:8px;border:1.5px solid var(--dk-vio);border-radius:50%;background:var(--dk-vio-s)}
+#v-intro .dk-merge{align-self:stretch;position:relative}
+#v-intro .dk-merge i{position:absolute;left:8px;top:16%;bottom:16%;width:20px;border:1.5px solid var(--dk-fa);border-left:0;border-radius:0 8px 8px 0}
+#v-intro .dk-merge i::after{content:"";position:absolute;left:18px;top:50%;width:22px;height:1.5px;background:var(--dk-fa)}
+#v-intro .dk-steps2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+#v-intro .dk-steps2 li{position:relative;min-height:260px;border-radius:18px;background:var(--dk-vio-s);padding:30px 26px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+#v-intro .dk-steps2 li+li::before{content:"";position:absolute;left:-30px;top:50%;width:20px;height:1.5px;background:var(--dk-fa)}
+#v-intro .dk-steps2 li+li::after{content:"";position:absolute;left:-17px;top:calc(50% - 4px);width:8px;height:8px;border-top:1.5px solid var(--dk-fa);border-right:1.5px solid var(--dk-fa);transform:rotate(45deg)}
+#v-intro .dk-steps2 b{display:block;font-size:20.5px;font-weight:800;line-height:1.45;letter-spacing:-.02em}
+#v-intro .dk-steps2 .s{display:inline-block;margin-top:10px;font-size:14.5px;font-weight:800;color:var(--dk-vio-d)}
+#v-intro .dk-steps2 li.is-out{background:var(--dk-vio);color:#fff}
+html.dk-motion #v-intro .dk-steps2 .dk-rv:nth-child(2){transition-delay:.12s}
+html.dk-motion #v-intro .dk-steps2 .dk-rv:nth-child(3){transition-delay:.24s}
+/* 가상 패널: 점 격자 (패널 구성원) */
+#v-intro .dk-dots{display:block;width:200px;max-width:100%;height:84px;background-image:radial-gradient(circle,var(--dk-vio) 0 4px,transparent 4.5px),radial-gradient(circle,#B9A4F6 0 4px,transparent 4.5px);background-size:40px 28px,40px 28px;background-position:10px 7px,30px 21px}
+/* 페르소나 인터뷰: 인물 노드 연결 */
+#v-intro .dk-llm{position:relative;display:flex;gap:26px;height:84px;align-items:center}
+#v-intro .dk-llm::before{content:"";position:absolute;left:12px;right:calc(100% - 128px);top:50%;height:1.5px;background:var(--dk-vio-l)}
+#v-intro .dk-llm i{position:relative;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--dk-vio);background:#fff}
+/* 답변: 텍스트 줄 */
+#v-intro .dk-lines{display:flex;flex-direction:column;gap:12px;height:84px;justify-content:center}
+#v-intro .dk-lines i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.75)}
+#v-intro .dk-lines i:nth-child(2){width:78%}
+#v-intro .dk-lines i:nth-child(3){width:56%}
+
+#v-intro .dk-verify{margin-top:112px;border-top:1.5px solid var(--dk-ink);padding-top:36px}
+#v-intro .dk-verify h3{font-size:28px;font-weight:800;letter-spacing:-.02em;margin-bottom:40px}
+#v-intro .dk-vflow{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) 96px minmax(0,1.15fr);gap:36px;align-items:center}
+#v-intro .dk-vflow>*{position:relative}
+#v-intro .dk-vflow>*:not(:last-child)::after{content:"";position:absolute;right:-24px;top:50%;width:8px;height:8px;border-top:1.5px solid var(--dk-fa);border-right:1.5px solid var(--dk-fa);transform:translateY(-50%) rotate(45deg)}
+#v-intro .dk-vt{font-size:20.5px;font-weight:700;line-height:1.5}
+#v-intro .dk-vpair{display:flex;flex-direction:column;gap:12px}
+#v-intro .dk-vpair p{border:1px solid var(--dk-ln);border-radius:12px;padding:16px 20px;font-size:17.5px;line-height:1.55;background:#fff}
+#v-intro .dk-vpair p:first-child{background:var(--dk-vio-s);border-color:var(--dk-vio-l);font-weight:700}
+#v-intro .dk-vc{width:96px;height:96px;border-radius:50%;border:1.5px solid var(--dk-vio);display:grid;place-items:center;font-size:18.5px;font-weight:800;color:var(--dk-vio-d)}
+#v-intro .dk-vres>div{padding:16px 0;border-top:1px solid var(--dk-ln)}
+#v-intro .dk-vres>div:last-child{border-bottom:1px solid var(--dk-ln)}
+#v-intro .dk-vres dt{font-size:15px;font-weight:700;color:var(--dk-mu)}
+#v-intro .dk-vres dd{font-size:clamp(31.5px,2.94vw,44px);font-weight:800;letter-spacing:-.03em;color:var(--dk-vio);margin-top:4px;font-variant-numeric:tabular-nums}
+#v-intro .dk-foot{margin-top:32px;font-size:15px;color:var(--dk-mu)}
+
+/* ---------- 05 검증 시작: 전환 화면 ---------- */
+#v-intro .dk-go{background:var(--dk-dark);padding:200px 0;text-align:center}
+#v-intro .dk-go .dk-no{color:var(--dk-acc-t)}
+#v-intro .dk-go h2{font-size:clamp(64px,8.4vw,136px);color:#fff;letter-spacing:-.05em;line-height:1}
+#v-intro .dk-btn{display:inline-flex;align-items:center;gap:12px;margin-top:56px;height:64px;padding:0 36px;border:0;border-radius:8px;background:var(--dk-acc);color:#fff;font:inherit;font-size:20.5px;font-weight:800;cursor:pointer;transition:background-color .2s,transform .14s}
+#v-intro .dk-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#v-intro .dk-btn:hover{background:#C8006B}
+#v-intro .dk-btn:active{transform:scale(.97)}
+#v-intro .dk-btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
+
+/* ---------- 06 기대효과: 넓은 2열 ---------- */
+#v-intro .dk-eff2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:72px}
+#v-intro .dk-eff2 h3{font-size:30px;font-weight:800;letter-spacing:-.025em;padding-bottom:22px;border-bottom:2px solid var(--dk-ink)}
+#v-intro .dk-eff2 li{display:grid;grid-template-columns:52px minmax(0,1fr);padding:26px 0;border-bottom:1px solid var(--dk-ln)}
+#v-intro .dk-eff2 li span{font-size:15px;font-weight:800;color:var(--dk-acc);font-variant-numeric:tabular-nums;padding-top:4px}
+#v-intro .dk-eff2 li p{font-size:20.5px;line-height:1.6;color:var(--dk-ink2)}
+html.dk-motion #v-intro .dk-eff2 .dk-rv:nth-child(2){transition-delay:.12s}
+
+/* ---------- 07 한계 및 보완: 왼쪽 제목 · 오른쪽 행 ---------- */
+#v-intro .dk-s7{background:var(--dk-soft)}
+#v-intro .dk-split2{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:48px;align-items:start}
+#v-intro .dk-split2 .dk-head{position:sticky;top:calc(var(--introTopH,64px) + 32px)}
+#v-intro .dk-tr{display:grid;grid-template-columns:48px minmax(0,1fr) 56px minmax(0,1fr);align-items:center;column-gap:12px;padding:28px 0;border-bottom:1px solid #DEDBE6}
+#v-intro .dk-tr.is-h{padding:0 0 14px;border-bottom:1.5px solid var(--dk-ink);font-size:14.5px;font-weight:700;color:var(--dk-mu)}
+#v-intro .dk-tr .n{font-size:15px;font-weight:800;color:var(--dk-acc);font-variant-numeric:tabular-nums}
+#v-intro .dk-tr b{font-size:20.5px;font-weight:700;line-height:1.5;letter-spacing:-.015em}
+#v-intro .dk-tr p{font-size:19px;line-height:1.6;color:var(--dk-tx)}
+#v-intro .dk-tr>i{position:relative;display:block;height:1.5px;background:var(--dk-fa);margin-right:12px}
+#v-intro .dk-tr>i::after{content:"";position:absolute;right:0;top:-3.5px;width:8px;height:8px;border-top:1.5px solid var(--dk-fa);border-right:1.5px solid var(--dk-fa);transform:rotate(45deg)}
+
+/* 상단 메뉴: 지금 보고 있는 섹션 */
+html.ent #v-intro .intro-nav a.on{color:var(--dk-ink);font-weight:700}
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width:1180px){
+  #v-intro{--dk-side:32px}
+  #v-intro .dk-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #v-intro .dk-panel{padding:88px 40px 56px}
+  #v-intro .dk-arch{grid-template-columns:1fr}
+  #v-intro .dk-report{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #v-intro .dk-report li:nth-child(3){border-left:0;padding-left:0}
+  #v-intro .dk-report li:nth-child(3)::before{display:none}
+  #v-intro .dk-gen2{grid-template-columns:1fr;row-gap:40px}
+  #v-intro .dk-merge{display:none}
+  #v-intro .dk-vflow{grid-template-columns:1fr;gap:20px}
+  #v-intro .dk-vflow>*::after{display:none}
+  #v-intro .dk-eff2{grid-template-columns:1fr;gap:56px}
+  #v-intro .dk-split2{grid-template-columns:1fr}
+  #v-intro .dk-split2 .dk-head{position:static}
+}
+@media (max-width:760px){
+  #v-intro{--dk-side:20px}
+  html.ent #introHero .hx-lead{position:relative;left:auto;top:auto;padding:calc(var(--introTopH,64px) + 16px) 20px 0;max-width:none;z-index:3}
+  html.ent #introHero .hx-lead h1{font-size:19.5px}
+  html.ent #introHero .hx-name{font-size:clamp(42px,12.6vw,67px);white-space:normal}
+  #v-intro .dk-sec{padding:96px 0}
+  #v-intro .dk-head{margin-bottom:40px}
+  #v-intro .dk-tiles{grid-template-columns:1fr}
+  #v-intro .dk-tile{min-height:220px}
+  #v-intro .dk-tile.is-photo{min-height:320px}
+  #v-intro .dk-flow2{grid-template-columns:1fr;row-gap:24px}
+  #v-intro .dk-mid .dk-chev{transform:rotate(90deg)}
+  #v-intro .dk-txt.is-a,#v-intro .dk-txt.is-b{grid-column:1}
+  #v-intro .dk-list{grid-template-columns:1fr}
+  #v-intro .dk-txt.is-a .dk-list{margin-top:0}
+  #v-intro .dk-s3{padding:72px 0}
+  #v-intro .dk-panel{width:calc(100% - 24px);padding:64px 20px 40px;border-radius:20px}
+  #v-intro .dk-archfig{padding:24px 16px}
+  #v-intro .dk-report{grid-template-columns:1fr}
+  #v-intro .dk-report li,#v-intro .dk-report li+li{border-left:0;padding-left:0;border-bottom:1px solid #DCD9E4;padding-bottom:20px}
+  #v-intro .dk-report li+li::before{display:none}
+  #v-intro .dk-steps2{grid-template-columns:1fr;gap:28px}
+  #v-intro .dk-steps2 li{min-height:0}
+  #v-intro .dk-steps2 li+li::before,#v-intro .dk-steps2 li+li::after{display:none}
+  #v-intro .dk-go{padding:120px 0}
+  #v-intro .dk-tr{grid-template-columns:36px minmax(0,1fr);row-gap:10px}
+  #v-intro .dk-tr>i{display:none}
+  #v-intro .dk-tr p{grid-column:2}
+  #v-intro .dk-tr.is-h{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #v-intro .dk-link{animation:none!important}
+  #v-intro .dk-btn{transition:none}
+}
+
+/* =========================================================
+   11/28 피드백 반영
+   - 첫 화면: 문구 한 줄을 가운데 위로, 칩 3개 삭제
+   - 01: 학예연구사 그림 + 말풍선
+   - 02: 실제 화면 캡처 대신 예전 설명 애니메이션(fx/explain.js 'about')
+   - 03: TabPFN 정육면체 → 글자
+   - 05: 큰 제목 없이 버튼만
+   ========================================================= */
+html.ent #introHero .hx-lead{left:50%;transform:translateX(-50%);top:calc(var(--introTopH,72px) + 28px);max-width:none;width:max-content;text-align:center}
+html.ent #introHero .hx-lead h1{font-size:clamp(21.5px,1.84vw,28px);font-weight:600;margin:0;max-width:none}
+
+/* 01 말풍선 */
+#v-intro .dk-talk{display:grid;grid-template-columns:320px minmax(0,1fr);gap:64px;align-items:center;max-width:1120px;margin:0 auto}
+#v-intro .dk-face img{display:block;width:344px;height:344px;border-radius:18px;object-fit:cover}
+#v-intro .dk-bubbles{display:flex;flex-direction:column;gap:20px}
+#v-intro .dk-bubbles li{position:relative;background:var(--dk-panel);border-radius:20px;padding:28px 36px}
+#v-intro .dk-bubbles li::before{content:"";position:absolute;left:-9px;top:50%;width:20px;height:20px;background:inherit;border-radius:3px;transform:translateY(-50%) rotate(45deg)}
+#v-intro .dk-bubbles q{display:block;font-size:clamp(24px,2.16vw,30px);font-weight:700;line-height:1.45;letter-spacing:-.025em;color:var(--dk-ink);quotes:"“" "”"}
+#v-intro .dk-bubbles li.is-key{background:var(--dk-dark)}
+#v-intro .dk-bubbles li.is-key q{color:#fff}
+html.dk-motion #v-intro .dk-bubbles .dk-rv:nth-child(2){transition-delay:.1s}
+html.dk-motion #v-intro .dk-bubbles .dk-rv:nth-child(3){transition-delay:.2s}
+
+/* 02 입력 → 애니메이션 → 출력 */
+#v-intro .dk-flow3{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr) minmax(0,1fr);gap:48px;align-items:center}
+#v-intro .dk-ex{height:440px}
+#v-intro .dk-list1 li{font-size:19.5px;font-weight:600;line-height:1.45;color:var(--dk-ink);padding:13px 0;border-top:1px solid var(--dk-ln)}
+#v-intro .dk-list1 li:last-child{border-bottom:1px solid var(--dk-ln)}
+#v-intro .dk-flow3 h3{font-size:15px;font-weight:800;color:var(--dk-acc);margin-bottom:8px}
+
+/* 03 TabPFN 글자 */
+#v-intro .dk-svg .t4{fill:var(--dk-acc-t);font-size:42px;font-weight:800;letter-spacing:-.02em}
+
+/* 05 버튼만 */
+#v-intro .dk-go{padding:96px 0}
+#v-intro .dk-go .dk-btn{margin-top:0}
+
+@media (max-width:1180px){
+  #v-intro .dk-flow3{grid-template-columns:1fr 1fr}
+  #v-intro .dk-ex{grid-column:1/-1;grid-row:1;height:380px}
+}
+@media (max-width:760px){
+  html.ent #introHero .hx-lead{left:auto;transform:none;width:auto;text-align:center}
+  #v-intro .dk-talk{grid-template-columns:1fr;gap:32px}
+  #v-intro .dk-face img{width:180px;height:180px}
+  #v-intro .dk-bubbles li{padding:20px 22px}
+  #v-intro .dk-bubbles li::before{display:none}
+  #v-intro .dk-flow3{grid-template-columns:1fr;gap:28px}
+  #v-intro .dk-ex{height:260px}
+  #v-intro .dk-go{padding:64px 0}
+}
+/* 화면에는 숨기고 화면 읽기 프로그램에는 읽히는 제목 */
+#v-intro .dk .dk-vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#v-intro .dk-flow3{grid-template-columns:minmax(0,.75fr) minmax(0,1.9fr) minmax(0,1fr);gap:32px}
+#v-intro .dk-ex{height:500px}
+@media (max-width:1180px){
+  #v-intro .dk-flow3{grid-template-columns:1fr 1fr;gap:32px}
+  #v-intro .dk-ex{grid-column:1/-1;grid-row:1;height:400px}
+}
+@media (max-width:760px){
+  #v-intro .dk-flow3{grid-template-columns:1fr;gap:28px}
+  #v-intro .dk-ex{height:260px}
+}
+
+/* 01: 제목 작게 · 사진 아래 인물 설명 */
+#v-intro .dk h2.is-sm{font-size:clamp(24px,1.94vw,30px);letter-spacing:-.02em}
+#v-intro .dk-s1 .dk-head{margin-bottom:56px}
+#v-intro .dk-face{text-align:center}
+#v-intro .dk-face figcaption{margin-top:16px;font-size:19.5px;font-weight:700;color:var(--dk-ink);letter-spacing:-.01em}
+@media (max-width:760px){#v-intro .dk-face{text-align:left}}
+
+/* 01 말풍선: 하나만 튀지 않도록 세 가지 연한 색 (서비스 포인트 색의 옅은 버전) */
+#v-intro .dk-bubbles li.is-c1{background:#FCEEF5}
+#v-intro .dk-bubbles li.is-c2{background:#F1EDFD}
+#v-intro .dk-bubbles li.is-c3{background:#EDF1F8}
+#v-intro .dk-bubbles li q{color:var(--dk-ink)}
+
+/* =========================================================
+   02 구현 (11/28 피드백): 입력 페이지 → 데이터 · 검증 → 결과 그래프 + 출력 값
+   ========================================================= */
+#v-intro .dk-s2 .dk-head{margin-bottom:48px}
+#v-intro .dk-impl{display:grid;grid-template-columns:minmax(0,1fr) 280px minmax(0,1.25fr);gap:0;align-items:center}
+
+/* 입력: 기획안 페이지처럼 (오른쪽 위 접힌 모서리) */
+#v-intro .dk-page{position:relative;background:#fff;border:1px solid var(--dk-ln);border-radius:14px;padding:30px 32px 26px;box-shadow:0 24px 48px -30px rgba(15,23,42,.28);clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,0 100%)}
+#v-intro .dk-page::after{content:"";position:absolute;top:0;right:0;width:34px;height:34px;background:linear-gradient(225deg,transparent 50%,#ECEAF2 50%);border-bottom-left-radius:6px}
+#v-intro .dk-page-h{font-size:15px;font-weight:800;color:var(--dk-acc);margin-bottom:10px}
+#v-intro .dk-page dl>div{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:16px;padding:12px 0;border-top:1px solid #F0EFF4}
+#v-intro .dk-page dt{font-size:17.5px;font-weight:700;color:var(--dk-ink)}
+#v-intro .dk-page dd{display:flex;flex-direction:column;gap:7px}
+#v-intro .dk-page dd i{display:block;height:9px;border-radius:5px;background:#ECEAF2}
+
+/* 가운데: 데이터 · 검증 원기둥 + 양쪽 화살표 */
+#v-intro .dk-core{position:relative;display:flex;justify-content:center;align-items:center;height:100%}
+#v-intro .dk-core::before,#v-intro .dk-core::after{content:"";position:absolute;top:50%;width:34px;height:1.5px;background:var(--dk-fa)}
+#v-intro .dk-core::before{left:14px}
+#v-intro .dk-core::after{right:14px}
+#v-intro .dk-cyl2{position:relative;display:grid;place-items:center;width:150px;height:132px;margin-top:16px;background:var(--dk-acc);color:#fff;border-radius:0 0 50% 50% / 0 0 22px 22px;text-align:center}
+#v-intro .dk-cyl2::before{content:"";position:absolute;left:0;right:0;top:-18px;height:36px;border-radius:50%;background:#F35AA8}
+#v-intro .dk-cyl2 b{position:relative;font-size:19.5px;font-weight:800;letter-spacing:-.01em}
+#v-intro .dk-core>.dk-cyl2::after{content:"";position:absolute;right:-56px;top:50%;width:8px;height:8px;border-top:1.5px solid var(--dk-fa);border-right:1.5px solid var(--dk-fa);transform:translateY(-50%) rotate(45deg)}
+
+/* 오른쪽: 결과 그래프 + 출력 값 */
+#v-intro .dk-out{background:#fff;border:1px solid var(--dk-ln);border-radius:14px;padding:26px 30px 18px;box-shadow:0 24px 48px -30px rgba(15,23,42,.28)}
+#v-intro .dk-chart{border-radius:10px;background:var(--dk-soft);padding:14px 16px 8px;margin-bottom:20px}
+#v-intro .dk-chart svg{display:block;width:100%;height:auto}
+#v-intro .dk-chart text{font-family:var(--f-body)}
+#v-intro .dk-chart .c-t{font-size:13.5px;font-weight:700;fill:var(--dk-ink)}
+#v-intro .dk-chart .c-s{font-size:12px;font-weight:600;fill:var(--dk-mu)}
+#v-intro .dk-chart .rg{fill:#EDEAF3}
+#v-intro .dk-chart .rgi{fill:#F9C9E0}
+#v-intro .dk-chart .rd{fill:#fff;stroke:var(--dk-acc);stroke-width:3}
+#v-intro .dk-chart .dn-bg{fill:none;stroke:#EDEAF3;stroke-width:7}
+#v-intro .dk-chart .dn{fill:none;stroke:var(--dk-vio);stroke-width:7;stroke-linecap:round;stroke-dasharray:62 100;transform:rotate(-90deg);transform-origin:272px 44px;transform-box:view-box}
+#v-intro .dk-chart .b{fill:var(--dk-acc);opacity:.85;transform-box:fill-box;transform-origin:50% 100%}
+#v-intro .dk-chart .b:nth-child(odd){fill:#F35AA8}
+#v-intro .dk-chart .ax{stroke:#D6D3DE;stroke-width:1}
+html.dk-motion #v-intro .dk-out .b{transform:scaleY(0);transition:transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+html.dk-motion #v-intro .dk-out.is-in .b{transform:none}
+#v-intro .dk-outlist li{display:grid;grid-template-columns:148px minmax(0,1fr);gap:14px;padding:11px 0;border-top:1px solid #F0EFF4;font-size:16.5px;line-height:1.5;color:var(--dk-tx)}
+#v-intro .dk-outlist li b{font-weight:800;color:var(--dk-ink)}
+html.dk-motion #v-intro .dk-impl .dk-rv:nth-child(2){transition-delay:.12s}
+html.dk-motion #v-intro .dk-impl .dk-rv:nth-child(3){transition-delay:.24s}
+
+@media (max-width:1180px){
+  #v-intro .dk-impl{grid-template-columns:1fr;gap:20px}
+  #v-intro .dk-core{height:auto;padding:28px 0 8px}
+  #v-intro .dk-core::before,#v-intro .dk-core::after,#v-intro .dk-core>.dk-cyl2::after,#v-intro .dk-core>.dk-engine::after{display:none}
+}
+@media (max-width:760px){
+  #v-intro .dk-page,#v-intro .dk-out{padding:22px 20px}
+  #v-intro .dk-outlist li{grid-template-columns:1fr;gap:2px}
+}
+/* 02 대표 그래프: 연령대별 예상 관람객 (가로 막대, 숫자 없음) */
+#v-intro .dk-chart{padding:18px 20px 10px}
+#v-intro .dk-chart .c-a{font-size:12.5px;font-weight:600;fill:var(--dk-tx)}
+#v-intro .dk-chart .hb{fill:var(--dk-acc);opacity:.88;transform-box:fill-box;transform-origin:0 50%}
+#v-intro .dk-chart .hb:nth-of-type(odd){fill:#F35AA8}
+html.dk-motion #v-intro .dk-out .hb{transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+html.dk-motion #v-intro .dk-out.is-in .hb{transform:none}
+#v-intro .dk-chart .hb,#v-intro .dk-chart .hb:nth-of-type(odd){fill:#F4A9CD;opacity:1}
+#v-intro .dk-chart .hb:nth-of-type(3){fill:var(--dk-acc)}
+
+/* =========================================================
+   03 시뮬레이션 · 04 가상 인터뷰 — 공통 기술 섹션 시스템 (11/28 재설계)
+   - 안쪽 패널 + 왼쪽 세로 단계선(01 데이터·학습 → 02 추론·검증)으로 한 흐름
+   - 어두운 그래픽 카드: 미세 격자, 얇은 연결선, 요소별 다른 그래픽(밀도 격자 · 레코드 · 표)
+   - 오른쪽 범례: 그래픽의 A·B·C 표시와 PPT 문구를 짝지어 중복 없이 설명
+   ========================================================= */
+#v-intro .dk-sys{padding:64px 0;background:#fff}
+#v-intro .dk-sys + .dk-sys{padding-top:0}
+#v-intro .dk-panel2{padding:88px 72px 72px}
+#v-intro .dk-head2{margin:0 0 48px 64px}
+#v-intro .dk-head2 h2{font-size:clamp(35.5px,3.15vw,48.5px)}
+
+/* 세로 단계선 */
+#v-intro .dk-rail{position:relative;padding-left:64px}
+#v-intro .dk-rail::before{content:"";position:absolute;left:15px;top:10px;bottom:24px;width:1px;background:#CFCCD8}
+#v-intro .dk-stage{position:relative}
+#v-intro .dk-stage+.dk-stage{margin-top:56px}
+#v-intro .dk-stage-k{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:800;color:var(--dk-ink);margin-bottom:20px}
+#v-intro .dk-stage-k span{position:absolute;left:-64px;top:-4px;width:31px;height:31px;border-radius:50%;background:var(--dk-panel);border:1px solid var(--dk-ink);display:grid;place-items:center;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--dk-ink)}
+#v-intro .dk-stage:first-child .dk-stage-k span{background:var(--dk-ink);color:#fff}
+
+/* 상단: 그래픽 + 범례 */
+#v-intro .dk-arch2{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:48px;align-items:center}
+#v-intro .dk-fig2{background:var(--dk-dark);border-radius:16px;padding:20px 22px;overflow:hidden}
+#v-intro .dk-svg2{display:block;width:100%;height:auto}
+#v-intro .dk-svg2 text{font-family:var(--f-body)}
+#v-intro .dk-svg2 .lb{fill:#fff;font-size:15px;font-weight:700}
+#v-intro .dk-svg2 .tg circle{fill:none;stroke:rgba(255,255,255,.5);stroke-width:1}
+#v-intro .dk-svg2 .tg text{fill:rgba(255,255,255,.8);font-size:11px;font-weight:800;text-anchor:middle}
+#v-intro .dk-svg2 .axl{stroke:rgba(255,255,255,.22);stroke-width:1}
+#v-intro .dk-svg2 .rec{fill:rgba(255,255,255,.03);stroke:rgba(255,255,255,.28);stroke-width:1}
+#v-intro .dk-svg2 .sep{stroke:rgba(255,255,255,.1);stroke-width:1}
+#v-intro .dk-svg2 .key{fill:rgba(255,255,255,.55)}
+#v-intro .dk-svg2 .val{fill:rgba(255,255,255,.18)}
+#v-intro .dk-svg2 .lk{fill:none;stroke:rgba(255,255,255,.4);stroke-width:1;stroke-dasharray:3 4}
+#v-intro .dk-svg2 .lk.is-out{stroke:rgba(255,255,255,.7);stroke-dasharray:none}
+#v-intro .dk-svg2 .jn{fill:var(--dk-dark);stroke:rgba(255,255,255,.7);stroke-width:1}
+#v-intro .dk-svg2 .tbl{fill:rgba(255,255,255,.03);stroke:rgba(255,255,255,.35);stroke-width:1}
+#v-intro .dk-svg2 .tl{stroke:rgba(255,255,255,.1);stroke-width:1}
+#v-intro .dk-svg2 .hA{fill:rgba(243,90,168,.55)}
+#v-intro .dk-svg2 .hB{fill:rgba(255,255,255,.32)}
+#v-intro .dk-svg2 .cv{fill:rgba(255,255,255,.16)}
+#v-intro .dk-svg2 .mdl{fill:rgba(230,0,126,.1);stroke:var(--dk-acc-t);stroke-width:1.2}
+#v-intro .dk-svg2 .mt{fill:var(--dk-acc-t);font-size:24px;font-weight:800;text-anchor:middle;letter-spacing:-.01em}
+#v-intro .dk-svg2 .ms{fill:rgba(255,255,255,.7);font-size:13px;font-weight:600;text-anchor:middle}
+html.dk-motion #v-intro .dk-fig2.is-in .lk:not(.is-out){animation:dkFlow 1.4s linear infinite}
+
+/* 범례 (오른쪽) */
+#v-intro .dk-legend>div{padding:18px 0;border-top:1px solid #DCD9E4}
+#v-intro .dk-legend>div:last-child{border-bottom:1px solid #DCD9E4}
+#v-intro .dk-legend dt{display:flex;align-items:center;gap:8px;font-size:19.5px;font-weight:800;letter-spacing:-.015em;color:var(--dk-ink)}
+#v-intro .dk-legend dt i{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--dk-ink);font-style:normal;font-size:11.5px;font-weight:800}
+#v-intro .dk-legend dt .ar{color:var(--dk-mu);font-weight:600;margin:0 2px}
+#v-intro .dk-legend dd{margin:6px 0 0 28px;font-size:16.5px;line-height:1.55;color:var(--dk-tx)}
+
+/* 하단: 추론 · 검증 흐름 (가로 단계, 얇은 선으로 연결) */
+#v-intro .dk-pipe{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,.7fr) minmax(0,2.1fr) minmax(0,1fr);border-top:1px solid var(--dk-ink);background:#fff;border-radius:0 0 14px 14px}
+#v-intro .dk-pipe>li{position:relative;padding:26px 26px 28px}
+#v-intro .dk-pipe>li+li{border-left:1px solid var(--dk-ln)}
+#v-intro .dk-pipe>li+li::before{content:"";position:absolute;left:-5px;top:-5px;width:9px;height:9px;border-radius:50%;background:#fff;border:1px solid var(--dk-ink)}
+#v-intro .dk-pipe>li:first-child::before{content:"";position:absolute;left:0;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--dk-ink)}
+#v-intro .dk-pipe .k{display:block;font-size:13.5px;font-weight:700;color:var(--dk-mu);margin-bottom:10px}
+#v-intro .dk-pipe b{display:block;font-size:20.5px;font-weight:800;line-height:1.4;letter-spacing:-.015em;color:var(--dk-ink)}
+#v-intro .dk-pipe .s{display:block;font-size:14.5px;color:var(--dk-mu);margin-top:6px}
+#v-intro .dk-vs{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1.25fr);align-items:stretch}
+#v-intro .dk-vs>div{border:1px solid var(--dk-ln);border-radius:10px;padding:14px 16px}
+#v-intro .dk-vs .a{border-color:var(--dk-acc-t);background:var(--dk-acc-s)}
+#v-intro .dk-vs small{display:block;font-size:12.5px;font-weight:800;color:var(--dk-mu);margin-bottom:4px}
+#v-intro .dk-vs .a small{color:var(--dk-acc-d)}
+#v-intro .dk-vs b{font-size:17.5px}
+#v-intro .dk-vs .x{position:relative}
+#v-intro .dk-vs .x::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:1px;background:var(--dk-ink2)}
+#v-intro .dk-vs .x::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;background:#fff;border:1px solid var(--dk-ink2);transform:translate(-50%,-50%)}
+#v-intro .dk-yrs{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;border:0}
+#v-intro .dk-yrs span{flex:none;padding:1px 7px;border:1px solid var(--dk-ln);border-radius:4px;font-size:13.5px;font-weight:700;color:var(--dk-ink2)}
+#v-intro .dk-yrs span::before{display:none}
+#v-intro .dk-pipe .is-res{background:var(--dk-acc-s);border-radius:0 0 14px 0}
+#v-intro .dk-wape{font-size:clamp(32.5px,2.81vw,41px)!important;color:var(--dk-acc)!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+#v-intro .dk-wape small{display:block;font-size:14px;font-weight:800;color:var(--dk-acc-d);letter-spacing:.02em;margin-bottom:2px}
+#v-intro .dk-sys .dk-lic{margin-top:16px}
+
+/* 가상 인터뷰: 같은 시스템, 보라 포인트 */
+#v-intro .is-iv .dk-svg2 .dn{fill:#A78BFA}
+#v-intro .is-iv .dk-svg2 .pc rect:first-child{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.3);stroke-width:1}
+#v-intro .is-iv .dk-svg2 .pc circle{fill:none;stroke:rgba(167,139,250,.9);stroke-width:1.2}
+#v-intro .is-iv .dk-svg2 .pl{fill:rgba(255,255,255,.22)}
+#v-intro .is-iv .dk-svg2 .cb{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1}
+#v-intro .is-iv .dk-svg2 .cb.on{fill:rgba(167,139,250,.25);stroke:#A78BFA}
+#v-intro .is-iv .dk-svg2 .ck{fill:none;stroke:#C4B5FD;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#v-intro .is-iv .dk-svg2 .frm{fill:rgba(255,255,255,.03);stroke:rgba(255,255,255,.35);stroke-width:1}
+#v-intro .is-iv .dk-svg2 .pv{fill:#A78BFA}
+#v-intro .is-iv .dk-svg2 .po{fill:none;stroke:rgba(167,139,250,.6);stroke-width:1}
+#v-intro .is-iv .dk-svg2 .bb rect:first-child{fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.3);stroke-width:1}
+#v-intro .is-iv .dk-svg2 .bb.is-r rect:first-child{fill:rgba(167,139,250,.18);stroke:#A78BFA}
+#v-intro .is-iv .dk-svg2 .ans{fill:#7C3AED}
+#v-intro .is-iv .dk-svg2 .al{fill:rgba(255,255,255,.7)}
+#v-intro .is-iv .dk-pipe{grid-template-columns:minmax(0,.9fr) minmax(0,2.1fr) minmax(0,1.1fr)}
+#v-intro .is-iv .dk-vs .a{border-color:#C4B5FD;background:var(--dk-vio-s)}
+#v-intro .is-iv .dk-vs .a small{color:var(--dk-vio-d)}
+#v-intro .is-iv .dk-pipe .is-res{background:var(--dk-vio-s)}
+#v-intro .dk-res2>div+div{margin-top:12px;padding-top:12px;border-top:1px solid var(--dk-vio-l)}
+#v-intro .dk-res2 dt{font-size:13.5px;font-weight:700;color:var(--dk-mu)}
+#v-intro .dk-res2 dd{font-size:clamp(26px,2.16vw,32.5px);font-weight:800;letter-spacing:-.02em;color:var(--dk-vio);font-variant-numeric:tabular-nums;margin-top:2px}
+#v-intro .dk-res2 dd small.res2-s{display:block;margin-top:4px;font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--dk-mu)}
+#v-intro .is-iv .dk-stage:first-child .dk-stage-k span{background:var(--dk-ink)}
+
+@media (max-width:1180px){
+  #v-intro .dk-panel2{padding:64px 32px 48px}
+  #v-intro .dk-arch2{grid-template-columns:1fr;gap:28px}
+  #v-intro .dk-pipe,#v-intro .is-iv .dk-pipe{grid-template-columns:1fr 1fr}
+  #v-intro .dk-pipe .is-cmp{grid-column:1/-1;border-left:0!important;border-top:1px solid var(--dk-ln)}
+  #v-intro .dk-pipe .is-cmp::before{display:none}
+  #v-intro .dk-pipe .is-res{border-radius:0 0 14px 14px}
+}
+@media (max-width:760px){
+  #v-intro .dk-sys{padding:40px 0}
+  #v-intro .dk-panel2{padding:48px 18px 32px}
+  #v-intro .dk-head2{margin-left:0}
+  #v-intro .dk-rail{padding-left:0}
+  #v-intro .dk-rail::before,#v-intro .dk-stage-k span{display:none}
+  #v-intro .dk-fig2{padding:10px}
+  #v-intro .dk-pipe,#v-intro .is-iv .dk-pipe{grid-template-columns:1fr}
+  #v-intro .dk-pipe>li+li{border-left:0;border-top:1px solid var(--dk-ln)}
+  #v-intro .dk-pipe>li::before{display:none!important}
+  #v-intro .dk-vs{grid-template-columns:1fr;row-gap:10px}
+  #v-intro .dk-vs .x{height:14px}
+  #v-intro .dk-vs .x::before{left:50%;right:auto;top:0;bottom:0;width:1px;height:auto}
+}
+#v-intro .is-iv .dk-svg2 .pc rect:first-child{fill:#1E1A2E}
+
+/* =========================================================
+   03 · 04 단순화 (11/28): 데이터 설명을 그래픽 박스 안에 바로 적음
+   오른쪽 설명 목록·장식 그래픽·흐르는 점선 없음
+   ========================================================= */
+#v-intro .dk-flowx{display:grid;grid-template-columns:minmax(0,1.35fr) 56px minmax(0,.9fr) 56px minmax(0,.9fr);align-items:center;background:var(--dk-dark);border-radius:16px;padding:36px 36px}
+#v-intro .dk-flowx.is-iv{grid-template-columns:minmax(0,1.35fr) 48px minmax(0,1fr) 48px minmax(0,1fr) 48px minmax(0,.6fr)}
+#v-intro .fx-col{display:flex;flex-direction:column;gap:12px}
+#v-intro .fx-box{border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:18px 20px}
+#v-intro .fx-box b{display:block;font-size:19.5px;font-weight:800;color:#fff;letter-spacing:-.015em;line-height:1.4}
+#v-intro .fx-box p{margin-top:6px;font-size:16px;line-height:1.55;color:rgba(255,255,255,.68)}
+#v-intro .fx-box.is-key{border-color:var(--dk-acc-t);background:rgba(230,0,126,.12)}
+#v-intro .fx-box.is-key b{color:var(--dk-acc-t);font-size:24px}
+#v-intro .is-iv .fx-box.is-key{border-color:#A78BFA;background:#7C3AED}
+#v-intro .is-iv .fx-box.is-key b{color:#fff;font-size:21.5px}
+#v-intro .fx-ar{position:relative;display:block;height:1px;background:rgba(255,255,255,.45);margin:0 8px}
+#v-intro .fx-ar::after{content:"";position:absolute;right:0;top:-4px;width:8px;height:8px;border-top:1px solid rgba(255,255,255,.7);border-right:1px solid rgba(255,255,255,.7);transform:rotate(45deg)}
+#v-intro .fx-ar.is-join{align-self:stretch;height:auto;background:none;margin:0}
+#v-intro .fx-ar.is-join::before{content:"";position:absolute;left:0;top:24%;bottom:24%;width:16px;border:1px solid rgba(255,255,255,.45);border-left:0;border-radius:0 6px 6px 0}
+#v-intro .fx-ar.is-join::after{right:8px;top:calc(50% - 4px)}
+#v-intro .fx-ar.is-join{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.45)) 16px 50%/calc(100% - 24px) 1px no-repeat}
+@media (max-width:1180px){
+  #v-intro .dk-flowx,#v-intro .dk-flowx.is-iv{grid-template-columns:1fr;row-gap:0;padding:24px}
+  #v-intro .fx-ar,#v-intro .fx-ar.is-join{width:1px;height:28px;margin:4px auto;background:rgba(255,255,255,.45)}
+  #v-intro .fx-ar::after,#v-intro .fx-ar.is-join::after{right:auto;left:-4px;top:auto;bottom:0;transform:rotate(135deg)}
+  #v-intro .fx-ar.is-join::before{display:none}
+}
+
+@media (max-width:1180px){
+  #v-intro .dk-pipe .is-res{grid-column:1/-1;border-left:0!important}
+  #v-intro .dk-pipe .is-res::before{display:none}
+}
+
+/* 데이터 · 학습 / 데이터 · 생성 그래픽: 검은 배경 대신 밝은 카드 */
+#v-intro .dk-flowx{background:#fff;border:1px solid var(--dk-ln)}
+#v-intro .fx-box{border-color:#DEDBE6;background:#fff}
+#v-intro .fx-box b{color:var(--dk-ink)}
+#v-intro .fx-box p{color:var(--dk-tx)}
+#v-intro .fx-box.is-key{border-color:var(--dk-acc-t);background:var(--dk-acc-s)}
+#v-intro .fx-box.is-key b{color:var(--dk-acc)}
+#v-intro .fx-box.is-key p{color:var(--dk-acc-d)}
+#v-intro .is-iv .fx-box.is-key{border-color:#C4B5FD;background:var(--dk-vio-s)}
+#v-intro .is-iv .fx-box.is-key b{color:var(--dk-vio)}
+#v-intro .fx-ar{background:#B9B5C6}
+#v-intro .fx-ar::after{border-color:#9C98AB}
+#v-intro .fx-ar.is-join{background:linear-gradient(#B9B5C6,#B9B5C6) 16px 50%/calc(100% - 24px) 1px no-repeat}
+#v-intro .fx-ar.is-join::before{border-color:#B9B5C6}
+@media (max-width:1180px){#v-intro .fx-ar,#v-intro .fx-ar.is-join{background:#B9B5C6}}
+
+/* =========================================================
+   카드 겹침 줄이기 (11/28)
+   - 03·04: 흐름도를 감싸던 흰 카드 제거, 노드만 얇은 테두리
+   - 검증 줄: 칸 바탕·상자 제거 → 위 선 + 세로 구분선 + 글자만
+   - 02: 결과 카드 안 그래프 바탕 제거
+   ========================================================= */
+#v-intro .dk-flowx,#v-intro .dk-flowx.is-iv{background:none;border:0;padding:8px 0 0}
+#v-intro .fx-box{background:none}
+#v-intro .fx-box.is-key{background:var(--dk-acc-s)}
+#v-intro .is-iv .fx-box.is-key{background:var(--dk-vio-s)}
+
+#v-intro .dk-pipe,#v-intro .is-iv .dk-pipe{background:none;border-radius:0}
+#v-intro .dk-pipe>li:first-child{padding-left:0}
+#v-intro .dk-pipe>li:first-child::before{left:0}
+#v-intro .dk-pipe>li+li{border-left-color:#DCD9E4}
+#v-intro .dk-pipe>li+li::before{background:var(--dk-panel)}
+#v-intro .dk-pipe .is-res,#v-intro .is-iv .dk-pipe .is-res{background:none;border-radius:0}
+#v-intro .dk-vs>div,#v-intro .dk-vs .a,#v-intro .is-iv .dk-vs .a{border:0;background:none;border-radius:0;padding:0}
+#v-intro .dk-vs .a b{color:var(--dk-acc)}
+#v-intro .is-iv .dk-vs .a b{color:var(--dk-vio)}
+#v-intro .dk-vs{grid-template-columns:minmax(0,1fr) 56px minmax(0,1.3fr);align-items:start}
+#v-intro .dk-vs .x{align-self:stretch;min-height:40px}
+#v-intro .dk-vs .x::before{top:30px}
+#v-intro .dk-vs .x::after{top:30px}
+#v-intro .dk-yrs span{border-color:#DCD9E4}
+
+#v-intro .dk-chart{background:none;padding:4px 0 8px;border-bottom:1px solid #F0EFF4;border-radius:0}
+@media (max-width:760px){
+  #v-intro .dk-vs .x{min-height:16px}
+  #v-intro .dk-vs .x::before{top:0}
+  #v-intro .dk-vs .x::after{top:50%}
+}
+
+/* 가상 인터뷰: 화이트보드 그림의 가상 패널(사람) · 답변(문서) 기호만 */
+#v-intro .fx-ico{display:block;height:30px;width:auto;margin-bottom:12px;fill:none;stroke:var(--dk-ink2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#v-intro .is-iv .fx-box.is-key .fx-ico{stroke:var(--dk-vio)}
+/* 구현 출력: 그래프로 보여 준다는 정도의 작은 기호 */
+#v-intro .dk-minichart{display:block;width:96px;height:auto;margin:2px 0 16px}
+#v-intro .dk-minichart line{stroke:#D6D3DE;stroke-width:1.5}
+#v-intro .dk-minichart rect{fill:#F4A9CD}
+#v-intro .dk-minichart rect.on{fill:var(--dk-acc)}
+
+/* 메인 → 입력 화면 전환 덮개 (intro.js startFromIntro) */
+.intro-fade{position:fixed;inset:0;z-index:95;background:#F7F7FA;opacity:0;pointer-events:none;transition:opacity .22s ease}
+.intro-fade.on{opacity:1}
+.intro-fade[hidden]{display:none}
+
+/* 비교: 가운데 기호 = 양쪽 화살표 (서로 비교한다는 뜻) */
+#v-intro .dk-vs .x{display:flex;align-items:flex-start;justify-content:center;padding-top:24px;min-height:0}
+#v-intro .dk-vs .x::before,#v-intro .dk-vs .x::after{display:none}
+#v-intro .dk-vs .x svg{width:40px;height:12px;fill:none;stroke:var(--dk-ink2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* 가상 인터뷰 검증: 위 흐름의 '답변'과 같은 문서 기호로 이어짐을 보여 줌 */
+#v-intro .dk-vs .vs-ico{display:block;height:26px;width:auto;margin-bottom:10px;fill:none;stroke:var(--dk-vio);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#v-intro .is-iv .dk-vs .x{padding-top:60px}
+/* 05 검증 시작: 배경 없이 넉넉한 여백만 */
+#v-intro .dk-go{background:#fff!important;padding:140px 0}
+@media (max-width:760px){
+  #v-intro .dk-vs .x,#v-intro .is-iv .dk-vs .x{padding-top:0;height:auto;min-height:0}
+  #v-intro .dk-vs .x svg{transform:rotate(90deg);margin:6px 0}
+  #v-intro .dk-go{padding:88px 0}
+}
+#v-intro .dk-vs .vs-ico{display:inline-block;height:13px;margin:0 6px 0 0;vertical-align:-2px;stroke-width:3}
+#v-intro .is-iv .dk-vs .x{padding-top:24px}
+@media (max-width:760px){#v-intro .is-iv .dk-vs .x{padding-top:0}}
+@media (max-width:760px){
+  #v-intro .dk-vs{grid-template-columns:1fr;row-gap:8px}
+  #v-intro .dk-vs .x{justify-content:flex-start;padding-left:4px}
+}
+
+/* =========================================================
+   정렬 통일 (11/29): 모든 섹션 제목·본문 왼쪽 기준선 = .dk-in 안쪽(1440px 화면에서 96px)
+   - 03·04: 둥근 패널 대신 전체 폭 배경, 단계 번호(01·02)는 왼쪽 여백에 걸침
+   - 01: 제목 왼쪽 정렬, 그림·말풍선도 같은 기준선에서 시작
+   ========================================================= */
+#v-intro .dk-sys{padding:140px 0;background:#fff}
+#v-intro .dk-sys + .dk-sys{padding-top:140px}
+#v-intro .dk-sys.is-iv{background:var(--dk-soft)}
+#v-intro .dk-sys .dk-panel2{max-width:calc(1248px + var(--dk-side) * 2);width:auto;margin:0 auto;padding:0 var(--dk-side);background:none;border-radius:0}
+#v-intro .dk-head2{margin:0 0 56px}
+#v-intro .dk-rail{padding-left:0}
+#v-intro .dk-rail::before{left:-49px}
+#v-intro .dk-pipe>li+li::before{background:#fff}
+#v-intro .is-iv .dk-pipe>li+li::before{background:var(--dk-soft)}
+#v-intro .dk-s1 .dk-head{text-align:left}
+#v-intro .dk-talk{margin:0;max-width:1120px}
+@media (max-width:1180px){
+  #v-intro .dk-rail::before,#v-intro .dk-stage-k span{display:none}
+  #v-intro .dk-sys{padding:100px 0}
+  #v-intro .dk-sys .dk-panel2{padding:0 var(--dk-side)}
+}
+@media (max-width:760px){#v-intro .dk-sys{padding:72px 0}}
+#v-intro .dk-talk{max-width:none;grid-template-columns:320px minmax(0,1fr)}
+#v-intro .dk-src{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:4px;background:#FCEEF5;color:var(--dk-acc-d);font-style:normal;font-size:13px;font-weight:800;vertical-align:1px;white-space:nowrap}
+#v-intro .dk-wdef{display:block;margin-top:4px;font-size:14px;color:var(--dk-tx)}
+
+/* 11/29 문제 정의: 인물 소개 두 줄 + 결론 문구 */
+#v-intro .dk-face figcaption small{display:block;margin-top:4px;font-size:16px;font-weight:600;color:var(--dk-tx)}
+#v-intro .dk-concl{margin:72px 0 0;text-align:center;font-size:clamp(28px,2.81vw,41px);font-weight:800;letter-spacing:-.03em;line-height:1.35;color:var(--dk-ink)}
+#v-intro .dk-concl em{font-style:normal;color:var(--dk-acc)}
+@media (max-width:760px){#v-intro .dk-concl{margin-top:44px;text-align:left}}
+
+/* 11/29 구현: 'What IF 엔진' 톱니바퀴(데이터·검증 원통 대체) — 서로 맞물려 반대 방향으로 회전 */
+#v-intro .dk-engine{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}
+#v-intro .dk-engine b{font-size:19.5px;font-weight:800;letter-spacing:-.01em;color:var(--dk-ink);white-space:nowrap}
+#v-intro .dk-gears{width:184px;height:auto;overflow:visible}
+#v-intro .dk-gears .g1 path{fill:var(--dk-acc)}
+#v-intro .dk-gears .g2 path{fill:var(--dk-acc-t)}
+#v-intro .dk-gears .g1,#v-intro .dk-gears .g2{transform-box:fill-box;transform-origin:center}
+#v-intro .dk-gears .g1{animation:dkGearCW 9s linear infinite}
+#v-intro .dk-gears .g2{animation:dkGearCCW 6s linear infinite}   /* 톱니 수 12:8 → 속도 비 2:3 */
+@keyframes dkGearCW{to{transform:rotate(360deg)}}
+@keyframes dkGearCCW{to{transform:rotate(-360deg)}}
+#v-intro .dk-core>.dk-engine::after{content:"";position:absolute;right:-56px;top:42%;width:8px;height:8px;border-top:1.5px solid var(--dk-fa);border-right:1.5px solid var(--dk-fa);transform:translateY(-50%) rotate(45deg)}
+@media (prefers-reduced-motion:reduce){#v-intro .dk-gears .g1,#v-intro .dk-gears .g2{animation:none}}
+@media (max-width:760px){#v-intro .dk-gears{width:130px}}
+
+/* 11/29 시뮬레이션 01 데이터·학습: 손그림 구조(LG U+ 가공값 + 2025 문화프로그램 → 프로그램별 한 줄 → 학습) · 페이지 색(분홍·잉크·연회색)에 맞춤 */
+#v-intro .dk-learn{background:#fff;border:1px solid var(--dk-ln);border-radius:16px;padding:24px 28px;overflow-x:auto;margin-bottom:48px}
+#v-intro .dk-learn svg{display:block;width:100%;max-width:1090px;min-width:720px;margin:0 auto;height:auto;font-family:inherit}
+#v-intro .dk-learn .cy-b{fill:#fff;stroke:#DEDBE6;stroke-width:1.6}
+#v-intro .dk-learn .cy-t{fill:#F7F6FA;stroke:#DEDBE6;stroke-width:1.6}
+#v-intro .dk-learn .cy-lg .cy-b,#v-intro .dk-learn .cy-lg .cy-t{stroke:var(--dk-acc-t)}
+#v-intro .dk-learn .cy-lg .cy-t{fill:var(--dk-acc-s)}
+#v-intro .dk-learn .cy-l{font-size:19px;font-weight:800;fill:var(--dk-ink);letter-spacing:-.015em}
+#v-intro .dk-learn .cy-lg .cy-l{fill:var(--dk-acc);font-size:22px}
+#v-intro .dk-learn .cy-s{font-size:14.5px;font-weight:500;fill:var(--dk-tx)}
+#v-intro .dk-learn .ln{fill:none;stroke-width:1.6;stroke-dasharray:6 5;animation:dkFlow 1.2s linear infinite}
+#v-intro .dk-learn .ln-a{stroke:var(--dk-acc)}
+#v-intro .dk-learn .ln-k{stroke:var(--dk-mu)}
+@keyframes dkFlow{to{stroke-dashoffset:-11}}
+#v-intro .dk-learn .proc-tag{fill:var(--dk-acc-s);stroke:none}
+#v-intro .dk-learn .proc-tag-t{font-size:14px;font-weight:800;fill:var(--dk-acc-d)}
+#v-intro .dk-learn .proc-k{font-size:17px;font-weight:800;fill:var(--dk-ink);letter-spacing:-.015em}
+#v-intro .dk-learn .proc-s{font-size:13.5px;font-weight:500;fill:var(--dk-tx)}
+#v-intro .dk-learn .proc-s2{font-size:14px;font-weight:500;fill:var(--dk-tx)}
+#v-intro .dk-learn .row-h{font-size:14px;font-weight:800;fill:var(--dk-ink)}
+#v-intro .dk-learn .row-pg{fill:#F7F6FA;stroke:#DEDBE6;stroke-width:1.6}
+#v-intro .dk-learn .row-lg{fill:var(--dk-acc-s);stroke:var(--dk-acc-t);stroke-width:1.6}
+#v-intro .dk-learn .row-sep{stroke:var(--dk-acc-t);stroke-width:1.2}
+#v-intro .dk-learn .row-c{font-size:14px;font-weight:700;fill:var(--dk-ink2)}
+#v-intro .dk-learn .row-cb{font-size:13px;font-weight:800;fill:var(--dk-acc-d)}
+#v-intro .dk-learn .row-ghost{fill:none;stroke:#DEDBE6;stroke-width:1.2;stroke-dasharray:4 4}
+#v-intro .dk-learn .row-ghost.g2{stroke:#ECEAF1}
+#v-intro .dk-learn .row-more{font-size:22px;fill:var(--dk-fa)}
+#v-intro .dk-learn .learn{fill:var(--dk-acc-s);stroke:var(--dk-acc-t);stroke-width:1.6}
+#v-intro .dk-learn .learn-t{font-size:21px;font-weight:800;fill:var(--dk-acc)}
+#v-intro .dk-learn .learn-s{font-size:12.5px;font-weight:700;fill:var(--dk-acc-d)}
+@media (prefers-reduced-motion:reduce){#v-intro .dk-learn .ln{animation:none}}
+
+/* 11/29 한국어 단어 중간 줄바꿈 방지(글씨 확대 후 '문화프/로그램'처럼 끊기던 문제) */
+#v-intro{word-break:keep-all;overflow-wrap:break-word}
+
+/* 11/29 첫 화면 왼쪽 위(로고 아래): 팀 이름·팀원 */
+#introHero{position:relative}
+#introHero .hx-team{position:absolute;z-index:4;left:52px;top:86px;display:flex;flex-direction:column;gap:6px;color:rgba(255,255,255,.92);text-align:left;pointer-events:none}
+#introHero .hx-team b{font-size:18px;font-weight:800;letter-spacing:-.01em;color:var(--dk-acc-t)}
+#introHero .hx-team span{font-size:15.5px;font-weight:600;color:var(--dk-acc-t);opacity:.85}
+@media (max-width:760px){#introHero .hx-team{left:20px}}
+
+/* 11/29 TabPFN 라이선스 10조: 'Built with PriorLabs-TabPFN' 눈에 띄게 · 라이선스 원문 링크 · 미세조정 모델 이름(TabPFN-) */
+#v-intro .dk-lic a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+#v-intro .dk-lic a:hover{color:var(--dk-acc)}
+#v-intro .dk-lic .dk-built{color:#334155;font-weight:800}
+#v-intro .dk-learn .learn-m{font-size:15px;font-weight:800;fill:var(--dk-acc-d)}
+
+/* 11/29 추론·검증 비교 카드: 위에 비교 연도, 아래 예측(분홍)·실제(회색) 카드를 나란히 — 좁으면 위아래로 */
+#p-sim .is-cmp,#p-iv .is-cmp{container-type:inline-size}
+#p-sim .cmp5-yrs,#p-iv .cmp5-yrs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
+#p-sim .cmp5-yrs span,#p-iv .cmp5-yrs span{font-size:13.5px;font-weight:700;color:var(--dk-mu);margin-right:4px}
+#p-sim .cmp5-yrs i,#p-iv .cmp5-yrs i{font-style:normal;padding:2px 9px;border:1px solid #DCD9E4;border-radius:6px;background:#fff;font-size:14px;font-weight:700;color:var(--dk-ink2)}
+#p-sim .cmp5-row,#p-iv .cmp5-row{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:stretch}
+#p-sim .cmp5-card,#p-iv .cmp5-card{border-radius:12px;padding:16px 18px;min-height:100%}
+#p-sim .cmp5-card small,#p-iv .cmp5-card small{display:inline-block;margin-bottom:10px;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:800}
+#p-sim .cmp5-card.is-pred,#p-iv .cmp5-card.is-pred{background:var(--dk-acc-s);border:1px solid #F9CFE3}
+#p-sim .cmp5-card.is-pred small,#p-iv .cmp5-card.is-pred small{background:#fff;color:var(--dk-acc-d)}
+#p-sim .cmp5-card.is-real,#p-iv .cmp5-card.is-real{background:#F3F4F7;border:1px solid #E3E5EB}
+#p-sim .cmp5-card.is-real small,#p-iv .cmp5-card.is-real small{background:#fff;color:var(--dk-ink2)}
+#p-sim .cmp5-card dl,#p-iv .cmp5-card dl{margin:0;display:grid;gap:8px}
+#p-sim .cmp5-card dl>div,#p-iv .cmp5-card dl>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline}
+#p-sim .cmp5-card dt,#p-iv .cmp5-card dt{font-size:13px;font-weight:800;color:var(--dk-acc-d)}
+#p-sim .cmp5-card dd,#p-iv .cmp5-card dd{margin:0;font-size:15.5px;font-weight:700;color:var(--dk-ink2)}
+#p-sim .cmp5-card .v,#p-iv .cmp5-card .v{margin:0;font-size:19px;font-weight:800;letter-spacing:-.015em}
+#p-sim .cmp5-card.is-pred .v,#p-iv .cmp5-card.is-pred .v{color:var(--dk-acc)}
+#p-sim .cmp5-card.is-real .v,#p-iv .cmp5-card.is-real .v{color:var(--dk-ink)}
+#p-sim .cmp5-x,#p-iv .cmp5-x{display:flex;align-items:center;justify-content:center}
+#p-sim .cmp5-x svg,#p-iv .cmp5-x svg{width:34px;height:12px;fill:none;stroke:var(--dk-ink2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@container (max-width:420px){#p-sim .cmp5-row,#p-iv .cmp5-row{grid-template-columns:1fr}#p-sim .cmp5-x,#p-iv .cmp5-x{height:30px}#p-sim .cmp5-x svg,#p-iv .cmp5-x svg{transform:rotate(90deg)}}
+
+/* 11/29 예측 → 실제: 한쪽 화살표 + 예측 값(점)이 실제 카드로 날아가 맞춰 보는 반복 애니메이션 (3.2초 주기) */
+#p-sim .cmp5-arw,#p-iv .cmp5-arw{position:relative;display:block;width:40px;height:12px}
+#p-sim .cmp5-arw svg,#p-iv .cmp5-arw svg{display:block;width:40px;height:12px}
+#p-sim .cmp5-dot,#p-iv .cmp5-dot{position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--dk-acc);box-shadow:0 0 0 3px rgba(230,0,126,.18);opacity:0}
+#p-sim .cmp5-card,#p-iv .cmp5-card{position:relative}
+#p-sim .cmp5-hit,#p-iv .cmp5-hit{position:absolute;right:14px;top:16px;display:inline-flex;align-items:center;gap:4px;padding:2px 9px 2px 6px;border-radius:99px;background:#fff;color:var(--dk-acc-d);font-size:12px;font-weight:800;opacity:0;transform:scale(.7)}
+#p-sim .cmp5-hit svg,#p-iv .cmp5-hit svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+html.dk-motion #p-sim .cmp5-dot,html.dk-motion #p-iv .cmp5-dot{animation:cmp5Fly 3.2s cubic-bezier(.45,0,.3,1) infinite}
+html.dk-motion #p-sim .cmp5-card.is-pred,html.dk-motion #p-iv .cmp5-card.is-pred{animation:cmp5Send 3.2s ease infinite}
+html.dk-motion #p-sim .cmp5-card.is-real,html.dk-motion #p-iv .cmp5-card.is-real{animation:cmp5Hit 3.2s ease infinite}
+html.dk-motion #p-sim .cmp5-hit,html.dk-motion #p-iv .cmp5-hit{animation:cmp5Badge 3.2s ease infinite}
+#p-sim .cmp5-dot,#p-iv .cmp5-dot{animation:cmp5Fly 3.2s cubic-bezier(.45,0,.3,1) infinite}
+#p-sim .cmp5-card.is-pred,#p-iv .cmp5-card.is-pred{animation:cmp5Send 3.2s ease infinite}
+#p-sim .cmp5-card.is-real,#p-iv .cmp5-card.is-real{animation:cmp5Hit 3.2s ease infinite}
+#p-sim .cmp5-hit,#p-iv .cmp5-hit{animation:cmp5Badge 3.2s ease infinite}
+@keyframes cmp5Fly{0%,8%{left:0;opacity:0}14%{opacity:1}46%{left:calc(100% - 9px);opacity:1}54%,100%{left:calc(100% - 9px);opacity:0}}
+@keyframes cmp5Send{0%,4%{box-shadow:0 0 0 0 rgba(230,0,126,0)}12%{box-shadow:0 0 0 4px rgba(230,0,126,.16)}26%,100%{box-shadow:0 0 0 0 rgba(230,0,126,0)}}
+@keyframes cmp5Hit{0%,44%{box-shadow:0 0 0 0 rgba(230,0,126,0);border-color:#E3E5EB}52%{box-shadow:0 0 0 5px rgba(230,0,126,.18);border-color:var(--dk-acc-t)}80%{box-shadow:0 0 0 0 rgba(230,0,126,0);border-color:var(--dk-acc-t)}100%{border-color:#E3E5EB}}
+@keyframes cmp5Badge{0%,46%{opacity:0;transform:scale(.7)}54%{opacity:1;transform:scale(1.08)}60%,86%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(.9)}}
+@container (max-width:420px){#p-sim .cmp5-arw{transform:rotate(90deg)}#p-sim .cmp5-x svg{transform:none}}
+@media (prefers-reduced-motion:reduce){#p-sim .cmp5-dot,#p-sim .cmp5-card.is-pred,#p-sim .cmp5-card.is-real,#p-sim .cmp5-hit{animation:none}#p-sim .cmp5-dot{opacity:0}#p-sim .cmp5-hit{opacity:1;transform:none}}
+
+/* 11/29 '학습' 상자: 데이터 줄(작은 칸)이 들어가고, 손실 곡선이 내려가며 그려지고, Epoch 진행 막대가 차는 반복 애니메이션(4초) */
+#v-intro .dk-learn .pkt rect{fill:var(--dk-acc-t);opacity:0;animation:lnPkt 1.8s ease-in infinite}
+#v-intro .dk-learn .pkt .p2{animation-delay:.6s}
+#v-intro .dk-learn .pkt .p3{animation-delay:1.2s}
+@keyframes lnPkt{0%{transform:translateX(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateX(50px);opacity:0}}
+#v-intro .dk-learn .learn{animation:lnGlow 1.8s ease-in-out infinite}
+@keyframes lnGlow{0%,100%{stroke:var(--dk-acc-t);stroke-width:1.6}50%{stroke:var(--dk-acc);stroke-width:2.4}}
+#v-intro .dk-learn .loss .ax{stroke:#F3C2DA;stroke-width:1}
+#v-intro .dk-learn .loss .cv{fill:none;stroke:var(--dk-acc);stroke-width:2;stroke-linecap:round;stroke-dasharray:160;stroke-dashoffset:160;animation:lnCurve 4s ease-out infinite}
+#v-intro .dk-learn .loss .hd{fill:var(--dk-acc);offset-path:path("M906 308 C 922 312, 930 326, 948 327 S 984 331, 1000 333 S 1030 334, 1042 334");offset-rotate:0deg;cx:0;cy:0;animation:lnHead 4s ease-out infinite}
+@keyframes lnCurve{0%{stroke-dashoffset:160}80%,100%{stroke-dashoffset:0}}
+@keyframes lnHead{0%{offset-distance:0%;opacity:1}80%{offset-distance:100%;opacity:1}100%{offset-distance:100%;opacity:0}}
+#v-intro .dk-learn .ep{font-size:10.5px;font-weight:800;fill:var(--dk-acc-d)}
+#v-intro .dk-learn .bar-bg{fill:#F9D5E7}
+#v-intro .dk-learn .bar{fill:var(--dk-acc);transform-box:fill-box;transform-origin:left center;animation:lnBar 4s linear infinite}
+@keyframes lnBar{0%{transform:scaleX(0)}80%,100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){#v-intro .dk-learn .pkt rect,#v-intro .dk-learn .learn,#v-intro .dk-learn .loss .cv,#v-intro .dk-learn .loss .hd,#v-intro .dk-learn .bar{animation:none}#v-intro .dk-learn .loss .cv{stroke-dashoffset:0}#v-intro .dk-learn .loss .hd{display:none}}
+
+/* 11/29 검증 결과: 연도별 WAPE 표(TabPFN → 미세조정 TabPFN-WhatIf). 마지막 칸을 넓혀 표가 들어가게 */
+#p-sim .dk-pipe{grid-template-columns:minmax(0,.62fr) minmax(0,.55fr) minmax(0,1.6fr) minmax(0,1.45fr)}
+#p-sim .res5-h{margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+#p-sim .res5-h b{display:inline;font-size:15px;color:var(--dk-acc-d);letter-spacing:.02em}
+#p-sim .res5-h span{font-size:13px;color:var(--dk-tx)}
+#p-sim .res5{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#p-sim .res5 th,#p-sim .res5 td{padding:8px 6px;text-align:left;font-size:14.5px;border-bottom:1px solid #ECEAF1;white-space:nowrap}
+#p-sim .res5 thead th{padding-top:0;font-size:12px;font-weight:800;color:var(--dk-mu);border-bottom:1px solid var(--dk-ink2);vertical-align:bottom;line-height:1.3}
+#p-sim .res5 thead th small{display:block;font-size:11px;font-weight:700;color:var(--dk-acc-d)}
+#p-sim .res5 thead th.ft{color:var(--dk-acc)}
+#p-sim .res5 tbody th{font-weight:800;color:var(--dk-ink)}
+#p-sim .res5 .n{text-align:right;color:var(--dk-tx)}
+#p-sim .res5 td.base{color:var(--dk-mu);font-weight:600}
+#p-sim .res5 td.ft{position:relative;min-width:92px}
+#p-sim .res5 td.ft b{position:relative;display:inline;font-size:16px;font-weight:800;color:var(--dk-acc)}
+#p-sim .res5 .ftb{position:absolute;left:6px;top:50%;height:18px;margin-top:-9px;width:calc(var(--w) * .9);max-width:calc(100% - 12px);border-radius:4px;background:var(--dk-acc-s)}
+#p-sim .res5 tbody tr:last-child th,#p-sim .res5 tbody tr:last-child td{border-bottom:0}
+@media (max-width:1180px){#p-sim .dk-pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== 11/29 가상 인터뷰 01 기능 구현: 출처 3개 → (LG U+ 화살표 설명) → 가상 패널 → 인터뷰(마이크·사람·말풍선) → 답변 모음 ===== */
+#p-iv .ivf{display:grid;grid-template-columns:minmax(0,1.1fr) 210px minmax(0,.85fr) 44px minmax(0,1.05fr) 44px minmax(0,.8fr);grid-template-rows:auto auto;align-items:center;padding-top:8px}
+#p-iv .ivf-src{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(3,1fr);gap:12px}
+#p-iv .ivf-src .fx-box{padding:14px 18px}
+#p-iv .ivf-src .ivf-lg{border-color:var(--dk-vio-l);background:var(--dk-vio-s)}
+#p-iv .ivf-join{grid-column:2;grid-row:2;position:relative;align-self:stretch}
+#p-iv .ivf-join svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#p-iv .ivf-join .j{fill:none;stroke:#B9B5C6;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-dasharray:6 5;animation:ivfFlow 1.2s linear infinite}
+#p-iv .ivf-join .j-lg{stroke:var(--dk-vio);stroke-width:2}
+#p-iv .ivf-head{position:absolute;right:2px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-top:1.6px solid var(--dk-ink2);border-right:1.6px solid var(--dk-ink2);transform:rotate(45deg)}
+#p-iv .ivf-panel,#p-iv .ivf-talk,#p-iv .ivf-ans{grid-row:2}
+#p-iv .ivf-panel{grid-column:3}#p-iv .ivf-talk{grid-column:5}#p-iv .ivf-ans{grid-column:7}
+#p-iv .ivf>.ivf-ar{grid-row:2}#p-iv .ivf>.ivf-ar:nth-of-type(1){grid-column:4}#p-iv .ivf>.ivf-ar:nth-of-type(2){grid-column:6}
+#p-iv .ivf .fx-box b{font-size:17.5px}
+#p-iv .ivf .fx-box p{font-size:14px}
+#p-iv .ivf-ppl{display:block;width:72px;height:auto;margin-bottom:10px;fill:none;stroke:var(--dk-vio);stroke-width:2;stroke-linecap:round}
+#p-iv .ivf-ppl g{animation:ivfPop 3s ease-in-out infinite}
+#p-iv .ivf-ppl g:nth-child(2){animation-delay:.25s}#p-iv .ivf-ppl g:nth-child(3){animation-delay:.5s}
+@keyframes ivfPop{0%,60%,100%{transform:none}20%{transform:translateY(-3px)}}
+#p-iv .ivf-ppl g{transform-box:fill-box}
+#p-iv .ivf-def{margin-top:10px!important;padding:8px 10px;border-radius:8px;background:var(--dk-vio-s);font-size:13px!important;line-height:1.5;color:var(--dk-ink2)!important}
+#p-iv .ivf-def em{display:table;margin:0 0 4px;padding:0 7px;border-radius:99px;background:var(--dk-vio);color:#fff;font-style:normal;font-size:11.5px;font-weight:800}
+/* 인터뷰 그림: 마이크에서 질문(?) → 사람이 답(…) */
+#p-iv .ivf-talk-ico{display:block;width:132px;height:auto;margin-bottom:8px;overflow:visible}
+#p-iv .ivf-talk-ico .mic rect,#p-iv .ivf-talk-ico .mic path,#p-iv .ivf-talk-ico .pr *{fill:none;stroke:var(--dk-vio);stroke-width:2;stroke-linecap:round}
+#p-iv .ivf-talk-ico .mic rect{fill:var(--dk-vio-s)}
+#p-iv .ivf-talk-ico .wv path{fill:none;stroke:var(--dk-vio);stroke-width:1.8;stroke-linecap:round;opacity:0;animation:ivfWave 3.6s ease infinite}
+#p-iv .ivf-talk-ico .wv .w2{animation-delay:.15s}
+#p-iv .ivf-talk-ico .bq rect,#p-iv .ivf-talk-ico .bq path{fill:var(--dk-vio);stroke:none}
+#p-iv .ivf-talk-ico .bq text{font-size:13px;font-weight:800;fill:#fff}
+#p-iv .ivf-talk-ico .ba rect,#p-iv .ivf-talk-ico .ba path{fill:#fff;stroke:var(--dk-vio-l);stroke-width:1.4}
+#p-iv .ivf-talk-ico .ba circle{fill:var(--dk-vio)}
+#p-iv .ivf-talk-ico .bq,#p-iv .ivf-talk-ico .ba{transform-box:fill-box;opacity:0}
+#p-iv .ivf-talk-ico .bq{transform-origin:10% 100%;animation:ivfQ 3.6s ease infinite}
+#p-iv .ivf-talk-ico .ba{transform-origin:90% 100%;animation:ivfA 3.6s ease infinite}
+#p-iv .ivf-talk-ico .ba circle{animation:ivfDot 1.2s ease-in-out infinite}
+#p-iv .ivf-talk-ico .ba .d2{animation-delay:.2s}#p-iv .ivf-talk-ico .ba .d3{animation-delay:.4s}
+#p-iv .ivf-talk-ico .pr{transform-box:fill-box;transform-origin:50% 100%;animation:ivfNod 3.6s ease infinite}
+@keyframes ivfWave{0%,4%{opacity:0}10%,30%{opacity:1}40%,100%{opacity:0}}
+@keyframes ivfQ{0%,6%{opacity:0;transform:scale(.6)}14%,46%{opacity:1;transform:none}54%,100%{opacity:0;transform:scale(.9)}}
+@keyframes ivfA{0%,44%{opacity:0;transform:scale(.6)}52%,88%{opacity:1;transform:none}96%,100%{opacity:0;transform:scale(.9)}}
+@keyframes ivfDot{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes ivfNod{0%,48%,100%{transform:none}56%{transform:rotate(-4deg)}64%{transform:rotate(3deg)}72%{transform:none}}
+/* 답변 그림: 응답 카드가 차례로 쌓임(긍정 초록 · 망설임 회색 · 부정 빨강 꼬리표) */
+#p-iv .ivf-ans-ico{display:block;width:92px;height:auto;margin-bottom:8px;overflow:visible}
+#p-iv .ivf-ans-ico .c rect:first-child{fill:#fff;stroke:#C4B5FD;stroke-width:1.4}
+#p-iv .ivf-ans-ico .c circle{fill:var(--dk-vio-l)}
+#p-iv .ivf-ans-ico .c path{stroke:#C9C2E8;stroke-width:2.4;stroke-linecap:round}
+#p-iv .ivf-ans-ico .t0{fill:#10B981}#p-iv .ivf-ans-ico .t1{fill:#A3A0B5}#p-iv .ivf-ans-ico .t2{fill:#EF6B6B}
+#p-iv .ivf-ans-ico .c{opacity:0;animation:ivfCard 4.5s ease infinite}
+#p-iv .ivf-ans-ico .c1{animation-delay:.35s}#p-iv .ivf-ans-ico .c2{animation-delay:.7s}
+@keyframes ivfCard{0%{opacity:0;transform:translateY(-8px)}10%,82%{opacity:1;transform:none}92%,100%{opacity:0;transform:none}}
+/* 흐름 화살표 */
+#p-iv .ivf-ar{position:relative;display:block;height:2px;margin:0 6px;background:repeating-linear-gradient(90deg,#B9B5C6 0 6px,transparent 6px 11px);background-size:11px 2px;animation:ivfFlowBg .9s linear infinite}
+#p-iv .ivf-ar::after{content:"";position:absolute;right:0;top:-4px;width:8px;height:8px;border-top:1.6px solid var(--dk-ink2);border-right:1.6px solid var(--dk-ink2);transform:rotate(45deg)}
+@keyframes ivfFlow{to{stroke-dashoffset:-11}}
+@keyframes ivfFlowBg{to{background-position:11px 0}}
+/* 대상 칸: 인터뷰 횟수 */
+#p-iv .ivf-runs{display:block;margin-top:8px;font-size:14px!important;font-weight:700;color:var(--dk-ink2)!important}
+#p-iv .ivf-runs em{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:99px;background:var(--dk-vio-s);color:var(--dk-vio-d);font-style:normal;font-size:12px;font-weight:800}
+/* 비교 카드: 가상 인터뷰 쪽은 보라 */
+#p-iv .cmp5-card.is-pred{background:var(--dk-vio-s);border-color:var(--dk-vio-l)}
+#p-iv .cmp5-card.is-pred small{color:var(--dk-vio-d)}
+#p-iv .cmp5-card.is-pred .v{color:var(--dk-vio);font-size:17.5px}
+#p-iv .cmp5-dot{background:var(--dk-vio);box-shadow:0 0 0 3px rgba(124,58,237,.18)}
+#p-iv .cmp5-hit{color:var(--dk-vio-d)}
+#p-iv .cmp5-src{margin:0;display:grid;gap:10px}
+#p-iv .cmp5-card .cmp5-src>div{display:block}
+#p-iv .cmp5-src>div+div{padding-top:10px;border-top:1px solid #E3E5EB}
+#p-iv .cmp5-src dt{font-size:12.5px;font-weight:800;color:var(--dk-mu)}
+#p-iv .cmp5-src dd{margin:2px 0 0;font-size:15px;font-weight:800;line-height:1.45;color:var(--dk-ink)}
+@keyframes cmp5HitV{0%,44%{box-shadow:0 0 0 0 rgba(124,58,237,0)}52%{box-shadow:0 0 0 5px rgba(124,58,237,.16);border-color:#C4B5FD}80%{box-shadow:0 0 0 0 rgba(124,58,237,0)}}
+#p-iv .cmp5-card.is-real{animation-name:cmp5HitV}
+#p-iv .cmp5-card.is-pred{animation:none}
+#p-iv .dk-pipe{grid-template-columns:minmax(0,.85fr) minmax(0,2.2fr) minmax(0,1.05fr)}
+/* 좁은 화면: 위에서 아래로 */
+@media (max-width:1180px){
+  #p-iv .ivf{grid-template-columns:1fr;grid-template-rows:none;row-gap:0}
+  #p-iv .ivf>*{grid-column:1!important;grid-row:auto!important}
+  #p-iv .ivf-join{height:34px}
+  #p-iv .ivf-join svg{display:none}
+  #p-iv .ivf-head{right:auto;left:50%;top:auto;bottom:2px;transform:rotate(135deg)}
+  #p-iv .ivf-join::before{content:"";position:absolute;left:50%;top:4px;bottom:4px;border-left:2px dashed var(--dk-vio)}
+      #p-iv .ivf-ar{width:2px;height:30px;margin:4px auto;background:repeating-linear-gradient(180deg,#B9B5C6 0 6px,transparent 6px 11px);background-size:2px 11px}
+  #p-iv .ivf-ar::after{right:auto;left:-3px;top:auto;bottom:0;transform:rotate(135deg)}
+}
+@media (prefers-reduced-motion:reduce){#p-iv .ivf *,#p-iv .ivf-ar{animation:none!important}#p-iv .ivf-talk-ico .bq,#p-iv .ivf-talk-ico .ba,#p-iv .ivf-ans-ico .c{opacity:1}}
+
+/* 11/29 수정: 설명 꼬리표를 LG U+ → 가상 패널 곡선 옆(연결 칸 오른쪽 위 빈 곳)에 · 사람 아이콘 잘림 방지 */
+#p-iv .ivf-tag{position:absolute;top:0;right:0;width:56%;margin:0;padding:7px 10px;border-radius:10px;background:#fff;border:1px dashed var(--dk-vio);font-size:12.5px;font-weight:700;line-height:1.45;color:var(--dk-vio-d)}
+#p-iv .ivf-ppl{overflow:visible;margin-top:4px}
+#p-iv .ivf-talk-ico{overflow:visible}
+@media (max-width:1180px){#p-iv .ivf-join{height:auto;min-height:34px;padding:8px 0 30px;display:flex;justify-content:center}#p-iv .ivf-tag{position:relative;width:auto;max-width:360px;top:auto;right:auto;background:#fff;z-index:1}#p-iv .ivf-join::before{top:0;bottom:4px}}
+
+/* 11/29 문제 정의: 말풍선 위 상황 설명(말풍선 아님) */
+#v-intro .dk-talk-r{min-width:0;align-self:start}
+@media (max-width:760px){#v-intro .dk-talk-r{align-self:auto}}
+#v-intro .dk-ctx{margin:0 0 18px 4px;font-size:18px;font-weight:700;color:var(--dk-tx);letter-spacing:-.01em}
+
+/* 11/29 프로필: 고민 중이라 머릿속이 뒤죽박죽 — 머리 양옆 엉킨 낙서가 돌고, ?·! 가 번갈아 떠오르고, 땀방울이 흐름 */
+#v-intro .dk-face-img{position:relative;display:inline-block}
+#v-intro .dk-muddle{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#v-intro .dk-muddle .sc path{fill:none;stroke:var(--dk-acc);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+#v-intro .dk-muddle .s2 path{stroke:var(--dk-vio)}
+#v-intro .dk-muddle .sc{transform-box:fill-box;transform-origin:center;animation:dkMud 3.2s linear infinite}
+#v-intro .dk-muddle .s2{animation-direction:reverse;animation-duration:2.6s}
+@keyframes dkMud{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.12)}100%{transform:rotate(360deg) scale(1)}}
+#v-intro .dk-muddle .q{font-size:11px;font-weight:900;fill:var(--dk-acc);opacity:0;animation:dkQ 3s ease-in-out infinite}
+#v-intro .dk-muddle .q2{fill:var(--dk-vio);animation-delay:1s}
+#v-intro .dk-muddle .q3{fill:var(--dk-ink2);font-size:10px;animation-delay:2s}
+@keyframes dkQ{0%{opacity:0;transform:translateY(4px)}20%,55%{opacity:1;transform:translateY(-2px)}80%,100%{opacity:0;transform:translateY(-7px)}}
+#v-intro .dk-muddle .dr path{fill:#93C5FD;opacity:0}
+#v-intro .dk-muddle .dr{animation:dkDrop 3.6s ease-in infinite}
+#v-intro .dk-muddle .dr path{animation:dkDropA 3.6s ease-in infinite}
+@keyframes dkDrop{0%,30%{transform:translateY(0)}100%{transform:translateY(10px)}}
+@keyframes dkDropA{0%,25%{opacity:0}40%,80%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#v-intro .dk-muddle *{animation:none!important}#v-intro .dk-muddle .q,#v-intro .dk-muddle .dr path{opacity:.9}}
+
+/* 11/29 검증 결과 표 아래: 평가 대상 시설 안내 */
+#p-sim .res5-scope{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#F7F6FA;border:1px solid #ECEAF1;font-size:13px;line-height:1.5;color:var(--dk-tx)}
+#p-sim .res5-scope svg{flex:none;width:16px;height:16px;margin-top:1px;fill:none;stroke:var(--dk-acc);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#p-sim .res5-scope b{display:inline;font-size:inherit;font-weight:800;color:var(--dk-ink2);letter-spacing:0}
+
+/* ===== 11/29 한계 및 보완: 한 줄 = 번호 · 한계 카드(회보라) → 흐르는 화살표 → 보완 카드(분홍). 줄마다 차례로 등장 ===== */
+#p-limit .dk-table{display:grid;gap:14px}
+#p-limit .dk-tr{grid-template-columns:40px minmax(0,1fr) 64px minmax(0,1fr);column-gap:10px;padding:0;border-bottom:0;align-items:stretch}
+#p-limit .dk-tr.is-h{padding:0 0 12px;border-bottom:1.5px solid var(--dk-ink);align-items:center}
+#p-limit .dk-tr.is-h span:nth-child(2),#p-limit .dk-tr.is-h span:nth-child(4){display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;padding-left:20px}
+#p-limit .dk-tr.is-h span:nth-child(2){color:#64618A}
+#p-limit .dk-tr.is-h span:nth-child(4){color:var(--dk-acc-d)}
+#p-limit .dk-tr.is-h span:nth-child(2)::before,#p-limit .dk-tr.is-h span:nth-child(4)::before{content:"";width:10px;height:10px;border-radius:3px}
+#p-limit .dk-tr.is-h span:nth-child(2)::before{background:#C9C4DE}
+#p-limit .dk-tr.is-h span:nth-child(4)::before{background:var(--dk-acc-t)}
+#p-limit .dk-tr .n{align-self:center;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--dk-acc-t);background:#fff;font-size:13.5px}
+#p-limit .dk-tr b,#p-limit .dk-tr p{display:flex;align-items:center;margin:0;padding:18px 20px;border-radius:14px;min-height:100%}
+#p-limit .dk-tr b{position:relative;background:#F1EFF7;border:1px solid #E2DEEE;font-size:17.5px;font-weight:700;line-height:1.5;color:var(--dk-ink2)}
+#p-limit .dk-tr b::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:#A9A3C7}
+#p-limit .dk-tr p{position:relative;background:var(--dk-acc-s);border:1px solid #F9CFE3;font-size:16.5px;font-weight:600;line-height:1.6;color:var(--dk-ink2)}
+#p-limit .dk-tr p::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--dk-acc)}
+#p-limit .dk-tr:not(.is-h){transition:transform .25s ease}
+#p-limit .dk-tr:not(.is-h):hover{transform:translateY(-2px)}
+#p-limit .dk-tr:not(.is-h):hover p{box-shadow:0 8px 20px rgba(230,0,126,.10)}
+/* 화살표: 점선이 흐르고 분홍 점이 한계 → 보완으로 이동 */
+#p-limit .dk-tr>i{align-self:center;height:2px;margin:0 6px;background:repeating-linear-gradient(90deg,#C9C4DE 0 6px,transparent 6px 11px);background-size:11px 2px;animation:limFlow .9s linear infinite}
+#p-limit .dk-tr>i::after{right:-1px;top:-4px;border-color:var(--dk-acc)}
+#p-limit .dk-tr>i::before{content:"";position:absolute;left:0;top:-3.5px;width:9px;height:9px;border-radius:50%;background:var(--dk-acc);box-shadow:0 0 0 3px rgba(230,0,126,.15);animation:limDot 2.6s cubic-bezier(.45,0,.3,1) infinite}
+#p-limit .dk-tr:nth-child(3)>i::before{animation-delay:.35s}#p-limit .dk-tr:nth-child(4)>i::before{animation-delay:.7s}#p-limit .dk-tr:nth-child(5)>i::before{animation-delay:1.05s}
+@keyframes limFlow{to{background-position:11px 0}}
+@keyframes limDot{0%{left:0;opacity:0}12%{opacity:1}70%{left:calc(100% - 12px);opacity:1}82%,100%{left:calc(100% - 12px);opacity:0}}
+/* 줄마다 차례로 등장 */
+html.dk-motion #p-limit .dk-table .dk-tr:not(.is-h){opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
+html.dk-motion #p-limit .dk-table.is-in .dk-tr:not(.is-h){opacity:1;transform:none}
+html.dk-motion #p-limit .dk-table.is-in .dk-tr:nth-child(3){transition-delay:.12s}
+html.dk-motion #p-limit .dk-table.is-in .dk-tr:nth-child(4){transition-delay:.24s}
+html.dk-motion #p-limit .dk-table.is-in .dk-tr:nth-child(5){transition-delay:.36s}
+@media (max-width:760px){
+  #p-limit .dk-tr{grid-template-columns:36px minmax(0,1fr);row-gap:8px}
+  #p-limit .dk-tr>i{display:block;grid-column:2;width:2px;height:22px;margin:0 auto;background:repeating-linear-gradient(180deg,#C9C4DE 0 6px,transparent 6px 11px);background-size:2px 11px}
+  #p-limit .dk-tr>i::before{display:none}
+  #p-limit .dk-tr>i::after{right:auto;left:-3px;top:auto;bottom:0;transform:rotate(135deg)}
+  #p-limit .dk-tr b,#p-limit .dk-tr p{grid-column:2}
+}
+@media (prefers-reduced-motion:reduce){#p-limit .dk-tr>i,#p-limit .dk-tr>i::before{animation:none}#p-limit .dk-tr>i::before{display:none}}
+
+/* ===== 11/29 기대효과: 기획자(보라) · LG U+(분홍) 카드로 구분, 항목은 차례로 등장, 번호 사이를 잇는 선이 그려짐 ===== */
+#p-effect .dk-eff2{gap:28px;align-items:stretch}
+#p-effect .eff-card{--c:var(--dk-vio);--cd:var(--dk-vio-d);--cs:var(--dk-vio-s);--cl:var(--dk-vio-l);position:relative;padding:30px 32px 18px;border-radius:20px;background:#fff;border:1px solid var(--cl);box-shadow:0 10px 28px rgba(15,23,42,.05);overflow:hidden}
+#p-effect .eff-card.is-lg{--c:var(--dk-acc);--cd:var(--dk-acc-d);--cs:var(--dk-acc-s);--cl:#F9CFE3}
+#p-effect .eff-card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--c)}
+#p-effect .eff-card h3{display:flex;align-items:center;gap:14px;font-size:26px;padding-bottom:18px;border-bottom:1.5px solid var(--cl);color:var(--dk-ink)}
+#p-effect .eff-ico{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--cs)}
+#p-effect .eff-ico svg{width:26px;height:26px;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#p-effect .eff-card ol{position:relative;margin:0;padding:0}
+#p-effect .eff-card ol::before{content:"";position:absolute;left:17px;top:30px;bottom:30px;width:2px;background:var(--cl);transform-origin:top;transform:scaleY(0);transition:transform 1.1s cubic-bezier(.2,.8,.2,1) .3s}
+#p-effect .eff-card.is-in ol::before,html:not(.dk-motion) #p-effect .eff-card ol::before{transform:none}
+#p-effect .eff-card li{position:relative;grid-template-columns:52px minmax(0,1fr);align-items:center;padding:18px 0;border-bottom:1px dashed var(--cl)}
+#p-effect .eff-card li:last-child{border-bottom:0}
+#p-effect .eff-card li span{position:relative;z-index:1;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;background:var(--cs);border:1.5px solid var(--c);color:var(--cd);font-size:13.5px}
+#p-effect .eff-card li p{font-size:18.5px;line-height:1.6;color:var(--dk-ink2);padding:10px 14px;border-radius:12px;transition:background .25s ease}
+#p-effect .eff-card li:hover p{background:var(--cs)}
+#p-effect .eff-card li:hover span{background:var(--c);color:#fff}
+/* 항목 차례로 등장 · 아이콘 살짝 떠오름 */
+html.dk-motion #p-effect .eff-card li{opacity:0;transform:translateX(-14px);transition:opacity .5s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
+html.dk-motion #p-effect .eff-card.is-in li{opacity:1;transform:none}
+html.dk-motion #p-effect .eff-card.is-in li:nth-child(1){transition-delay:.25s}
+html.dk-motion #p-effect .eff-card.is-in li:nth-child(2){transition-delay:.45s}
+html.dk-motion #p-effect .eff-card.is-in li:nth-child(3){transition-delay:.65s}
+#p-effect .eff-ico{animation:effFloat 3.4s ease-in-out infinite}
+#p-effect .is-lg .eff-ico{animation-delay:1.7s}
+@keyframes effFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#p-effect .eff-card li span{animation:effPing 4.2s ease-out infinite}
+#p-effect .eff-card li:nth-child(2) span{animation-delay:1.4s}#p-effect .eff-card li:nth-child(3) span{animation-delay:2.8s}
+@keyframes effPing{0%,70%,100%{box-shadow:0 0 0 0 transparent}8%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 20%,transparent)}20%{box-shadow:0 0 0 0 transparent}}
+@media (max-width:760px){#p-effect .eff-card{padding:24px 18px 10px}#p-effect .eff-card h3{font-size:22px}#p-effect .eff-card li p{font-size:16.5px;padding:6px 8px}}
+@media (prefers-reduced-motion:reduce){#p-effect .eff-ico,#p-effect .eff-card li span{animation:none}}
+
+/* ===== 11/29 오른쪽 세로 리모컨(발표 파트 바로가기) ===== */
+#v-intro .dk-remote{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:40;width:52px;padding:14px 0;border-radius:999px;background:rgba(255,255,255,.86);border:1px solid var(--dk-ln);box-shadow:0 12px 32px rgba(15,23,42,.10);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .3s ease,border-color .3s ease}
+#v-intro .dk-remote ol{position:relative;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;align-items:center;gap:10px}
+#v-intro .dk-remote .rm-track{position:absolute;left:50%;top:28px;bottom:28px;width:2px;margin-left:-1px;border-radius:2px;background:#ECEAF1;overflow:hidden}
+#v-intro .dk-remote .rm-fill{display:block;width:100%;height:calc(var(--p,0) * 100%);background:var(--dk-acc);transition:height .5s cubic-bezier(.2,.8,.2,1)}
+#v-intro .dk-remote button{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer}
+#v-intro .dk-remote .rm-dot{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #DCD9E4;font-style:normal;font-size:11px;font-weight:800;color:var(--dk-mu);font-variant-numeric:tabular-nums;transition:transform .25s ease,background .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+#v-intro .dk-remote .rm-dot svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#v-intro .dk-remote button:hover .rm-dot{border-color:var(--dk-acc-t);color:var(--dk-acc)}
+#v-intro .dk-remote button.past .rm-dot{border-color:var(--dk-acc-t);color:var(--dk-acc-d)}
+#v-intro .dk-remote button.on .rm-dot{background:var(--dk-acc);border-color:var(--dk-acc);color:#fff;transform:scale(1.12);box-shadow:0 0 0 5px rgba(230,0,126,.16)}
+#v-intro .dk-remote .rm-lb{position:absolute;right:46px;top:50%;transform:translate(6px,-50%);padding:6px 11px;border-radius:8px;background:var(--dk-ink);color:#fff;font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+#v-intro .dk-remote button:hover .rm-lb,#v-intro .dk-remote button:focus-visible .rm-lb{opacity:1;transform:translate(0,-50%)}
+#v-intro .dk-remote button.on .rm-lb{opacity:1;transform:translate(0,-50%);background:var(--dk-acc)}
+#v-intro .dk-remote button:focus-visible{outline:none}
+#v-intro .dk-remote button:focus-visible .rm-dot{box-shadow:0 0 0 3px rgba(230,0,126,.35)}
+@media (max-width:900px){#v-intro .dk-remote{display:none}}
+@media (prefers-reduced-motion:reduce){#v-intro .dk-remote *{transition:none!important}}
+
+/* 11/29 검증 결과 아래: SHAP(예측 기여) 요약 — 대상 시설 안내와 같은 모양 + 22% 막대 */
+#p-sim .res5-shap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px;margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--dk-acc-s);border:1px solid #F9CFE3}
+#p-sim .res5-shap .shap-k{padding:2px 8px;border-radius:6px;background:var(--dk-acc);color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.03em}
+#p-sim .res5-shap .shap-t{font-size:13px;line-height:1.5;color:var(--dk-ink2)}
+#p-sim .res5-shap .shap-t b{display:inline;font-size:14px;font-weight:800;color:var(--dk-acc);letter-spacing:0}
+#p-sim .res5-shap .shap-bar{grid-column:1/-1;display:block;height:6px;border-radius:99px;background:#fff;overflow:hidden}
+#p-sim .res5-shap .shap-bar i{display:block;height:100%;width:var(--w);border-radius:99px;background:var(--dk-acc)}
+
+/* 11/29 SHAP 아래: HistGB 비교 → TabPFN 채택 (비교 모델은 회색, 결론은 분홍) */
+#p-sim .res5-cmp{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#F7F6FA;border:1px solid #ECEAF1;display:grid;gap:7px}
+#p-sim .res5-cmp .cmp-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px;margin:0}
+#p-sim .res5-cmp .cmp-k{padding:2px 8px;border-radius:6px;background:#64618A;color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.02em}
+#p-sim .res5-cmp .cmp-t{font-size:13px;line-height:1.5;color:var(--dk-ink2)}
+#p-sim .res5-cmp .cmp-t b{display:inline;font-size:14px;font-weight:800;color:#4B4874;letter-spacing:0}
+#p-sim .res5-cmp .cmp-bar{grid-column:1/-1;display:block;height:6px;border-radius:99px;background:#fff;overflow:hidden}
+#p-sim .res5-cmp .cmp-bar i{display:block;height:100%;width:var(--w);border-radius:99px;background:#A9A3C7}
+#p-sim .res5-cmp .cmp-why{margin:0;font-size:12.8px;line-height:1.5;color:var(--dk-tx)}
+#p-sim .res5-cmp .cmp-why small{display:block;font-size:11.5px;color:var(--dk-mu)}
+#p-sim .res5-cmp .cmp-pick{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;padding-top:7px;border-top:1px dashed #DCD9E4}
+#p-sim .res5-cmp .cmp-pick svg{width:15px;height:15px;fill:none;stroke:var(--dk-acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#p-sim .res5-cmp .cmp-pick b{display:inline;padding:2px 9px;border-radius:99px;background:var(--dk-acc);color:#fff;font-size:12.5px;font-weight:800;letter-spacing:0}
+#p-sim .res5-cmp .cmp-pick span{font-size:12.5px;color:var(--dk-acc-d);font-weight:700}
+/* 11/29 검증 표: HistGB(비교) vs TabPFN(채택) 중앙 오차율 · 채택 이유 목록 */
+#p-sim .res5 thead th small.cmpm{color:var(--dk-mu)}
+#p-sim .res5-cmp .cmp-why{margin:0;display:grid;gap:5px}
+#p-sim .res5-cmp .why-h{font-size:12.5px;font-weight:800;color:var(--dk-ink2)}
+#p-sim .res5-cmp .cmp-why ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+#p-sim .res5-cmp .cmp-why li{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;font-size:12.5px;line-height:1.45;color:var(--dk-tx)}
+#p-sim .res5-cmp .cmp-why li b{display:inline-block;justify-self:start;padding:1px 8px;border-radius:99px;background:#fff;border:1px solid #F9CFE3;color:var(--dk-acc-d);font-size:11.5px;font-weight:800;letter-spacing:0}

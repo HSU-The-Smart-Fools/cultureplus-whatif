@@ -20,7 +20,7 @@ public final class PythonAiExtensions {
  /** Same values as backend2 LgInsightPublication TARGET_GOAL / targetWindows / targetDuration. */
  static final String TARGET_GOAL="목표층 인원",TARGET_OBJECTIVE="target";
  private static final Set<String> LOW_SAMPLE_KEYS=Set.of("segments","simulation.target_audience","goal_probability","recommended_plan");
- private static final List<String> KEYS=List.of("interview","goal_probability","simulation.target_audience","recommended_plan","decision_card","segments","simulation.lgu_insights");
+ private static final List<String> KEYS=List.of("interview","goal_probability","simulation.target_audience","recommended_plan","decision_card","segments","simulation.lgu_insights","adopted"); // adopted: 채택안(2026-11-27) 기능 블록, 값 검사 후 전달
  private PythonAiExtensions(){}
  /** Without the public L1 blocks and forecast date the decision card cannot be cross-checked: it stays withheld. */
  public static ObjectNode extract(JsonNode result,AiOptions options){return extract(result,options,null,null);}
@@ -70,12 +70,14 @@ public final class PythonAiExtensions {
      String reason=raw.path("reason_code").asString();if(!Set.of("NOT_REQUESTED","LLM_NOT_CONFIGURED","MOCK_PROVIDER","PROVIDER_UNAVAILABLE","INTERVIEW_TIMEOUT","INVALID_INTERVIEW_RESULT","AUTH_FAILED","BILLING_LIMIT","RATE_LIMIT","PROVIDER_SERVER_ERROR","INTERVIEW_COUNT_MISMATCH","BUDGET_LIMIT","BUDGET_UNAVAILABLE","INTERVIEW_ALREADY_DISPATCHED","INTERVIEW_REQUEST_CONFLICT","INTERVIEW_BUSY","INTERVIEW_QUALITY_REJECTED").contains(reason))reason=status.equals("COMPLETED")?"MOCK_PROVIDER":"PROVIDER_UNAVAILABLE";
      o.put("reason_code",reason);o.put("meaningful",false);o.put("n_personas",0);o.putArray("answers");o.putObject("summary");break;
     }
-    String provider=text(raw,"provider",100);if(!provider.matches("local:[A-Za-z0-9._:/-]{1,80}|openai:(?:gpt-6-luna|gpt-6\\.1-terra)"))bad();
+    String provider=text(raw,"provider",100);if(!provider.matches("local:[A-Za-z0-9._:/-]{1,80}|openai:(?:gpt-6-luna|gpt-6\\.1-terra)|gemini:gemini-[A-Za-z0-9._-]{1,60}"))bad(); // 채택안: 기본 Gemini
     o.put("status","COMPLETED");o.put("meaningful",true);o.put("provider",provider);integer(raw,o,"n_personas",4,24);
     if(provider.startsWith("openai:")&&raw.has("data_basis")){choice(raw,o,"data_basis",Set.of("SYNTHETIC_PERSONAS_MINIMAL_PROGRAM"));} // Python interview via OpenAI (approved 2026-11-24) carries no data_basis; the backend minimal mode keeps its label check
     var answers=o.putArray("answers");var source=raw.path("answers");if(!source.isArray()||source.size()!=o.path("n_personas").asInt())bad();
     for(var a:source){var row=answers.addObject();integer(a,row,"interest",1,5);choice(a,row,"intent",Set.of("가겠다","잘 모르겠다","안 가겠다"));
-     for(String k:List.of("barrier","channel","comment","would_change_mind"))if(a.has(k))row.put(k,text(a,k,600));}
+     for(String k:List.of("barrier","channel","comment","would_change_mind"))if(a.has(k))row.put(k,text(a,k,600));
+     String age=a.path("age").asString(""),sex=a.path("sex").asString(""); // 채택안 v5(2026-11-28): 응답자 카드용 가상 인물 연령대·성별(정해진 값만, 거주지는 내지 않음)
+     if(Set.of("20대 미만","20대","30대","40대","50대","60대 이상").contains(age))row.put("age",age);if(Set.of("남성","여성").contains(sex))row.put("sex",sex);}
     var summary=o.putObject("summary");var s=raw.path("summary");
     if(s.has("interest_mean"))number(s,summary,"interest_mean",0,5);
     for(String k:List.of("intent_pct","barrier_pct","channel_pct")){var src=s.path(k);if(!src.isObject())continue;var dst=summary.putObject(k);if(src.size()>20)bad();for(var entry:src.properties()){safe(entry.getKey(),80);if(!entry.getValue().isNumber())bad();double v=entry.getValue().doubleValue();if(!Double.isFinite(v)||v<0||v>100)bad();dst.set(entry.getKey(),entry.getValue());}}
@@ -100,8 +102,35 @@ public final class PythonAiExtensions {
     }
     var res=o.putObject("result");for(String k:List.of("current","recommended")){var src=raw.path("result").path(k);var dst=res.putObject(k);for(String f:List.of("visitors","participants","operating_days","target_visitors","goal_probability_pct"))if(src.has(f)&&!src.get(f).isNull())number(src,dst,f,0,f.equals("goal_probability_pct")?100:1e12);}for(String k:List.of("visitors_change_pct","target_change_pct"))if(raw.path("result").has(k)&&!raw.path("result").get(k).isNull())number(raw.path("result"),res,k,-1e12,1e12);
    }
+   case "adopted"->copyAdopted(raw,o);
    default->bad();
   }return o;
+ }
+ /** adopted: Python result.adopted (version adopted-2026-11-27). Free shape, so every value is re-checked: keys from a fixed character set,
+  *  strings through safe() (no URL·e-mail·path·phone·key), finite numbers, depth ≤ 6, arrays ≤ 60, objects ≤ 40 keys, 4,000 values. */
+ private static final java.util.regex.Pattern ADOPTED_KEY=java.util.regex.Pattern.compile("[A-Za-z0-9_가-힣·()~ %+./-]{1,40}");
+ private static void copyAdopted(JsonNode raw,ObjectNode o){
+  if(!raw.isObject()||!"adopted-2026-11-27".equals(raw.path("version").asString("")))bad();int[] budget={4000};
+  for(var e:raw.properties())putAdopted(o,adoptedKey(e.getKey()),e.getValue(),1,budget);
+ }
+ private static String adoptedKey(String k){if(k==null||!ADOPTED_KEY.matcher(k).matches())bad();return k;}
+ private static void putAdopted(ObjectNode parent,String key,JsonNode v,int depth,int[] budget){
+  if(--budget[0]<0||depth>6)bad();
+  if(v.isNull())parent.putNull(key);else if(v.isBoolean())parent.put(key,v.asBoolean());
+  else if(v.isNumber()){if(!Double.isFinite(v.doubleValue()))bad();parent.set(key,v);}
+  else if(v.isString())parent.put(key,safe(v.asString(),800));
+  else if(v.isArray()){if(v.size()>60)bad();var a=parent.putArray(key);for(var x:v)addAdopted(a,x,depth+1,budget);}
+  else if(v.isObject()){if(v.size()>40)bad();var ob=parent.putObject(key);for(var e:v.properties())putAdopted(ob,adoptedKey(e.getKey()),e.getValue(),depth+1,budget);}
+  else bad();
+ }
+ private static void addAdopted(tools.jackson.databind.node.ArrayNode parent,JsonNode v,int depth,int[] budget){
+  if(--budget[0]<0||depth>6)bad();
+  if(v.isNull())parent.addNull();else if(v.isBoolean())parent.add(v.asBoolean());
+  else if(v.isNumber()){if(!Double.isFinite(v.doubleValue()))bad();parent.add(v);}
+  else if(v.isString())parent.add(safe(v.asString(),800));
+  else if(v.isArray()){if(v.size()>60)bad();var a=parent.addArray();for(var x:v)addAdopted(a,x,depth+1,budget);}
+  else if(v.isObject()){if(v.size()>40)bad();var ob=parent.addObject();for(var e:v.properties())putAdopted(ob,adoptedKey(e.getKey()),e.getValue(),depth+1,budget);}
+  else bad();
  }
  /** L1 + L2 public blocks of one result (decision card cross-check source). */
  static ObjectNode merged(JsonNode insightBlocks,JsonNode extensionBlocks){
@@ -118,7 +147,7 @@ public final class PythonAiExtensions {
   boolean enabled=req.path("interview").asBoolean();Integer n=enabled?req.path("n_personas").asInt():null;Long goal=req.has("goal_visitors")?req.path("goal_visitors").asLong():null;
   if(enabled&&(n<4||n>24)||goal!=null&&(goal<1||goal>1_000_000_000L))bad();
   var source=JSON.createObjectNode();source.putObject("simulation");var blocks=extension.path("blocks");if(!blocks.isObject())bad();
-  var av=extension.path("availability");if(!av.isObject()||av.size()!=KEYS.size())bad();
+  var av=extension.path("availability");if(!av.isObject()||!(av.size()==KEYS.size()||av.size()==KEYS.size()-1&&!av.has("adopted")))bad(); // adopted 이전에 저장된 결과도 그대로 읽음
   boolean low=WITHHELD_LOW_SAMPLE.equals(av.path("segments").asString());
   for(String k:LOW_SAMPLE_KEYS)if(!k.equals("segments")&&WITHHELD_LOW_SAMPLE.equals(av.path(k).asString())&&!low)bad();
   if(low&&(blocks.has("simulation.target_audience")||targetGoal(blocks.path("goal_probability"))||hasTarget(blocks.path("recommended_plan"))
@@ -129,7 +158,7 @@ public final class PythonAiExtensions {
    if(k.equals("decision_card")){if(insightBlocks==null||!DecisionCardProjection.validStored(entry.getValue(),merged(insightBlocks,blocks),low))bad();continue;}
    if(!KEYS.contains(k)||!JSON.readTree(project(k,entry.getValue()).toString()).equals(JSON.readTree(entry.getValue().toString())))bad();if(k.startsWith("simulation."))((ObjectNode)source.get("simulation")).set(k.substring(11),entry.getValue());else source.set(k,entry.getValue());}
   var expected=extract(source,new AiOptions(enabled,n,goal));expected.set("blocks",blocks);expected.set("availability",extension.path("availability"));
-  for(String k:KEYS){String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)&&!(reason.equals(WITHHELD_LOW_SAMPLE)&&LOW_SAMPLE_KEYS.contains(k)))bad();}
+  for(String k:KEYS){if(k.equals("adopted")&&!av.has(k))continue;String reason=av.path(k).asString();if(blocks.has(k)){if(!reason.equals("PROVIDED_ALLOWLISTED_FIELDS_ONLY"))bad();}else if(!Set.of("WITHHELD_UNREVIEWED_FREE_TEXT","NOT_REQUESTED","NOT_RETURNED_OR_NOT_CALCULABLE","WITHHELD_UNSUPPORTED_SHAPE_OR_SCOPE").contains(reason)&&!(reason.equals(WITHHELD_LOW_SAMPLE)&&LOW_SAMPLE_KEYS.contains(k)))bad();}
   if(!JSON.readTree(expected.toString()).equals(JSON.readTree(extension.toString())))bad();
  }
  /** Stored-insight check of the L1 part (cross-layer: L1 reasons depend on the L2 segments reason). */

@@ -38,8 +38,18 @@ public final class PythonSimulateMapper {
     private static Map<String,Object> build(NormalizedScenario s){
         if(s==null||!OfficialFacilityMapping.KEYS.containsKey(s.facilityId()))
             refuse(ApiErrorCode.UNSUPPORTED_FACILITY,"facility_id","이 시설은 실제 AI 모델(v3.2)의 예측 대상이 아닙니다.");
-        if(s.eventType()!=NormalizedScenario.EventType.EXHIBITION)
-            unsupported("event_type","실제 AI 모델(v3.2)은 전시(EXHIBITION) 프로그램만 예측합니다.");
+        // 채택안(2026-11-27): 예술의전당·세종문화회관·국립중앙박물관은 공연(PERFORMANCE)도 예측. 그 밖의 시설은 기존대로 전시만
+        boolean adopted=OfficialFacilityMapping.VENUES.containsKey(s.facilityId());
+        if(s.eventType()!=NormalizedScenario.EventType.EXHIBITION&&!(adopted&&(s.eventType()==NormalizedScenario.EventType.PERFORMANCE||s.eventType()==NormalizedScenario.EventType.EDUCATION)))
+            unsupported("event_type",adopted?"AI 모델은 전시·공연·교육 프로그램만 예측합니다.":"실제 AI 모델(v3.2)은 전시(EXHIBITION) 프로그램만 예측합니다.");
+        String genre=s.aiOptions()==null?null:s.aiOptions().genre();
+        if(genre!=null&&(!adopted||!s.eventType().name().equals(OfficialFacilityMapping.GENRES.get(genre))))
+            unsupported("ai_options.genre","기획안 유형과 맞지 않는 세부 유형입니다: "+genre);
+        String venue=s.aiOptions()==null?null:s.aiOptions().venue();
+        if(venue!=null&&!OfficialFacilityMapping.VENUES.getOrDefault(s.facilityId(),List.of()).contains(venue))
+            unsupported("ai_options.venue","이 시설에 없는 홀입니다: "+venue);
+        if(venue==null&&OfficialFacilityMapping.VENUE_REQUIRED.contains(s.facilityId()))
+            unsupported("ai_options.venue","이 시설은 홀을 선택해야 예측할 수 있습니다.");
         if(!s.confirmedAttributes().isEmpty())
             unsupported("confirmed_attributes","실제 AI 모델(v3.2)은 설명 속성 선택을 사용하지 않습니다. 속성 없이 다시 시도해 주세요.");
         var body=new LinkedHashMap<String,Object>();
@@ -63,6 +73,13 @@ public final class PythonSimulateMapper {
         }
         if(s.aiOptions()!=null&&s.aiOptions().goalVisitors()!=null)
             body.put("goal",(body.containsKey("goal")?body.get("goal")+" ":"")+String.format(java.util.Locale.ROOT,"%03d",s.aiOptions().goalVisitors())+"명");
+        if(adopted){   // 채택안: 홀·행사 종류·운영 시간(오전/오후 판단). 기존 시설 요청은 그대로
+            if(venue!=null)body.put("venue",venue);
+            if(genre!=null)body.put("genre",genre);
+            body.put("event_type",s.eventType().name());
+            if(s.operatingSchedule().startTime()!=null&&s.operatingSchedule().endTime()!=null)
+                body.put("time",s.operatingSchedule().startTime()+"~"+s.operatingSchedule().endTime());
+        }
         body.put("interview",false); // Core prediction is always separate from optional interview execution.
         body.put("include_program_attendance",true);
         for(var e:body.entrySet())if(e.getValue() instanceof String text && text.length()>1000)
@@ -112,6 +129,10 @@ public final class PythonSimulateMapper {
     }
     public static Map<String,Object> compatibility(ExpectedRun ex,JsonNode root){
         return com.whatif.aiclient.model.PythonSyncCompatibility.reported(ex,validatedResult(ex,root));
+    }
+    /** 2026-11-29 POST /interview: interview-only responses carry no prediction, so only the envelope and the input echo (plan) are checked. */
+    public static JsonNode interviewCompatibility(ExpectedRun ex,JsonNode root){
+        return validatedResult(ex,root);
     }
     public static Map<String,Object> compatibilityWithInsights(ExpectedRun ex,JsonNode root){
         var result=validatedResult(ex,root);

@@ -1,7 +1,34 @@
-# Backend ↔ AI API (AI API 1.0, 모델 v3.2)
+# Backend ↔ AI API (AI API 1.0, 모델 v3.2 봉투 + 채택안 2026-11-27)
 
 Backend가 AI 서버를 부르는 기준 문서입니다. **2026-11-16 팀 결정으로 Backend·Frontend가 이 API에 맞춥니다.**
 이전 문서(v1 `POST /internal/predict`, `ai_predict.*.json`)와 `backend/docs/contract/`의 AI 내부 API(I01~I05·H01)는 이 문서로 대체되었습니다.
+
+## 0. 채택안(2026-11-27) 변경 요약
+연동 방식(엔드포인트·봉투·상태 코드·`api_version 1.0`·`model_version 3.2`)은 그대로입니다. 바뀐 것은 아래뿐입니다.
+
+| 구분 | 내용 |
+|---|---|
+| 지원 시설(채택 경로) | **예술의전당**(홀 9개) · **세종문화회관**(홀 4개) · **국립중앙박물관**(전시실·극장 용). 그 밖의 시설은 기존 v3.2 경로 그대로 |
+| 모델 | 3개 시설 전용 예측 모델(“Built with PriorLabs-TabPFN”, 라이선스는 `ai/prototype/LICENSES/`) |
+| 요청 추가 필드 | `venue`(홀 이름, 예술의전당·세종은 필수), `genre`(세부 유형 16개), `event_type`(`EXHIBITION`·`PERFORMANCE`·`EXPERIENCE`·`EDUCATION`), `time`(운영 시간 `HH:MM~HH:MM` → 오전/오후), `goal_visitors`(목표 인원 정수) |
+| core 의미 | `simulation.summary`는 **선택한 홀 기준**: `baseline_visitors` 0 → `with_program_visitors` = 예상 관람객 중앙값(10명 단위), `delta` 같은 값, `delta_pct` null. `program_attendance.predicted` 같은 값. `simulation.weekly`는 운영일 비례 배분(참고) |
+| 응답 추가 블록 | `result.adopted` (version `adopted-2026-11-27`) — 아래 표 |
+| 홀 미선택 | 예술의전당·세종문화회관에 `venue`가 없거나 모르는 이름이면 `INVALID_INPUT`, `reason`에 고를 수 있는 홀 목록 |
+
+`result.adopted`
+| 키 | 채택 기능 | 주요 필드 |
+|---|---|---|
+| `facility` | — | `code`(SAC/SEJONG/NMK), `name`, `venue`, `kind`(공연/전시), `n_train`(그 홀 2025 학습 건수) |
+| `inputs` | — | `theme`·`theme_source`, `time_slot`·`time_source`, `paid`, `recognition`(0~2)·`recognition_source`, `period_days`, `operating_days` |
+| `forecast` | ① 예측+범위+목표 달성 확률 | `visitors`, `range_50`(가능성 높은 범위), `range_80`(넓게 본 범위), `range_80_raw_model`, `range_check`, `daily_avg`, `goal{goal_visitors, probability_pct, bound, reading}` |
+| `similar_cases` | ② 과거 유사사례 | `status`, `cases[]{title, venue, start_date, end_date, sessions, total_visitors, sim_level, same[], source}` — 실제 기록(예측 아님) |
+| `interview_split` | ③ 가상 인터뷰 긍정·부정 | `positive[]`·`negative[]{who, comment, point}`, `positive_points`, `negative_points` — 비율 없음. 원 응답은 기존 `result.interview` |
+| `schedule_design` | ④ 운영 일정 설계 | `rows[]{label, closed_weekdays, operating_days, visitors, change_pct, lg_weekly_share_closed_pct}`, `recommendation{label, basis, why}`, `time_of_day` — LG 기반 |
+| `audience_fit` | ⑤ 타깃 적합도·홍보 | `target_fit{target, level, reading}`, `age_levels`, `main_groups`, `main_households`, `promotion[]{signal, suggestion}` — 단계값만, LG 기반 |
+| `model` · `notices` | — | 모델 이름·라이선스 표기, 입력 해석 안내 |
+
+예시: [`ai/prototype/examples/response_COMPLETED_adopted_SEJONG.json`](../ai/prototype/examples/response_COMPLETED_adopted_SEJONG.json), `..._adopted_SAC.json`, 요청 `request_adopted_*.json`.
+실행: 채택 모델은 AI 서버와 다른 가상환경의 작업자(`scripts/adopted_worker.py`)에서 돕니다. `.env`의 `WHATIF_ADOPTED_PYTHON`에 그 python 경로를 넣습니다(`requirements-adopted.txt`). 첫 요청(또는 예열)에 약 50초, 이후 요청은 몇 초입니다.
 
 | 문서 | 내용 |
 |---|---|
@@ -47,6 +74,11 @@ Frontend ──▶ Spring Backend ──HTTP──▶ AI 서버 (python scripts/
 | `fee` | | string | 요금. 예: `무료`, `성인 5000원` |
 | `interview` | | boolean | 가상인터뷰 실행 여부. **기본값 true** → 동기 호출에서는 `false`를 명시하세요 |
 | `n_personas` | | integer | 인터뷰 인원 4~24 (기본 8) |
+| `venue` | 채택 시설 | string | 홀 이름(예술의전당·세종문화회관 필수). 예: `콘서트홀`, `IBK기업은행챔버홀`, `세종대극장`, `극장 용` |
+| `event_type` | | string | `EXHIBITION`·`PERFORMANCE`·`EXPERIENCE`·`EDUCATION` (채택 경로의 공연/전시 구분) |
+| `time` | | string | 운영 시간 `HH:MM~HH:MM` (채택 경로 오전/오후 판단) |
+| `goal_visitors` | | integer | 목표 관람객 수(채택 경로 목표 달성 확률) |
+| `genre` | | string | 기획안 세부 유형(채택 경로, 학습 테마로 바로 사용): 클래식·독주·독창회·국악·대중음악·콘서트·연극·뮤지컬·오페라·무용·발레·기타 공연 / 단체전·기획전·개인전(회화)·개인전(공예·디자인)·개인전(서예·서각)·개인전(미디어아트)·개인전(기타)·아트페어·미술제 / 교육·체험. 없으면 Gemini 라벨·제목 규칙 |
 
 - 문자열 필드는 각 1,000자 이하, 본문 64KB 이하입니다.
 - 날짜·요일·휴관 해석은 AI가 합니다. Frontend가 날짜 선택기·요일 체크박스를 쓴다면 위 예시 형식의 문자열로 바꿔 보내면 됩니다.

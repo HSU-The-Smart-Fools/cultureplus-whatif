@@ -4,6 +4,8 @@
 
   GET  /health            실행 환경 점검
   POST /simulate          요청 JSON → 응답 JSON (동기. 인터뷰 끄면 약 15~20초)
+  POST /interview         같은 요청 → 가상 인터뷰만(result.plan · result.interview). 2026-11-29 인터뷰 전용 입구
+  환경변수 WHATIF_SERVER_ROLE=interview 이면 예열을 인터뷰 패널만 한다(TabPFN 예측 작업자를 띄우지 않음)
   POST /jobs              요청 JSON → {"job_id"} (비동기. 인터뷰 포함 요청에 권장)
   GET  /jobs/{job_id}     {"status": queued|running|done, "response": ...}
 
@@ -92,8 +94,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, {"ok": False, "error": {"code": "NOT_FOUND", "message": "GET /health, GET /jobs/{id} 만 지원합니다."}})
 
     def do_POST(self):  # noqa: N802
-        if self.path not in ("/simulate", "/jobs"):
-            return self._send(404, {"ok": False, "error": {"code": "NOT_FOUND", "message": "POST /simulate, POST /jobs 만 지원합니다."}})
+        if self.path not in ("/simulate", "/jobs", "/interview"):
+            return self._send(404, {"ok": False, "error": {"code": "NOT_FOUND", "message": "POST /simulate, POST /interview, POST /jobs 만 지원합니다."}})
         req, err = self._body()
         if err:
             return self._send(*err)
@@ -106,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
                 JOBS[jid] = {"status": "queued", "created": time.time(), "request": req}
             Q.put(jid)
             return self._send(202, {"ok": True, "job_id": jid, "status": "queued", "poll": f"/jobs/{jid}"})
-        resp = api.run(req)
+        resp = api.run_interview(req) if self.path == "/interview" else api.run(req)
         code = 200 if resp.get("ok") else (400 if resp.get("error", {}).get("code") == "BAD_REQUEST" else 500)
         self._send(code, resp)
 
@@ -128,11 +130,11 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if not a.no_warmup:
         import sys
-        w = api.warmup()
+        w = api.warmup_interview() if os.getenv("WHATIF_SERVER_ROLE") == "interview" else api.warmup()
         sys.stderr.write(f"[whatif] warmup {'ok' if w['ok'] else 'FAILED'} ({w['elapsed_sec']}s)\n")
     srv = make_server(a.host, a.port)
     import sys
-    sys.stderr.write(f"[whatif] serving on http://{a.host}:{a.port}  (POST /simulate, POST /jobs, GET /jobs/{{id}}, GET /health)\n")
+    sys.stderr.write(f"[whatif] serving on http://{a.host}:{a.port}  (POST /simulate, POST /interview, POST /jobs, GET /jobs/{{id}}, GET /health)\n")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

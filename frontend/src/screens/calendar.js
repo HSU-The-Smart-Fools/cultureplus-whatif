@@ -8,7 +8,7 @@
 import { $, S, WD, TODAY, MIND, MAXD, dkey, fmtD, isOff, isOffD, isOffW, cleanOffD, parseD, rangeInfo, app, toast } from '../core.js';
 
 const MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
-const firstMonth = () => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+const firstMonth = () => new Date(MIND.getFullYear(), MIND.getMonth(), 1);   // 서버 예측 가능 기간의 첫 달부터
 const lastMonth = () => new Date(MAXD.getFullYear(), MAXD.getMonth(), 1);
 const mdTxt = d => `${d.getMonth() + 1}월 ${d.getDate()}일`;
 
@@ -25,8 +25,8 @@ function monthHTML(y, m) {
     let c = 'd'; if (inR) c += ' in'; if (s) c += ' s'; if (en) c += ' e'; if (s && pend) c += ' pend'; if (s && en) c += ' one';
     if (offw) c += ' offw'; if (offd) c += ' offd';
     const dis = out || (offMode && (!inR || offw));
-    const st = s ? (pend ? ', 시작일(종료일 선택 전)' : ', 시작일') : en ? ', 종료일' : offd ? ', 특정 휴관일' : offw ? ', 매주 휴관' : inR ? ', 운영일' : '';
-    const st2 = (s || en) && (offd || offw) ? (offd ? ' · 특정 휴관일' : ' · 매주 휴관') : '';
+    const st = s ? (pend ? ', 시작일(종료일 선택 전)' : ', 시작일') : en ? ', 종료일' : offd ? ', 특정 휴관일' : offw ? ', 매주 쉬는 요일' : inR ? ', 운영일' : '';
+    const st2 = (s || en) && (offd || offw) ? (offd ? ' · 특정 휴관일' : ' · 매주 쉬는 요일') : '';
     h += `<button type="button" class="${c}" data-k="${dkey(dt)}" ${dis ? 'disabled' : ''} aria-label="${m + 1}월 ${d}일 ${WD[dt.getDay()]}요일${st}${st2}"${offd ? ' aria-pressed="true"' : ''}>${d}</button>`;
   }
   return h + '</div></div>';
@@ -65,6 +65,7 @@ export function renderCal() {
   $('dateTxt').textContent = S.start ? (S.end ? `${fmtD(S.start)} ~ ${fmtD(S.end)}` : `${fmtD(S.start)} ~ 종료일 선택`) : '기간 선택';
   $('dateBtn').classList.toggle('empty', !S.start);
   $('dateOps').textContent = S.start && S.end ? `운영 ${r.ops}일` : '';
+  syncSegs();
   $('wd').innerHTML = MON_FIRST.map(i => `<button type="button" data-w="${i}" aria-pressed="${S.offW.has(i)}" aria-label="매주 ${WD[i]}요일 휴관">${WD[i]}</button>`).join('');
   const ks = [...S.offD].sort();
   $('offList').innerHTML = `<button type="button" class="chip4 add" id="offAdd"${S.start && S.end ? '' : ' disabled title="운영 기간을 먼저 선택하십시오"'}>+ 날짜 선택</button>`
@@ -93,6 +94,63 @@ function closePop() {
   lastF && lastF.focus && lastF.focus(); lastF = null;
 }
 export function scrollCalTo() { /* 예전 세로 스크롤 달력용 (호환) */ }
+/* 채택안: 운영 기간 년·월·일 칸 — 칸이 차면 다음 칸으로, 빈칸에서 지우기는 앞 칸으로. 달력 선택과 서로 맞춤.
+   '하루만 진행'을 켜면 종료일 = 시작일(종료 칸 잠김). 예측 가능 기간 밖·없는 날짜는 안내만 하고 반영하지 않음 */
+const SEGS = ['sY', 'sM', 'sD', 'eY', 'eM', 'eD'];
+const segDate = p => {
+  const y = $(p + 'Y').value, m = $(p + 'M').value, d = $(p + 'D').value;
+  if (y.length !== 4 || m.length !== 2 || d.length !== 2) return null;   // 다 채워졌을 때만 판단(한 자리는 칸을 벗어날 때 0을 붙임)
+  const dt = new Date(+y, +m - 1, +d);
+  return dt.getFullYear() === +y && dt.getMonth() === +m - 1 && dt.getDate() === +d ? dt : undefined;   // undefined = 없는 날짜
+};
+const setSeg = (p, d, force) => { ['Y', 'M', 'D'].forEach((k, i) => { const el = $(p + k); if (force || document.activeElement !== el) el.value = d ? [String(d.getFullYear()), pad2(d.getMonth() + 1), pad2(d.getDate())][i] : ''; }); };
+const pad2 = n => String(n).padStart(2, '0');
+const sameDay = (a, b) => (a ? +a : 0) === (b ? +b : 0);
+function syncSegs() {
+  if (S.oneDay && S.start && !sameDay(S.end, S.start)) S.end = S.start;
+  $('oneDay').checked = !!S.oneDay;
+  ['eY', 'eM', 'eD'].forEach(id => { $(id).disabled = !!S.oneDay; });
+  const cs = segDate('s'), ce = segDate('e');
+  if (!sameDay(cs || null, S.start)) setSeg('s', S.start);   // 달력·초기화로 바뀐 값만 칸에 씀(입력 중인 값은 건드리지 않음)
+  if (S.oneDay) setSeg('e', S.end, true);   // 하루만 진행: 종료 칸은 항상 시작일과 같게
+  else if (!sameDay(ce || null, S.end)) setSeg('e', S.end);
+}
+let warned = '';
+function fromSegs() {
+  const cs = segDate('s'), ce = segDate('e'), tip = m => { if (warned !== m) { warned = m; toast(m); } };
+  if (cs === undefined) return tip('시작일이 없는 날짜입니다.');
+  if (cs) {
+    if (cs < MIND || cs > MAXD) return tip(`예측 가능 기간은 ${dkey(MIND)} ~ ${dkey(MAXD)}입니다.`);
+    S.start = cs; if (S.oneDay) S.end = cs; else if (S.end && S.end < cs) S.end = null;
+  }
+  if (!S.oneDay) {
+    if (ce === undefined) return tip('종료일이 없는 날짜입니다.');
+    if (ce) {
+      if (!S.start) return tip('시작일을 먼저 입력하십시오.');
+      if (ce < S.start) return tip('종료일은 시작일 이후여야 합니다.');
+      if (ce > MAXD) return tip(`예측 가능 기간은 ${dkey(MIND)} ~ ${dkey(MAXD)}입니다.`);
+      S.end = ce;
+    }
+  }
+  warned = ''; if (S.start) S.view = { y: S.start.getFullYear(), m: S.start.getMonth() };
+  renderCal(); app.renderSum && app.renderSum();
+}
+SEGS.forEach((id, i) => {
+  const el = $(id);
+  el.addEventListener('input', () => {
+    el.value = el.value.replace(/\D/g, '').slice(0, el.maxLength);
+    if (el.value.length === el.maxLength) {   // 다 찼으면 다음 칸(하루만 진행이면 종료 칸은 건너뜀)
+      const next = SEGS.slice(i + 1).find(n => !$(n).disabled); if (next) { $(next).focus(); $(next).select(); }
+    }
+    fromSegs();
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !el.value && i > 0) { e.preventDefault(); const prev = $(SEGS[i - 1]); prev.focus(); prev.value = prev.value.slice(0, -1); fromSegs(); }
+    else if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+  });
+  el.addEventListener('blur', () => { if (['sM', 'sD', 'eM', 'eD'].includes(id) && el.value.length === 1 && el.value !== '0') { el.value = pad2(el.value); fromSegs(); } });
+});
+$('oneDay').addEventListener('change', e => { S.oneDay = e.target.checked; if (S.oneDay && S.start) S.end = S.start; renderCal(); app.renderSum && app.renderSum(); });
 app.scrollCalTo = scrollCalTo;
 app.renderCal = renderCal;
 
@@ -113,14 +171,14 @@ $('months').addEventListener('click', e => {
   if (S.calMode === 'off') {
     const e2 = S.end || S.start;
     if (!S.start || d < S.start || d > e2) { hint.textContent = '휴관일은 고른 기간 안에서만 지정할 수 있습니다.'; return; }
-    if (!S.offD.has(k) && isOff(d)) { hint.textContent = '이미 매주 휴관하는 요일입니다.'; return; }
+    if (!S.offD.has(k) && isOff(d)) { hint.textContent = '이미 매주 쉬는 요일입니다.'; return; }
     S.offD.has(k) ? S.offD.delete(k) : S.offD.add(k);
     hint.textContent = S.offD.has(k) ? `${mdTxt(d)}을 휴관일로 지정했습니다.` : `${mdTxt(d)} 휴관을 취소했습니다.`;
   } else {
     if (!S.start || S.end) { S.start = d; S.end = null; hint.textContent = '종료일을 선택하십시오.'; }
     else if (+d === +S.start) { S.start = null; hint.textContent = '선택을 취소했습니다. 시작일부터 다시 선택하십시오.'; }
     else if (d < S.start) { S.start = d; hint.textContent = '시작일을 변경했습니다. 종료일을 선택하십시오.'; }
-    else { S.end = d; hint.textContent = '기간을 선택했습니다. 적용을 누르거나 다른 날짜를 선택하십시오.'; }
+    else { S.end = d; S.oneDay = false; hint.textContent = '기간을 선택했습니다. 적용을 누르거나 다른 날짜를 선택하십시오.'; }
   }
   renderCal(); renderPop(); app.renderSum && app.renderSum();
   const nb = $('months').querySelector(`[data-k="${k}"]`); nb && nb.focus();

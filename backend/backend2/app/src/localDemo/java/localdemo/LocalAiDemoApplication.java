@@ -36,6 +36,7 @@ public class LocalAiDemoApplication {
  }
  public static void main(String[] args)throws Exception{
   DemoBundle.require(args.length==0,"Demo does not accept application overrides");var env=System.getenv();DemoGuard.settings(env,System.getProperty("whatif.local-ai-demo"));DemoGuard.isolation();
+  if("true".equals(env.get("DEMO_ALLOW_PAST")))System.setProperty("whatif.demo.allow-past","true");   // 채택안 시연 전용: 실증용 과거 날짜 허용(채택 시설만). 일반 실행기에는 없음
   bundle=DemoBundle.load(Path.of("/ai"),Path.of("/run/private"));
   String db=env.get("DEMO_DB_NAME"),password=Files.readString(Path.of("/run/private/db_password")).trim(),url="jdbc:postgresql://127.0.0.1:5432/"+db,token=Files.readString(Path.of("/run/private/db_marker")).trim();
   try(var connection=DriverManager.getConnection(url,"cp_demo",password);var statement=connection.createStatement();var rows=statement.executeQuery("select token from demo_guard.instance")){DemoBundle.require(rows.next()&&token.equals(rows.getString(1))&&!rows.next(),"Wrong demo database");}
