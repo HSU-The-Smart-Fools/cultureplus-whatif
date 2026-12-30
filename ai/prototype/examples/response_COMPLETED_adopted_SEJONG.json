@@ -1,0 +1,1258 @@
+{
+ "ok": true,
+ "api_version": "1.0",
+ "model_version": "3.2",
+ "status": "COMPLETED",
+ "elapsed_sec": 0.0,
+ "warnings": [],
+ "result": {
+  "status": "COMPLETED",
+  "parsed_input": {
+   "facility": {
+    "status": "SUPPORTED",
+    "facility": "SEJONG_세종문화회관",
+    "name": "세종문화회관"
+   },
+   "period": {
+    "status": "OK",
+    "start_date": "2027-06-01",
+    "end_date": "2027-06-20"
+   },
+   "closed": {
+    "closed_weekdays": [
+     "MON"
+    ],
+    "closed_dates": [],
+    "closed_holidays": [],
+    "days_of_week": [
+     "TUE",
+     "WED",
+     "THU",
+     "FRI",
+     "SAT",
+     "SUN"
+    ],
+    "notes": []
+   },
+   "goal": {
+    "target": {
+     "ages": [
+      "30대",
+      "40대"
+     ],
+     "sex": "FEMALE"
+    },
+    "objective": "target",
+    "objective_label": "목표층 최대",
+    "goal_visitors": null,
+    "notes": []
+   },
+   "closed_text": "월요일",
+   "venue": "세종대극장"
+  },
+  "plan": {
+   "facility": "SEJONG_세종문화회관",
+   "program_name": "뮤지컬 레미제라블",
+   "event_type": "PERFORMANCE",
+   "start_date": "2027-06-01",
+   "end_date": "2027-06-20",
+   "days_of_week": [
+    "TUE",
+    "WED",
+    "THU",
+    "FRI",
+    "SAT",
+    "SUN"
+   ],
+   "closed_dates": [],
+   "target": {
+    "ages": [
+     "30대",
+     "40대"
+    ],
+    "sex": "FEMALE"
+   },
+   "venue": "세종대극장",
+   "fee_type": "1인당 성인 90000원"
+  },
+  "simulation": {
+   "status": "COMPLETED",
+   "facility": {
+    "id": "SEJONG_세종문화회관",
+    "name": "세종문화회관",
+    "venue": "세종대극장"
+   },
+   "program": {
+    "name": "뮤지컬 레미제라블",
+    "event_type": "PERFORMANCE",
+    "period": "2027-06-01 ~ 2027-06-20",
+    "operating_days": 18,
+    "excluded_facility_closed_days": 0,
+    "excluded_user_closed_days": 2
+   },
+   "summary": {
+    "baseline_visitors": 0,
+    "with_program_visitors": 23120,
+    "delta": 23120,
+    "delta_pct": null
+   },
+   "weekly": [
+    {
+     "week": 1,
+     "start": "2027-06-01",
+     "end": "2027-06-06",
+     "days": 6,
+     "baseline": 0,
+     "with_program": 7710,
+     "delta_pct": null
+    },
+    {
+     "week": 2,
+     "start": "2027-06-08",
+     "end": "2027-06-13",
+     "days": 6,
+     "baseline": 0,
+     "with_program": 7710,
+     "delta_pct": null
+    },
+    {
+     "week": 3,
+     "start": "2027-06-15",
+     "end": "2027-06-20",
+     "days": 6,
+     "baseline": 0,
+     "with_program": 7700,
+     "delta_pct": null
+    }
+   ],
+   "scope": "선택한 홀·기간의 프로그램 관람객(시설 전체 방문량 아님). 주별 값은 운영일 비례 배분한 참고값입니다."
+  },
+  "program_attendance": {
+   "predicted": 23120,
+   "range_80": [
+    3470,
+    58550
+   ],
+   "unit": "명",
+   "scope": "선택한 홀·기간"
+  },
+  "adopted": {
+   "version": "adopted-2026-11-27",
+   "facility": {
+    "code": "SEJONG",
+    "name": "세종문화회관",
+    "venue": "세종대극장",
+    "kind": "공연",
+    "n_train": 33
+   },
+   "inputs": {
+    "theme": "연극·뮤지컬",
+    "theme_source": "기획자 선택(뮤지컬·오페라)",
+    "time_slot": "오후",
+    "time_source": "입력한 운영 시간",
+    "paid": true,
+    "recognition": 0,
+    "recognition_text": "일반에 널리 알려지지 않은 수준",
+    "recognition_source": "규칙(자동 라벨 미사용: 인지도 0으로 계산)",
+    "period_days": 20,
+    "operating_days": 18
+   },
+   "forecast": {
+    "visitors": 23120,
+    "range_80": [
+     3470,
+     58550
+    ],
+    "range_80_raw_model": [
+     4730,
+     65730
+    ],
+    "daily_avg": 1280,
+    "operating_days": 18,
+    "range_method": "보정 80% 범위(E180: 다른 해 실제 기록으로 보정, 2022 같은 해에는 범위를 벗어날 수 있음)",
+    "goal": {
+     "goal_visitors": 20000,
+     "probability_pct": 56,
+     "bound": null,
+     "reading": "반반",
+     "method": "모델 예측 분포에서 목표 이상일 확률(보정 없음, E180)"
+    }
+   },
+   "similar_cases": {
+    "status": "OK",
+    "query_genre": "뮤지컬",
+    "content_method": "제목·장르 규칙(Gemini 미사용)",
+    "cases": [
+     {
+      "title": "뮤지컬 <피에타>",
+      "facility": "예술의전당",
+      "venue": "예술의전당 자유소극장",
+      "start_date": "2024-03-14",
+      "end_date": "2024-03-24",
+      "days": 10,
+      "sessions": 14,
+      "total_visitors": 1659,
+      "per_unit": 118,
+      "unit": "회차당",
+      "facility_period_total": 29291,
+      "share_of_facility_pct": 5.7,
+      "genre": "뮤지컬",
+      "content_similarity": 1.0,
+      "content_reason": null,
+      "similarity": 0.696,
+      "sim_level": 2,
+      "same": [
+       "같은 장르"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "뮤지컬 <시라노>",
+      "facility": "예술의전당",
+      "venue": "예술의전당 CJ 토월극장",
+      "start_date": "2024-12-06",
+      "end_date": "2025-02-23",
+      "days": 69,
+      "sessions": 99,
+      "total_visitors": 73475,
+      "per_unit": 742,
+      "unit": "회차당",
+      "facility_period_total": 291548,
+      "share_of_facility_pct": 25.2,
+      "genre": "뮤지컬",
+      "content_similarity": 0.98,
+      "content_reason": null,
+      "similarity": 0.69,
+      "sim_level": 2,
+      "same": [
+       "같은 장르"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "뮤지컬 <그날들> 10주년 기념 공연",
+      "facility": "예술의전당",
+      "venue": "예술의전당 오페라극장",
+      "start_date": "2023-07-12",
+      "end_date": "2023-09-03",
+      "days": 47,
+      "sessions": 69,
+      "total_visitors": 49879,
+      "per_unit": 723,
+      "unit": "회차당",
+      "facility_period_total": 94454,
+      "share_of_facility_pct": 52.8,
+      "genre": "뮤지컬",
+      "content_similarity": 0.76,
+      "content_reason": null,
+      "similarity": 0.634,
+      "sim_level": 2,
+      "same": [
+       "같은 장르",
+       "같은 시기"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "뮤지컬 <팬레터> 10주년 기념 공연",
+      "facility": "예술의전당",
+      "venue": "예술의전당 CJ 토월극장",
+      "start_date": "2025-12-05",
+      "end_date": "2025-12-31",
+      "days": 23,
+      "sessions": 34,
+      "total_visitors": 18448,
+      "per_unit": 543,
+      "unit": "회차당",
+      "facility_period_total": 105145,
+      "share_of_facility_pct": 17.5,
+      "genre": "뮤지컬",
+      "content_similarity": 0.8,
+      "content_reason": null,
+      "similarity": 0.59,
+      "sim_level": 2,
+      "same": [
+       "같은 장르"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)",
+      "caution": "2025-12-31 자료 마감까지만 집계"
+     },
+     {
+      "title": "뮤지컬 <달샤베트> 2025 어린이 가족 페스티벌",
+      "facility": "예술의전당",
+      "venue": "예술의전당 자유소극장",
+      "start_date": "2025-08-01",
+      "end_date": "2025-08-23",
+      "days": 20,
+      "sessions": 40,
+      "total_visitors": 4946,
+      "per_unit": 124,
+      "unit": "회차당",
+      "facility_period_total": 60217,
+      "share_of_facility_pct": 8.2,
+      "genre": "뮤지컬",
+      "content_similarity": 0.64,
+      "content_reason": null,
+      "similarity": 0.504,
+      "sim_level": 2,
+      "same": [
+       "같은 장르"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "뮤지컬 <스쿨 오브 락> 월드투어",
+      "facility": "예술의전당",
+      "venue": "예술의전당 오페라극장",
+      "start_date": "2024-01-12",
+      "end_date": "2024-03-24",
+      "days": 63,
+      "sessions": 85,
+      "total_visitors": 23953,
+      "per_unit": 282,
+      "unit": "회차당",
+      "facility_period_total": 148623,
+      "share_of_facility_pct": 16.1,
+      "genre": "뮤지컬",
+      "content_similarity": 0.65,
+      "content_reason": null,
+      "similarity": 0.503,
+      "sim_level": 2,
+      "same": [
+       "같은 장르"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     }
+    ],
+    "match_summary": {
+     "compared": 40,
+     "by_level": {
+      "유사도 3칸": 0,
+      "유사도 2칸": 7,
+      "유사도 1칸": 33
+     },
+     "excluded_same_work": 0
+    },
+    "weights": {
+     "content": 0.55,
+     "genre": 0.15,
+     "facility": 0.08,
+     "venue": 0.07,
+     "period": 0.08,
+     "schedule": 0.07
+    },
+    "method": "같은 종류의 과거 프로그램 중 주제·테마·장르(내용)를 가장 크게 보고, 같은 시설·공간·시기·일정을 조금 더해 정렬",
+    "note": "과거 실제 기록입니다. 이 기획안의 예상 성과가 아닙니다."
+   },
+   "schedule_design": {
+    "status": "OK",
+    "rows": [
+     {
+      "label": "현재 일정(매주 월요일 휴관)",
+      "closed_weekdays": [
+       "월"
+      ],
+      "operating_days": 18,
+      "visitors": 23120,
+      "change_pct": 0.0,
+      "current": true,
+      "lg_weekly_share_closed_pct": 5.5
+     },
+     {
+      "label": "휴관 요일 없음",
+      "closed_weekdays": [],
+      "operating_days": 20,
+      "visitors": 23440,
+      "change_pct": 1.4,
+      "current": false,
+      "lg_weekly_share_closed_pct": 0
+     },
+     {
+      "label": "매주 화요일 휴관",
+      "closed_weekdays": [
+       "화"
+      ],
+      "operating_days": 17,
+      "visitors": 22830,
+      "change_pct": -1.2,
+      "current": false,
+      "lg_weekly_share_closed_pct": 13.6
+     },
+     {
+      "label": "매주 수요일 휴관",
+      "closed_weekdays": [
+       "수"
+      ],
+      "operating_days": 17,
+      "visitors": 22830,
+      "change_pct": -1.2,
+      "current": false,
+      "lg_weekly_share_closed_pct": 15.4
+     },
+     {
+      "label": "매주 목요일 휴관",
+      "closed_weekdays": [
+       "목"
+      ],
+      "operating_days": 17,
+      "visitors": 22830,
+      "change_pct": -1.2,
+      "current": false,
+      "lg_weekly_share_closed_pct": 10.1
+     },
+     {
+      "label": "매주 금요일 휴관",
+      "closed_weekdays": [
+       "금"
+      ],
+      "operating_days": 17,
+      "visitors": 22830,
+      "change_pct": -1.2,
+      "current": false,
+      "lg_weekly_share_closed_pct": 17.3
+     },
+     {
+      "label": "매주 토요일 휴관",
+      "closed_weekdays": [
+       "토"
+      ],
+      "operating_days": 17,
+      "visitors": 22830,
+      "change_pct": -1.2,
+      "current": false,
+      "lg_weekly_share_closed_pct": 21.0
+     },
+     {
+      "label": "매주 일요일 휴관",
+      "closed_weekdays": [
+       "일"
+      ],
+      "operating_days": 17,
+      "visitors": 22830,
+      "change_pct": -1.2,
+      "current": false,
+      "lg_weekly_share_closed_pct": 17.1
+     }
+    ],
+    "recommendation": {
+     "label": "현재 일정(매주 월요일 휴관)",
+     "basis": "모델+LG",
+     "why": "모델 예측이 가장 덜 줄고, LG U+ 시설 방문 비중도 낮은 요일(월요일)입니다."
+    },
+    "lg_weekday_share_pct": {
+     "월": 5.5,
+     "화": 13.6,
+     "수": 15.4,
+     "목": 10.1,
+     "금": 17.3,
+     "토": 21.0,
+     "일": 17.1
+    },
+    "time_of_day": {
+     "busiest": "오후",
+     "selected_slot": "오후",
+     "matches": true,
+     "reading": "이 시설 방문인구가 가장 많은 시간대는 오후입니다."
+    },
+    "caution": "휴관 요일 효과는 과거 패턴상 차이이며 원인 효과가 아닙니다. 학습 자료 대부분이 하루짜리 공연이라 운영일수 변화에 대한 반응은 참고값입니다. LG U+ 비중은 시설 전체 방문인구 기준(프로그램 관객 아님)입니다."
+   },
+   "audience_fit": {
+    "status": "OK",
+    "reference": "같은 유형 시설 평균(대형예술센터)",
+    "months": [
+     6
+    ],
+    "age_levels": {
+     "20대 미만": "평균보다 적음",
+     "20대": "평균보다 적음",
+     "30대": "평균과 비슷",
+     "40대": "평균보다 많음",
+     "50대": "평균보다 많음",
+     "60대 이상": "평균과 비슷"
+    },
+    "sex_levels": {
+     "여성": "평균과 비슷",
+     "남성": "평균과 비슷"
+    },
+    "main_groups": [
+     "50대",
+     "40대"
+    ],
+    "main_households": [
+     "중년 2인 가구",
+     "2인 가구"
+    ],
+    "outside_seoul": "평균보다 많음",
+    "foreigners": "평균보다 적음",
+    "age_index": {
+     "20대 미만": 0.76,
+     "20대": 0.72,
+     "30대": 0.98,
+     "40대": 1.21,
+     "50대": 1.24,
+     "60대 이상": 0.92
+    },
+    "sex_index": {
+     "여성": 1.01,
+     "남성": 0.98
+    },
+    "other_index": {
+     "서울 밖 거주": 1.21,
+     "외국인": 0.74
+    },
+    "household_index": {
+     "중년 2인 가구": 1.44,
+     "2인 가구": 1.29,
+     "중년 1인 가구": 1.22,
+     "자녀와 사는 가구(부모)": 1.18,
+     "1인 가구": 1.06,
+     "초등생 자녀 가구": 0.99,
+     "미취학 자녀 가구": 0.93,
+     "자녀와 사는 가구(자녀)": 0.92,
+     "중학생 자녀 가구": 0.75,
+     "시니어 가구": 0.71
+    },
+    "age_detail": {
+     "20대 미만": {
+      "weekend_pct": 55,
+      "female_pct": 58
+     },
+     "20대": {
+      "weekend_pct": 43,
+      "female_pct": 68
+     },
+     "30대": {
+      "weekend_pct": 44,
+      "female_pct": 65
+     },
+     "40대": {
+      "weekend_pct": 42,
+      "female_pct": 59
+     },
+     "50대": {
+      "weekend_pct": 38,
+      "female_pct": 69
+     },
+     "60대 이상": {
+      "weekend_pct": 32,
+      "female_pct": 61
+     }
+    },
+    "facility_weekend_pct": 40,
+    "target_fit": {
+     "target": "30대 40대 여성",
+     "level": "보통",
+     "reading": "타깃(30대 40대 여성)이 이 시설 방문인구에서 같은 유형 시설 평균과 비슷합니다."
+    },
+    "promotion": [
+     {
+      "signal": "서울 밖 거주 방문인구가 많음",
+      "suggestion": "교통·관광 연계 채널, 원거리 방문객용 일정 안내"
+     }
+    ],
+    "caution": "LG U+ 시설 방문인구 구성(프로그램 관객 구성 아님)을 같은 유형 시설 평균과 비교한 참고 정보입니다. 예측 인원에는 쓰지 않으며, 홍보 제안은 규칙에 따른 제안으로 효과가 검증되지 않았습니다(검증 E179 진행 전)."
+   },
+   "interview_split": {
+    "status": "OK",
+    "positive": [
+     {
+      "who": "40대 여성",
+      "comment": "(mock 응답)",
+      "point": "(mock)"
+     },
+     {
+      "who": "30대 여성",
+      "comment": "(mock 응답)",
+      "point": "(mock)"
+     },
+     {
+      "who": "40대 여성",
+      "comment": "(mock 응답)",
+      "point": "(mock)"
+     }
+    ],
+    "negative": [
+     {
+      "who": "30대 여성",
+      "comment": "(mock 응답)",
+      "point": "비용이 많이 든다"
+     },
+     {
+      "who": "20대 여성",
+      "comment": "(mock 응답)",
+      "point": "가까운 곳에 시설이 없다(거리)"
+     },
+     {
+      "who": "50대 여성",
+      "comment": "(mock 응답)",
+      "point": "비용이 많이 든다"
+     }
+    ],
+    "positive_points": [
+     "주말 낮",
+     "주중 낮"
+    ],
+    "negative_points": [
+     "비용이 많이 든다",
+     "가까운 곳에 시설이 없다(거리)",
+     "특별한 걸림돌 없음"
+    ],
+    "note": "AI가 만든 가상 응답입니다. 긍정·부정을 나눠 보여 줄 뿐, 실제 관람 의향 비율이 아닙니다."
+   },
+   "model": {
+    "name": "TabPFN v2 + LG 시설 프로필 − 좌석, 22변수, 미세조정",
+    "validation": {
+     "years": {
+      "2022": 1237,
+      "2023": 1170,
+      "2024": 1287,
+      "2026(KOPIS)": 785
+     },
+     "median_ape": [
+      0.318,
+      0.246,
+      0.228,
+      0.195
+     ],
+     "wape": [
+      0.44,
+      0.43,
+      0.49,
+      0.31
+     ],
+     "coverage80_raw": [
+      0.69,
+      0.77,
+      0.8,
+      0.82
+     ],
+     "source": "E178(2025 학습 → 다른 해 실제 기록), E180(보정)"
+    },
+    "license": "Built with PriorLabs-TabPFN (TabPFN v2 weights, Prior Labs License v1.1)",
+    "scope": "2025 학습 → 2022·2023·2024·2026 실제 프로그램 4,479건으로 검증"
+   },
+   "notices": []
+  },
+  "notices": [],
+  "goal_probability": {
+   "goal": 20000,
+   "what": "총 관람객",
+   "predicted": 23120,
+   "probability_pct": 56,
+   "reading": "반반",
+   "method": "모델 예측 분포에서 목표 이상일 확률(보정 없음, E180)"
+  },
+  "interview": {
+   "status": "COMPLETED",
+   "version": "v2-grounded",
+   "provider": "mock:mock",
+   "meaningful": false,
+   "panel_source": "LG U+ Culture+ 2025 같은 시설·기간의 성·연령·거주지·주중/주말 구성",
+   "grounding": "각 인물에 같은 성·연령·거주구 실제 서울시민 응답(서울서베이 2025)과 통계 기반 생활 배경(NVIDIA Nemotron-Personas-Korea, CC BY 4.0)을 부여",
+   "n_personas": 8,
+   "summary": {
+    "panel_real_exh_or_museum_rate_pct": 100.0,
+    "visit_probability_mean": 5.9,
+    "visit_probability_note": "인물별 '이 기간에 갈 가능성'(0~100) 가중 평균 — v4부터 LLM이 아니라 데이터 모델 값: 연결된 실제 서울시민의 지난 1년 전시·박물관 관람 횟수 + 같은 조건 시민 평균(서울서베이 2025) + 거주지 접근성(LG U+ 거주지 분포). 검증: 횟수를 가린 시험에서 관람 여부 판별 AUC 0.76(서울서베이 3.4만 명 5겹 교차검증). 패널 간 비교용이며 수요 예측(인원)이 아님",
+    "intent_pct": {
+     "안 가겠다": 65.2,
+     "잘 모르겠다": 34.8
+    },
+    "interest_mean": 2.7,
+    "when_pct": {
+     "가지 않음": 94.1,
+     "주중 낮": 1.9,
+     "주말 낮": 1.8,
+     "주중 저녁": 1.5,
+     "주말 저녁": 0.7
+    },
+    "barrier_pct": {
+     "시간이 없다": 25.5,
+     "가까운 곳에 시설이 없다(거리)": 21.2,
+     "관심 있는 프로그램이 없다": 19.5,
+     "비용이 많이 든다": 17.6,
+     "정보가 부족하다": 12.7,
+     "함께 갈 사람이 없다": 3.5
+    },
+    "channel_pct": {
+     "포털 검색·블로그": 34.8,
+     "현수막·지하철 광고": 29.5,
+     "뉴스·기사": 13.3,
+     "기관 홈페이지": 12.4,
+     "유튜브": 10.0
+    },
+    "by_age": {
+     "20대": {
+      "n": 1,
+      "intent_yes_pct": 0.0,
+      "interest_mean": 2.0
+     },
+     "30대": {
+      "n": 2,
+      "intent_yes_pct": 0.0,
+      "interest_mean": 3.0
+     },
+     "40대": {
+      "n": 2,
+      "intent_yes_pct": 0.0,
+      "interest_mean": 2.5
+     },
+     "50대": {
+      "n": 1,
+      "intent_yes_pct": 0.0,
+      "interest_mean": 1.0
+     }
+    },
+    "quotes": [
+     "[30대 여성, 성북구] (mock 응답)",
+     "[40대 여성, 고양시] (mock 응답)",
+     "[50대 여성, 마포구] (mock 응답)",
+     "[40대 남성, 노원구] (mock 응답)"
+    ],
+    "change_mind": [
+     "(mock)",
+     "(mock)",
+     "(mock)",
+     "(mock)",
+     "(mock)"
+    ],
+    "answer_check": {
+     "n": 8,
+     "passed": 6,
+     "by_type": {
+      "의향_확률_모순": 2
+     },
+     "rule": "실제 응답자 근거 수치·기획안 조건·답변 내부 일관성 규칙 점검, 위반 응답은 통계·인용에서 제외"
+    },
+    "barrier_top": {
+     "value": "시간이 없다",
+     "support_pct": 95,
+     "stable": true,
+     "candidates": [
+      "시간이 없다",
+      "가까운 곳에 시설이 없다(거리)"
+     ],
+     "n": 8
+    },
+    "channel_top": {
+     "value": "포털 검색·블로그",
+     "support_pct": 44,
+     "stable": false,
+     "candidates": [
+      "포털 검색·블로그",
+      "현수막·지하철 광고"
+     ],
+     "n": 6
+    },
+    "visit_probability_ci80": [
+     4.0,
+     7.6
+    ]
+   },
+   "answers": [
+    {
+     "id": "P01",
+     "age": "30대",
+     "sex": "여성",
+     "district": "용인시",
+     "region": "수도권(경기·인천)",
+     "weekpart": "주말",
+     "weight": 0.1825929213631701,
+     "twin_visited_exh_or_museum": 1,
+     "interest": 1,
+     "intent": "잘 모르겠다",
+     "when": "주말 저녁",
+     "barrier": "비용이 많이 든다",
+     "channel": "포털 검색·블로그",
+     "comment": "(mock 응답)",
+     "would_change_mind": "(mock)",
+     "visit_probability": 5.9,
+     "violations": []
+    },
+    {
+     "id": "P02",
+     "age": "40대",
+     "sex": "여성",
+     "district": "고양시",
+     "region": "수도권(경기·인천)",
+     "weekpart": "주말",
+     "weight": 0.10458978578709942,
+     "twin_visited_exh_or_museum": 1,
+     "interest": 4,
+     "intent": "안 가겠다",
+     "when": "가지 않음",
+     "barrier": "함께 갈 사람이 없다",
+     "channel": "뉴스·기사",
+     "comment": "(mock 응답)",
+     "would_change_mind": "(mock)",
+     "visit_probability": 1.7,
+     "violations": []
+    },
+    {
+     "id": "P03",
+     "age": "20대",
+     "sex": "여성",
+     "district": "양천구",
+     "region": "서울 다른 자치구",
+     "weekpart": "주중",
+     "weight": 0.09109845358208243,
+     "twin_visited_exh_or_museum": 1,
+     "interest": 2,
+     "intent": "잘 모르겠다",
+     "when": "가지 않음",
+     "barrier": "가까운 곳에 시설이 없다(거리)",
+     "channel": "포털 검색·블로그",
+     "comment": "(mock 응답)",
+     "would_change_mind": "(mock)",
+     "visit_probability": 4.7,
+     "violations": []
+    },
+    {
+     "id": "P04",
+     "age": "30대",
+     "sex": "여성",
+     "district": "성북구",
+     "region": "서울 다른 자치구",
+     "weekpart": "주중",
+     "weight": 0.23248890953566362,
+     "twin_visited_exh_or_museum": 1,
+     "interest": 5,
+     "intent": "안 가겠다",
+     "when": "가지 않음",
+     "barrier": "비용이 많이 든다",
+     "channel": "현수막·지하철 광고",
+     "comment": "(mock 응답)",
+     "would_change_mind": "(mock)",
+     "visit_probability": 10.3,
+     "violations": []
+    },
+    {
+     "id": "P05",
+     "age": "40대",
+     "sex": "여성",
+     "district": "동작구",
+     "region": "서울 다른 자치구",
+     "weekpart": "주중",
+     "weight": 0.1298903216235151,
+     "twin_visited_exh_or_museum": 1,
+     "interest": 4,
+     "intent": "가겠다",
+     "when": "주말 낮",
+     "barrier": "문화예술 자체에 관심이 없다",
+     "channel": "인스타그램 등 SNS",
+     "comment": "(mock 응답)",
+     "would_change_mind": "(mock)",
+     "visit_probability": 8.2,
+     "violations": [
+      "의향_확률_모순"
+     ]
+    },
+    {
+     "id": "P06",
+     "age": "50대",
+     "sex": "여성",
+     "district": "마포구",
+     "region": "서울 다른 자치구",
+     "weekpart": "주중",
+     "weight": 0.07907742177807375,
+     "twin_visited_exh_or_museum": 1,
+     "interest": 1,
+     "intent": "안 가겠다",
+     "when": "주말 저녁",
+     "barrier": "비용이 많이 든다",
+     "channel": "유튜브",
+     "comment": "(mock 응답)",
+     "would_change_mind": "(mock)",
+     "visit_probability": 3.1,
+     "violations": []
+    },
+    {
+     "id": "P07",
+     "age": "30대",
+     "sex": "남성",
+     "district": "안산시",
+     "region": "수도권(경기·인천)",
+     "weekpart": "주중",
+     "weight": 0.08303801207511026,
+     "twin_visited_exh_or_museum": 1,
+     "interest": 2,
+     "intent": "가겠다",
+     "when": "주중 낮",
+     "barrier": "건강·체력 문제",
+     "channel": "지인 추천",
+     "comment": "(mock 응답)",
+     "would_change_mind": "(mock)",
+     "visit_probability": 1.5,
+     "violations": [
+      "의향_확률_모순"
+     ]
+    },
+    {
+     "id": "P08",
+     "age": "40대",
+     "sex": "남성",
+     "district": "노원구",
+     "region": "서울 다른 자치구",
+     "weekpart": "주중",
+     "weight": 0.09722417425528529,
+     "twin_visited_exh_or_museum": 1,
+     "interest": 1,
+     "intent": "안 가겠다",
+     "when": "주말 낮",
+     "barrier": "특별한 걸림돌 없음",
+     "channel": "기관 홈페이지",
+     "comment": "(mock 응답)",
+     "would_change_mind": "(mock)",
+     "visit_probability": 4.3,
+     "violations": []
+    }
+   ],
+   "panels": {
+    "visitors": "예상 관람층(LG 구성 × 관람 성향, 실제 관람 경험자 응답 기반) — 기획안 반응·개선 아이디어",
+    "non_visitors": "시설 주변 비관람층(지난 1년 전시·박물관 0회 실제 응답 기반) — 걸림돌·유입 조건"
+   },
+   "caveats": [
+    "[가상 응답] 합성 의견이며 실제 설문이 아닙니다. 기획안의 우려·개선 아이디어 발굴용입니다. 의향·정보 경로 비율(intent_pct·channel_pct)은 가상 응답 합산 참고값입니다. AI 서술은 구체적 이유(비용·어색함)를 과대, '이유 없음'을 과소로 말하는 경향이 있습니다. [실측 응답 없음] 반응 수치(의향·관심도)는 표시하지 않습니다(intent_pct·interest_mean 은 가상 응답 합산 참고값).",
+    "[방문 가능성 출처: 데이터 모델] visit_probability 는 LLM이 아니라 서울서베이 실제 응답과 LG U+ 거주지 분포로 계산한 값입니다(관람 여부 판별 AUC 0.76, 3.4만 명 교차검증). 패널 비교용이며 관람객 수 예측이 아닙니다.",
+    "[주의: 순위 판단 금지] 전시 간 흥행 순위 판단에 쓰지 마세요(검증 실패: 과거 전시 43건 순위상관 0.10). 관람객 수 예측(시뮬레이터)에는 반영되지 않습니다.",
+    "[방문 시기 출처: LG U+] when_pct 는 같은 시설·같은 달의 주중/주말·낮/저녁 구성(시간대 경계 추정), 휴관 요일 MON 제외로 계산하고 '가지 않음' = 100 − 방문 가능성 평균입니다. 방문자 중 비율은 '가지 않음'을 빼고 보세요. 개별 응답(answers[].when)은 주말이 과장됩니다.",
+    "[걸림돌 출처: 설문 기준] barrier_pct·barrier_top 출처 — 예상 관람층(관람 경험자) 설문 기준(표 49), 비관람층(지난 1년 전시·박물관 0회) 설문 기준(표 49), 목표층(30대·40대) 설문 기준(표 49). 설문 기준은 2025 국민문화예술활동조사 표 49 전국값을 패널 성·연령으로 가중한 값이며(관람층·비관람층 구분 없음), 표에 없는 보기(건강·무관심·걸림돌 없음)는 비어 있습니다."
+   ],
+   "non_visitor_panel": {
+    "n": 4,
+    "summary": {
+     "panel_real_exh_or_museum_rate_pct": 0.0,
+     "visit_probability_mean": 0.2,
+     "visit_probability_note": "인물별 '이 기간에 갈 가능성'(0~100) 가중 평균 — v4부터 LLM이 아니라 데이터 모델 값: 연결된 실제 서울시민의 지난 1년 전시·박물관 관람 횟수 + 같은 조건 시민 평균(서울서베이 2025) + 거주지 접근성(LG U+ 거주지 분포). 검증: 횟수를 가린 시험에서 관람 여부 판별 AUC 0.76(서울서베이 3.4만 명 5겹 교차검증). 패널 간 비교용이며 수요 예측(인원)이 아님",
+     "intent_pct": {
+      "잘 모르겠다": 63.7,
+      "안 가겠다": 36.3
+     },
+     "interest_mean": 2.44,
+     "when_pct": {
+      "가지 않음": 99.8,
+      "주중 낮": 0.1,
+      "주말 낮": 0.1,
+      "주중 저녁": 0.0,
+      "주말 저녁": 0.0
+     },
+     "barrier_pct": {
+      "가까운 곳에 시설이 없다(거리)": 23.1,
+      "시간이 없다": 21.0,
+      "관심 있는 프로그램이 없다": 19.0,
+      "비용이 많이 든다": 17.1,
+      "정보가 부족하다": 14.3,
+      "함께 갈 사람이 없다": 5.4
+     },
+     "channel_pct": {
+      "포털 검색·블로그": 63.7,
+      "뉴스·기사": 36.3
+     },
+     "by_age": {
+      "30대": {
+       "n": 2,
+       "intent_yes_pct": 0.0,
+       "interest_mean": 2.5
+      },
+      "50대": {
+       "n": 1,
+       "intent_yes_pct": 0.0,
+       "interest_mean": 2.0
+      }
+     },
+     "quotes": [
+      "[30대 여성, 청주시] (mock 응답)",
+      "[50대 여성, 서구] (mock 응답)",
+      "[30대 여성, 구미시] (mock 응답)"
+     ],
+     "change_mind": [
+      "(mock)",
+      "(mock)",
+      "(mock)"
+     ],
+     "answer_check": {
+      "n": 4,
+      "passed": 3,
+      "by_type": {
+       "관심_확률_모순": 1
+      },
+      "rule": "실제 응답자 근거 수치·기획안 조건·답변 내부 일관성 규칙 점검, 위반 응답은 통계·인용에서 제외"
+     },
+     "barrier_top": {
+      "value": "가까운 곳에 시설이 없다(거리)",
+      "support_pct": 64,
+      "stable": false,
+      "candidates": [
+       "가까운 곳에 시설이 없다(거리)",
+       "시간이 없다"
+      ],
+      "n": 4
+     },
+     "channel_top": {
+      "value": "포털 검색·블로그",
+      "support_pct": 72,
+      "stable": false,
+      "candidates": [
+       "포털 검색·블로그",
+       "뉴스·기사"
+      ],
+      "n": 3
+     },
+     "visit_probability_ci80": [
+      0.1,
+      0.2
+     ]
+    },
+    "answers": [
+     {
+      "id": "P01",
+      "age": "30대",
+      "sex": "여성",
+      "district": "구미시",
+      "region": "비수도권",
+      "weekpart": "주말",
+      "weight": 0.21899137473676433,
+      "twin_visited_exh_or_museum": 0,
+      "interest": 1,
+      "intent": "잘 모르겠다",
+      "when": "주말 저녁",
+      "barrier": "비용이 많이 든다",
+      "channel": "포털 검색·블로그",
+      "comment": "(mock 응답)",
+      "would_change_mind": "(mock)",
+      "visit_probability": 0.0,
+      "violations": []
+     },
+     {
+      "id": "P02",
+      "age": "30대",
+      "sex": "여성",
+      "district": "청주시",
+      "region": "비수도권",
+      "weekpart": "주중",
+      "weight": 0.27883373314895454,
+      "twin_visited_exh_or_museum": 0,
+      "interest": 4,
+      "intent": "안 가겠다",
+      "when": "가지 않음",
+      "barrier": "함께 갈 사람이 없다",
+      "channel": "뉴스·기사",
+      "comment": "(mock 응답)",
+      "would_change_mind": "(mock)",
+      "visit_probability": 0.1,
+      "violations": []
+     },
+     {
+      "id": "P03",
+      "age": "50대",
+      "sex": "여성",
+      "district": "서구",
+      "region": "알 수 없음",
+      "weekpart": "주중",
+      "weight": 0.2705973712010468,
+      "twin_visited_exh_or_museum": 0,
+      "interest": 2,
+      "intent": "잘 모르겠다",
+      "when": "가지 않음",
+      "barrier": "가까운 곳에 시설이 없다(거리)",
+      "channel": "포털 검색·블로그",
+      "comment": "(mock 응답)",
+      "would_change_mind": "(mock)",
+      "visit_probability": 0.3,
+      "violations": []
+     },
+     {
+      "id": "P04",
+      "age": "60대 이상",
+      "sex": "여성",
+      "district": "중구",
+      "region": "알 수 없음",
+      "weekpart": "주중",
+      "weight": 0.23157752091323416,
+      "twin_visited_exh_or_museum": 0,
+      "interest": 5,
+      "intent": "안 가겠다",
+      "when": "가지 않음",
+      "barrier": "비용이 많이 든다",
+      "channel": "현수막·지하철 광고",
+      "comment": "(mock 응답)",
+      "would_change_mind": "(mock)",
+      "visit_probability": 0.3,
+      "violations": [
+       "관심_확률_모순"
+      ]
+     }
+    ]
+   },
+   "target_panel": {
+    "ages": [
+     "30대",
+     "40대"
+    ],
+    "n": 4,
+    "summary": {
+     "panel_real_exh_or_museum_rate_pct": 100.0,
+     "visit_probability_mean": 10.8,
+     "visit_probability_note": "인물별 '이 기간에 갈 가능성'(0~100) 가중 평균 — v4부터 LLM이 아니라 데이터 모델 값: 연결된 실제 서울시민의 지난 1년 전시·박물관 관람 횟수 + 같은 조건 시민 평균(서울서베이 2025) + 거주지 접근성(LG U+ 거주지 분포). 검증: 횟수를 가린 시험에서 관람 여부 판별 AUC 0.76(서울서베이 3.4만 명 5겹 교차검증). 패널 간 비교용이며 수요 예측(인원)이 아님",
+     "intent_pct": {
+      "잘 모르겠다": 63.9,
+      "안 가겠다": 36.1
+     },
+     "interest_mean": 2.64,
+     "when_pct": {
+      "가지 않음": 89.2,
+      "주중 낮": 3.5,
+      "주말 낮": 3.3,
+      "주중 저녁": 2.7,
+      "주말 저녁": 1.3
+     },
+     "barrier_pct": {
+      "시간이 없다": 25.8,
+      "가까운 곳에 시설이 없다(거리)": 21.5,
+      "관심 있는 프로그램이 없다": 19.2,
+      "비용이 많이 든다": 17.4,
+      "정보가 부족하다": 12.6,
+      "함께 갈 사람이 없다": 3.5
+     },
+     "channel_pct": {
+      "포털 검색·블로그": 63.9,
+      "현수막·지하철 광고": 20.0,
+      "뉴스·기사": 16.1
+     },
+     "by_age": {
+      "30대": {
+       "n": 2,
+       "intent_yes_pct": 0.0,
+       "interest_mean": 1.5
+      },
+      "40대": {
+       "n": 2,
+       "intent_yes_pct": 0.0,
+       "interest_mean": 4.5
+      }
+     },
+     "quotes": [
+      "[40대 여성, 성북구] (mock 응답)",
+      "[40대 여성, 용인시] (mock 응답)",
+      "[30대 여성, 부천시] (mock 응답)",
+      "[30대 여성, 용산구] (mock 응답)"
+     ],
+     "change_mind": [
+      "(mock)",
+      "(mock)",
+      "(mock)",
+      "(mock)"
+     ],
+     "answer_check": {
+      "n": 4,
+      "passed": 4,
+      "by_type": {},
+      "rule": "실제 응답자 근거 수치·기획안 조건·답변 내부 일관성 규칙 점검, 위반 응답은 통계·인용에서 제외"
+     },
+     "barrier_top": {
+      "value": "시간이 없다",
+      "support_pct": 100,
+      "stable": true,
+      "candidates": [
+       "시간이 없다",
+       "가까운 곳에 시설이 없다(거리)"
+      ],
+      "n": 4
+     },
+     "channel_top": {
+      "value": "포털 검색·블로그",
+      "support_pct": 73,
+      "stable": false,
+      "candidates": [
+       "포털 검색·블로그",
+       "현수막·지하철 광고"
+      ],
+      "n": 4
+     },
+     "visit_probability_ci80": [
+      6.6,
+      14.7
+     ]
+    },
+    "answers": [
+     {
+      "id": "P01",
+      "age": "30대",
+      "sex": "여성",
+      "district": "용산구",
+      "region": "서울 다른 자치구",
+      "weekpart": "주말",
+      "weight": 0.2811016326455133,
+      "twin_visited_exh_or_museum": 1,
+      "interest": 1,
+      "intent": "잘 모르겠다",
+      "when": "주말 저녁",
+      "barrier": "비용이 많이 든다",
+      "channel": "포털 검색·블로그",
+      "comment": "(mock 응답)",
+      "would_change_mind": "(mock)",
+      "visit_probability": 10.8,
+      "violations": []
+     },
+     {
+      "id": "P02",
+      "age": "40대",
+      "sex": "여성",
+      "district": "용인시",
+      "region": "수도권(경기·인천)",
+      "weekpart": "주말",
+      "weight": 0.16101587796123815,
+      "twin_visited_exh_or_museum": 1,
+      "interest": 4,
+      "intent": "안 가겠다",
+      "when": "가지 않음",
+      "barrier": "함께 갈 사람이 없다",
+      "channel": "뉴스·기사",
+      "comment": "(mock 응답)",
+      "would_change_mind": "(mock)",
+      "visit_probability": 1.7,
+      "violations": []
+     },
+     {
+      "id": "P03",
+      "age": "30대",
+      "sex": "여성",
+      "district": "부천시",
+      "region": "수도권(경기·인천)",
+      "weekpart": "주중",
+      "weight": 0.35791646003880695,
+      "twin_visited_exh_or_museum": 1,
+      "interest": 2,
+      "intent": "잘 모르겠다",
+      "when": "가지 않음",
+      "barrier": "가까운 곳에 시설이 없다(거리)",
+      "channel": "포털 검색·블로그",
+      "comment": "(mock 응답)",
+      "would_change_mind": "(mock)",
+      "visit_probability": 7.8,
+      "violations": []
+     },
+     {
+      "id": "P04",
+      "age": "40대",
+      "sex": "여성",
+      "district": "성북구",
+      "region": "서울 다른 자치구",
+      "weekpart": "주중",
+      "weight": 0.1999660293544416,
+      "twin_visited_exh_or_museum": 1,
+      "interest": 5,
+      "intent": "안 가겠다",
+      "when": "가지 않음",
+      "barrier": "비용이 많이 든다",
+      "channel": "현수막·지하철 광고",
+      "comment": "(mock 응답)",
+      "would_change_mind": "(mock)",
+      "visit_probability": 23.5,
+      "violations": []
+     }
+    ]
+   }
+  }
+ }
+}

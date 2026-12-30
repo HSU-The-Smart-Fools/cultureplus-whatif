@@ -111,6 +111,12 @@ export async function enterResult() {
     R = N.R; NOTE = N.notices; KIND = N.kind; TM = terms(R); V = view(R);
     if (R.data_mode) { const ev = new CustomEvent('whatif:datamode', { detail: R.data_mode }); ev.demo = KIND === 'local'; dispatchEvent(ev); }
     syncMode();
+    /* 2026-11-28: 기능 추가 전에 계산된 결과(운영 조건 시뮬레이션·연령대별 비중 없음)를 열면, 같은 입력으로 한 번 자동 재시뮬레이션해
+       항상 현재 입력에 대한 최신 결과를 보여 줌(저장된 예전 결과를 그대로 보여 주지 않음) */
+    const a_ = AD(), rec_ = store.get();
+    if (a_ && (!a_.condition_search || !a_.schedule_plans || !a_.audience_fit?.age_share) && rec_?.body && !rec_.upgraded && app.newRun) {
+      app.newRun(rec_.body, rec_.facility_name); store.patch({ upgraded: true }); return;   // 새 기록에 표시 → 다시 반복하지 않음
+    }
   } catch (e) {
     if (my !== loadId) return;
     if (e.code === 'RESULT_NOT_READY') { store.patch({ done: false }); return app.go('sim'); }
@@ -129,18 +135,21 @@ export async function enterResult() {
   }
   $('resLoad').hidden = true; $('resBody').hidden = false;
   safe(renderHead, 'resWarn', '머리말');
-  safe(renderHero, 's-sum', '중요 요약');
-  safe(renderJudge, 'judgeTop', 'AI 종합 판단 · 지역 카드');
-  safe(renderMore, 'moreGrid', '더 살펴보기');
+  RAIL = AD() ? RAIL_AD : RAIL_V32;   // 채택안(2026-11-27): adopted 블록이 있으면 채택 기능 5개 구성
+  safe(AD() ? renderHeroAD : renderHero, 's-sum', '중요 요약');
+  safe(AD() ? renderJudgeAD : renderJudge, 'judgeTop', AD() ? '운영 일정 · 타깃 카드' : 'AI 종합 판단 · 지역 카드');
+  safe(AD() ? renderMoreAD : renderMore, 'moreGrid', '더 살펴보기');
   safe(renderNote, 'limits', '해석 주의');
   safe(renderRail, null, '섹션 이동');
   requestAnimationFrame(fitFirstScreen);
+  requestAnimationFrame(revealAD);
 }
 /* 11/19 첫 화면 = 핵심 결과 + AI 종합 판단 · 지역 카드까지. 남는 높이만큼 두 카드를 세로로 늘려 '상세 분석'이 첫 화면에 보이지 않게 함 (넓은 화면만) */
 function fitFirstScreen() {
   const el = document.getElementById('judgeTop'), hero = document.getElementById('s-sum');
   if (!el || !hero) return;
   el.style.minHeight = hero.style.minHeight = '';
+  if (AD()) return;   // 채택안 화면은 카드 높이를 내용대로(빈 공간 없이)
   if (window.innerWidth < 1181 || document.getElementById('resBody')?.hidden) return;
   const top = el.getBoundingClientRect().top + window.scrollY;
   const extra = Math.min(window.innerHeight - top - 24 - el.offsetHeight, 420);   // 화면 아래 여백 24px, 지나치게 늘리지 않음
@@ -159,7 +168,17 @@ function syncMode() {   /* 상단 연결 상태 표시를 결과 화면 머리�
 addEventListener('whatif:datamode', () => setTimeout(syncMode));
 $('resRetry').onclick = () => enterResult();
 $('resNew').onclick = () => app.newInput();
-$('resAgain').onclick = () => app.newInput();                          // 빈 입력 화면
+$('resAgain').onclick = () => app.newInput();
+$('resEdit').onclick = () => app.editInput();
+/* 11/29 [시연] 발표로 돌아가기: 첫 화면(발표 본문)으로 전환한 뒤 '실제 서비스 시작' 다음 파트(06 기대효과)에서 이어 감 */
+$('resDeck').onclick = () => {
+  app.go('intro');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = document.getElementById('p-effect'); if (!el) return;
+    const topH = document.getElementById('introTop')?.getBoundingClientRect().height || 64;
+    scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - topH + 1));
+  }));
+};                          // 지난 입력 조건을 그대로 채운 입력 화면                          // 빈 입력 화면
 $('sideHome').onclick = e => { e.preventDefault(); app.go('intro'); };
 document.querySelector('.stp4m [data-go="build"]').onclick = () => app.editInput();
 
@@ -241,6 +260,50 @@ function rangeSVG(lo, hi, mid, { dashed, w = 560 } = {}) {
     <text x="${X(lo)}" y="30" font-size="15" font-weight="700" fill="#E6007E" text-anchor="${X(lo) < 60 ? 'start' : 'middle'}">${fmtN(lo)}</text>
     <text x="${X(hi)}" y="30" font-size="15" font-weight="700" fill="#E6007E" text-anchor="${X(hi) > w - 60 ? 'end' : 'middle'}">${fmtN(hi)}</text>
     <text x="${X(mid)}" y="100" font-size="15" font-weight="800" fill="#0F172A" text-anchor="middle">${fmtN(mid)}명</text></svg>`;
+}
+/* 2026-12-01 두 겹 범위: 넓게 보면(80%, 보라) 위에 가능성 높은 범위(50%, 분홍). 막대는 data-band 로 설명 풍선과 연결 */
+function bandSVG(lo, hi, lo5, hi5, mid, w = 560) {
+  const pad = 8, min = Math.min(lo, mid) * 0.82, max = Math.max(hi, mid) * 1.08, X = v => pad + (v - min) / (max - min || 1) * (w - pad * 2);
+  const near = X(hi5) - X(lo5) < 120;   // 50% 범위가 좁으면 양 끝 숫자를 바깥쪽으로
+  return `<svg viewBox="0 0 ${w} 112" width="100%" class="rng4 rb5-svg" role="img" aria-label="가능성 높은 범위 ${fmtN(lo5)}~${fmtN(hi5)}명, 넓게 보면 ${fmtN(lo)}~${fmtN(hi)}명, 예상 ${fmtN(mid)}명">
+    <rect x="${pad}" y="40" width="${w - pad * 2}" height="32" rx="16" fill="#F1F0F5"/>
+    <rect class="rb5-b rb5-b80" data-band="80" x="${X(lo)}" y="40" width="${Math.max(6, X(hi) - X(lo))}" height="32" rx="16" fill="#D9D4FA"/>
+    <rect class="rb5-b rb5-b50" data-band="50" x="${X(lo5)}" y="40" width="${Math.max(6, X(hi5) - X(lo5))}" height="32" rx="16" fill="#F59BC9"/>
+    <circle cx="${X(mid)}" cy="56" r="11" fill="#E6007E" stroke="#fff" stroke-width="4" pointer-events="none"/>
+    <text x="${X(lo)}" y="27" font-size="13.5" font-weight="700" fill="#5B53B8" text-anchor="${X(lo) < 60 ? 'start' : 'middle'}">${fmtN(lo)}</text>
+    <text x="${X(hi)}" y="27" font-size="13.5" font-weight="700" fill="#5B53B8" text-anchor="${X(hi) > w - 60 ? 'end' : 'middle'}">${fmtN(hi)}</text>
+    <text x="${X(lo5)}" y="92" font-size="13.5" font-weight="700" fill="#B0005E" text-anchor="${near ? 'end' : 'middle'}">${fmtN(lo5)}</text>
+    <text x="${X(hi5)}" y="92" font-size="13.5" font-weight="700" fill="#B0005E" text-anchor="${near ? 'start' : 'middle'}">${fmtN(hi5)}</text></svg>`;
+}
+/* 범위 설명(사람이 쓰는 말투). rc = forecast.range_check(E202 검증 수치), few = 학습 사례가 적은 시설 */
+function bandTip(band, lo, hi, lo5, hi5, rc, few) {
+  const chk = rc && rc.n ? `지난 ${rc.years ? rc.years.split('·').length + '개 해' : '몇 해'} 실제 공연·전시 ${N0(rc.n)}건에 맞춰 보니 ${band === '50' ? rc.hit_50_pct : rc.hit_80_pct}%가 실제로 이 범위 안에 들었습니다.` : '';
+  const warn = few ? '이 공간은 과거 사례가 적어서 실제 관람객이 이 범위를 벗어날 수도 있습니다.' : '';
+  return band === '50'
+    ? { t: '가능성 높은 범위 · 약 50%', b: `관람객 수가 가장 몰릴 것으로 보이는 구간입니다. 같은 조건으로 열 번 연다면 다섯 번쯤은 ${fmtN(lo5)}~${fmtN(hi5)}명 사이에서 끝납니다. 좌석, 안내 인력, 홍보물 수량은 이 범위를 보고 정하면 됩니다.`, n: [chk, warn] }
+    : { t: '넓게 보면 · 약 80%', b: `예상보다 적게 오거나 많이 오는 경우까지 넣은 구간입니다. 열 번 중 여덟 번은 ${fmtN(lo)}~${fmtN(hi)}명 사이에 들어옵니다. ${fmtN(lo)}명보다 적게 오거나 ${fmtN(hi)}명보다 많이 오는 경우는 각각 열 번에 한 번 정도입니다. 손익을 따질 때는 ${fmtN(lo)}명을, 대기 공간이나 추가 회차는 ${fmtN(hi)}명을 기준으로 준비합니다.`, n: [chk, warn] };
+}
+function bindBands(lo, hi, lo5, hi5, rc, few) {
+  const box = $('rb5'), tip = $('rb5Tip');
+  if (!box || !tip) return;
+  let pinned = null;
+  const show = band => {
+    if (!band) { box.removeAttribute('data-on'); tip.hidden = true; return; }
+    const x = bandTip(band, lo, hi, lo5, hi5, rc, few);
+    box.setAttribute('data-on', band);
+    tip.innerHTML = `<b>${esc(x.t)}</b><p>${esc(x.b)}</p>${x.n.filter(Boolean).map(s => `<small>${esc(s)}</small>`).join('')}`;
+    tip.hidden = false;
+  };
+  const pick = e => e.target.closest?.('[data-band]')?.getAttribute('data-band') || null;
+  box.addEventListener('mouseover', e => { if (!pinned) show(pick(e)); });
+  box.addEventListener('mouseleave', () => { if (!pinned) show(null); });
+  box.addEventListener('focusin', e => show(pick(e)));
+  box.addEventListener('focusout', () => { if (!pinned) show(null); });
+  box.addEventListener('click', e => {   // 터치 화면: 눌러서 열고, 같은 범위를 다시 누르면 닫힘
+    const b = pick(e);
+    pinned = b && pinned !== b ? b : null;
+    show(pinned);
+  });
 }
 function ring(p, size = 132, label = '목표 달성 가능성') {
   const r = 52, c = 2 * Math.PI * r;
@@ -479,7 +542,7 @@ function durationCard() {
 
 /* ---------- 가상인터뷰 ---------- */
 const IV_DISC = '본 인터뷰는 AI가 생성한 가상 응답이며, 실제 이용자를 대상으로 실시한 설문조사가 아닙니다.';
-const IV_REASON = {NOT_REQUESTED:'가상인터뷰를 사용하지 않았습니다.',LLM_NOT_CONFIGURED:'LLM이 연결되지 않아 현재 가상인터뷰를 사용할 수 없습니다.',MOCK_PROVIDER:'Python mock 인터뷰는 시험값이며 실제 LLM 결과가 아니므로 공개하지 않습니다.',INTERVIEW_TIMEOUT:'인터뷰 제한 시간을 초과했습니다. 방문객 예측은 정상 완료됐습니다.',PROVIDER_UNAVAILABLE:'인터뷰 제공 서버를 사용할 수 없습니다. 방문객 예측은 정상 완료됐습니다.',AUTH_FAILED:'인터뷰 API 인증에 실패했습니다. 관리자 설정을 확인해 주세요.',BILLING_LIMIT:'인터뷰 API 사용량·결제 한도에 도달했습니다.',RATE_LIMIT:'인터뷰 요청이 몰려 잠시 사용할 수 없습니다. 방문객 예측은 정상 완료됐습니다.',PROVIDER_SERVER_ERROR:'인터뷰 API 서버 오류입니다. 방문객 예측은 정상 완료됐습니다.',INTERVIEW_COUNT_MISMATCH:'인터뷰 응답 인원 검증에 실패하여 답변을 공개하지 않습니다.',INVALID_INTERVIEW_RESULT:'인터뷰 응답 검증에 실패하여 답변을 공개하지 않습니다.',BUDGET_LIMIT:'시연의 영속 호출·예상 비용 한도에 도달했습니다.',BUDGET_UNAVAILABLE:'호출 장부를 확인할 수 없어 외부 인터뷰를 사용하지 않았습니다. 방문객 예측은 유지됩니다.',INTERVIEW_ALREADY_DISPATCHED:'중복 과금 방지를 위해 같은 작업의 인터뷰를 다시 요청하지 않았습니다.',INTERVIEW_REQUEST_CONFLICT:'같은 작업의 요청 내용이 달라 외부 호출을 차단했습니다.',INTERVIEW_BUSY:'다른 인터뷰가 처리 중이거나 완료 여부가 불확실하여 외부 요청을 보류했습니다.',INTERVIEW_QUALITY_REJECTED:'응답의 반복이나 확인되지 않은 단정 등이 있어 인터뷰를 공개하지 않습니다. 방문객 예측은 정상 완료됐습니다.'};
+const IV_REASON = {NOT_REQUESTED:'기획 입력에서 가상 인터뷰를 선택하지 않았습니다.',LLM_NOT_CONFIGURED:'가상 인터뷰 기능이 연결되지 않아 이번에는 실행하지 않았습니다.',MOCK_PROVIDER:'시험용 응답이므로 표시하지 않습니다.',INTERVIEW_TIMEOUT:'가상 인터뷰가 제한 시간 안에 끝나지 않았습니다. 예상 관람객 시뮬레이션은 정상 완료되었습니다.',PROVIDER_UNAVAILABLE:'가상 인터뷰 서버에 연결하지 못했습니다. 예상 관람객 시뮬레이션은 정상 완료되었습니다.',AUTH_FAILED:'가상 인터뷰 서비스 인증에 실패했습니다. 관리자 설정 확인이 필요합니다.',BILLING_LIMIT:'가상 인터뷰 서비스의 사용 한도에 도달했습니다.',RATE_LIMIT:'가상 인터뷰 요청이 몰려 일시적으로 실행하지 못했습니다. 잠시 후 재시뮬레이션하면 확인할 수 있습니다.',PROVIDER_SERVER_ERROR:'가상 인터뷰 서버 오류로 실행하지 못했습니다. 예상 관람객 시뮬레이션은 정상 완료되었습니다.',INTERVIEW_COUNT_MISMATCH:'응답 인원이 맞지 않아 결과를 표시하지 않습니다.',INVALID_INTERVIEW_RESULT:'응답 형식 확인에 실패해 결과를 표시하지 않습니다.',BUDGET_LIMIT:'시연용 가상 인터뷰의 영속 호출·예상 비용 한도에 도달했습니다.',BUDGET_UNAVAILABLE:'사용량 기록을 확인할 수 없어 가상 인터뷰를 실행하지 않았습니다.',INTERVIEW_ALREADY_DISPATCHED:'중복 과금 방지를 위해 같은 작업의 가상 인터뷰를 다시 실행하지 않았습니다.',INTERVIEW_REQUEST_CONFLICT:'같은 작업의 요청 내용이 달라 실행하지 않았습니다.',INTERVIEW_BUSY:'다른 가상 인터뷰가 진행 중이어서 실행을 보류했습니다.',INTERVIEW_QUALITY_REJECTED:'반복되거나 근거가 불확실한 응답이 있어 결과를 표시하지 않습니다. 예상 관람객 시뮬레이션은 정상 완료되었습니다.'};
 const IV_INTENT = { '가겠다': 'ok', '잘 모르겠다': 'yl', '안 가겠다': 'gr' };
 const ivPairs = o => Array.isArray(o) ? o.map(x => [x.label ?? x.value ?? x.key, x.pct ?? x.share_pct]) : Object.entries(o || {});
 /* 대표 응답: 예전 형식(summary.quotes)과 새 형식(answers: interest·intent·barrier·channel·comment)을 모두 받음. 내용은 그대로 */
@@ -629,6 +692,19 @@ function pastStatsCard() {
    해석 주의 (제한사항 F7 · 입력 반영 · 예측 정보)
    ========================================================= */
 function renderNote() {
+  if (AD()) {   /* 채택안: 참고 사항('~습니다'체) */
+    $('ntH').textContent = '참고 사항';
+    const iv = V.blk('interview'), past = (R.plan?.scenario?.end_date || '9999') < todayKey();
+    $('limits').innerHTML = `<ul class="nt4l">${[
+      R.data_mode === 'MOCK' ? '화면 확인용 예시 데이터입니다.' : '예상 관람객은 과거 실제 관람 기록을 바탕으로 한 시뮬레이션 결과로, 실제 결과와 차이가 있을 수 있습니다.',
+      past && '지난 기간을 입력했습니다. 실제 기록과의 비교·검증 용도로 활용합니다.',
+      iv && iv.status === 'COMPLETED' && '가상 관객 반응은 실제 설문이 아닌 AI 생성 응답입니다.',
+      '운영 조건 시뮬레이션은 과거 운영 사례의 경향을 바탕으로 한 비교 결과이며, 실제로 조건을 바꿨을 때의 효과를 보장하지는 않습니다.',
+      '관객층 정보는 LG U+ 이동통신 데이터로 본 시설 전체 방문객 기준이며, 이 프로그램만의 관객 구성과는 다를 수 있습니다. 홍보 전략 근거: 문화체육관광부 2025 국민문화예술활동조사.',
+      '사례 운영 정보(출연·요금·관람 대상): 서울특별시 서울문화포털(공공누리 제1유형), 공연예술통합전산망(KOPIS).',
+      '예측 모델: Built with PriorLabs-TabPFN.'].filter(Boolean).map(t => `<li>${t}</li>`).join('')}</ul>`;
+    return;
+  }
   /* 11/19 결과 해석 시 유의사항: 결과를 이해하는 데 꼭 필요한 고지만 한 카드로.
      개발자용 상세 정보·실행 환경·예측 기준일·반올림·제공되지 않은 항목 목록은 표시하지 않음 */
   const Lm = R.limitations || [], codes = new Set(Lm.map(l => l.code));
@@ -640,8 +716,11 @@ function renderNote() {
   const items = [
     mock ? '연동 시험용 예시 데이터이며, 모델 예측 결과가 아닙니다.' : '예측 결과는 참고용 추정치이며, 실제 관람객 수와 차이가 있을 수 있습니다.',
     unverified && "예측 모델과 '참고 추정' 표시 분석은 정확도가 별도로 검증되지 않았습니다.",
-    `${esc(TM.notPart)}.`,
-    NOTUSED.length && `다음 입력은 예상 관람객 수 계산에 반영되지 않습니다: ${NOTUSED.join(', ')}.`,
+    AD() ? '선택한 홀·기간의 프로그램 관람객 예측이며, 시설 전체 방문량이 아닙니다. 주차별 값은 운영일에 비례해 나눈 참고값입니다.' : `${esc(TM.notPart)}.`,
+    /* 채택 모델은 운영 시간(오전/오후)·프로젝트명(인지도)·요금(유무료)을 씀 → 목표층·목표 인원만 계산에 쓰지 않음 */
+    (AD() ? NOTUSED.filter(t => t === '목표층·목표 인원') : NOTUSED).length && `다음 입력은 예상 관람객 수 계산에 반영되지 않습니다: ${(AD() ? NOTUSED.filter(t => t === '목표층·목표 인원') : NOTUSED).join(', ')}.`,
+    AD() && '휴관 요일·시간대 비교와 타깃 적합도의 LG U+ 수치는 시설 전체 방문인구 기준이며 프로그램 관객 구성이 아닙니다.',
+    AD() && '예측 모델: Built with PriorLabs-TabPFN (TabPFN v2 가중치, Prior Labs License v1.1).',
     ivShown && '가상인터뷰는 AI가 생성한 응답이며, 실제 이용자 조사 결과가 아닙니다.',
     ...Lm.filter(l => !HANDLED.has(l.code) && !codeLike(l.message)).map(l => esc(l.message))
   ].filter(Boolean);
@@ -650,6 +729,402 @@ function renderNote() {
   const applied = HEAD_INFO?.chips?.length ? `<p class="nt4-ap"><b>적용 조건</b>${HEAD_INFO.chips.map(c => esc(c)).join(' · ')}</p>` : '';
   $('limits').innerHTML = `<ul class="nt4l">${items.map(t => `<li>${t}</li>`).join('')}</ul>${applied}${apply}`;
 }
+
+/* =========================================================
+   채택안 결과 구성 v5 (2026-11-28) — result.adopted 가 있을 때만. 문체: '~습니다'체, 의사결정 지원 용어.
+   구성: ① 시뮬레이션 결과 + 목표 대비 시뮬레이션 → ② 조건 조정 시뮬레이션 → ③ 관객층 분석 · 홍보 전략 → ④ 과거 유사 사례 → ⑤ 가상 관객 반응 → 참고 사항.
+   카드마다: 시뮬레이션 결론 → 그래프(화면에 들어오면 차오름) → 해설 → 의사결정 포인트 → '자세히 보기'.
+   숫자는 AI 응답 그대로(만들지 않음). 운영 일정(요일) 그래프는 E183 검증 불통과로 표시하지 않습니다.
+   ========================================================= */
+const AD = () => V?.blk('adopted') || null;
+const withheld = o => o && o.status === 'WITHHELD';
+const con = t => `<p class="ad4-con">${t}</p>`;
+const exp = t => t ? `<p class="ad4-ex">${t}</p>` : '';
+const dp = t => t ? `<div class="ad4-dp"><span>의사결정 포인트</span><p>${t}</p></div>` : '';
+const naMsg = (title, reason) => `<div class="na4box"><span class="tag4 na">${esc(title)}</span><span>${esc(reason || '')}</span></div>`;
+const LG_HOLD = 'LG U+ 데이터 공개 승인 전이므로 이 항목은 표시하지 않습니다.';
+const tenOf = p => Math.max(0, Math.min(10, Math.round(p / 10)));
+const times = v => nz(v) ? `${v >= 1 ? v.toFixed(1) : v.toFixed(2)}배`.replace('.0배', '배') : '-';
+const AGES6 = ['20대 미만', '20대', '30대', '40대', '50대', '60대 이상'];
+const ageShort = a => a;   // 2026-12-01 사용자 요청: '10대 이하' 대신 데이터 원래 이름 '20대 미만'으로 통일(인용문·입력 화면과 같은 표기)
+const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+const da = t => String(t ?? '');   // AI 응답 문장은 원래 '~습니다'체 → 그대로
+const LVW = { '평균보다 많음': '평균보다 많이 방문', '평균과 비슷': '평균 수준', '평균보다 적음': '평균보다 적게 방문' };
+const chg = v => nz(v) ? pct1(+v) : '-';   // 변화율 표기(+8%, −2.5%)
+const normT = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+
+/* 화면에 들어오면 그래프를 차오르게(.ad4-go → .in). 움직임 줄이기 설정이면 바로 표시 */
+let adIO = null;
+function animateIn() {
+  const els = document.querySelectorAll('.ad4-go:not(.in)');
+  if (reduce || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+  adIO = adIO || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); adIO.unobserve(e.target); } }), { threshold: 0.25 });
+  els.forEach(e => adIO.observe(e));
+}
+
+/* 기능별 등장 애니메이션(2026-11-28): 카드는 아래에서 떠오르고, 카드 안 항목(안 버튼·연령대 줄·사례·응답자·의사결정 포인트)은
+   화면에 들어올 때 차례로 나타남. 숫자는 0부터 올라가고, 막대는 왼쪽부터 차오름. 움직임 줄이기 설정이면 바로 표시 */
+const RV_ITEMS = '.hchip4, .pl5-b, .ag5, .cs5, .iv5-p, .iv5-cols > div, .ad4-dp, .ad4-read, .cs5-strip';
+let rvIO = null;
+function countUp(root) {
+  if (reduce) return;
+  root.querySelectorAll('.ag5-pct b, .pl5-k b, .iv5-n').forEach(el => {
+    const m = /^([\d,]+(?:\.\d+)?)(.*)$/.exec(el.textContent.trim()); if (!m || el.dataset.cu) return;
+    el.dataset.cu = '1'; const v = +m[1].replace(/,/g, ''), dec = (m[1].split('.')[1] || '').length, tail = m[2], t0 = performance.now(), dur = 900;
+    const f = x => dec ? x.toFixed(dec) : fmtN(Math.round(x));
+    const step = t => { const k = Math.min(1, (t - t0) / dur); el.textContent = f(v * (1 - Math.pow(1 - k, 3))) + tail; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+function revealAD() {
+  if (!AD()) return;
+  const cards = [...document.querySelectorAll('#resBody .c4')], items = [];
+  cards.forEach(c => { c.classList.add('ax5'); const seen = new Map();
+    c.querySelectorAll(RV_ITEMS).forEach(x => { const k = x.parentNode, n = seen.get(k) || 0; seen.set(k, n + 1); x.classList.add('ax5-i'); x.style.setProperty('--rd', `${Math.min(n, 5) * 80}ms`); items.push(x); }); });
+  document.querySelectorAll('#s-sum .hchip4').forEach((x, i) => { x.classList.add('ax5-i'); x.style.setProperty('--rd', `${i * 90}ms`); items.push(x); });
+  const all = [...cards, ...items];
+  if (reduce || !('IntersectionObserver' in window)) { all.forEach(e => e.classList.add('ax5-in')); return; }
+  rvIO = rvIO || new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('ax5-in'); countUp(e.target); rvIO.unobserve(e.target); }), { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
+  all.forEach(e => rvIO.observe(e));
+}
+
+/* ---------- ① 시뮬레이션 결과 + 목표 대비 시뮬레이션 ---------- */
+const CS = () => { const c = AD()?.condition_search; return c && c.status === 'OK' ? c : null; };
+function goalCompare(goal, rows) {   // 목표선과 시나리오 막대(입력 조건 / 추천 조건) — 확률은 쓰지 않음(2026-11-28)
+  const mx = Math.max(goal || 0, ...rows.map(r => r.hi || r.v)) * 1.05, W = 460, x0 = 92, x1 = 360, X = v => x0 + v / mx * (x1 - x0);
+  const bars = rows.map((r, i) => { const y = 14 + i * 34;
+    return `<text x="0" y="${y + 13}" font-size="12.5" font-weight="${r.rec ? 800 : 600}" fill="${r.rec ? '#E6007E' : '#3D3A47'}">${esc(r.label)}</text>
+      ${nz(r.lo) && nz(r.hi) ? `<line x1="${X(r.lo)}" x2="${X(r.hi)}" y1="${y + 9}" y2="${y + 9}" stroke="${r.rec ? '#F7B4D6' : '#DAD6F5'}" stroke-width="14" stroke-linecap="round" opacity=".6"/>` : ''}
+      <g class="ad4-hb" style="--d:${i * 120}ms;transform-origin:${x0}px 0"><rect x="${x0}" y="${y + 3}" width="${Math.max(2, X(r.v) - x0)}" height="12" rx="6" fill="${r.rec ? '#E6007E' : '#7C6FE0'}"/></g>
+      <text x="${W}" y="${y + 13}" text-anchor="end" font-size="12.5" font-weight="800" fill="${r.rec ? '#B8006A' : '#5B53B8'}">${fmtN(r.v)}명</text>`; }).join('');
+  const gl = nz(goal) ? `<line x1="${X(goal)}" x2="${X(goal)}" y1="6" y2="${16 + rows.length * 34}" stroke="#1F1D2B" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${X(goal)}" y="${28 + rows.length * 34}" text-anchor="middle" font-size="11" font-weight="700" fill="#1F1D2B">목표 ${fmtN(goal)}명</text>` : '';
+  return `<svg viewBox="0 -6 ${W} ${40 + rows.length * 34}" width="100%" class="ad4-go ad4-gc" role="img" aria-label="입력 조건과 추천 조건의 예상 관람객 비교">${bars}${gl}</svg>`;
+}
+function renderHeroAD() {
+  const a = AD(), f = a.forecast || {}, fac = a.facility || {}, inp = a.inputs || {}, sc = R.plan?.scenario || {}, st = sc.start_date ? parseD(sc.start_date) : null;
+  const oneDay = inp.period_days === 1, cs = CS();
+  const chips = [fac.venue && `${fac.name || ''} ${fac.venue}`.trim(), st && !isNaN(st) && SEASON(st.getMonth()), oneDay ? '하루 공연' : nz(inp.operating_days) && `운영 ${inp.operating_days}일`, inp.theme];
+  if (R.data_mode === 'MOCK') chips.push('예시 데이터');
+  const A = f.visitors, [lo, hi] = Array.isArray(f.range_80) ? f.range_80 : [];
+  /* 2026-12-01 두 겹 범위: range_50 이 있는 결과만. 예전 결과는 아래 기존 표시 그대로 */
+  const [lo5, hi5] = Array.isArray(f.range_50) ? f.range_50 : [], two = nz(lo5) && nz(hi5) && nz(lo) && nz(hi) && nz(A);
+  const few = (a.notices || []).some(t => /학습 사례가 \d+건뿐/.test(String(t)));
+  const head = nz(A) ? `시뮬레이션 결과,<br>예상 관람객 <em>약 <span id="heroN">${fmtN(A)}</span>명</em>` : '예상 관람객을<br>산출하지 못했습니다.';
+  const line = two ? `가장 가능성이 높은 범위는 <b>${fmtN(lo5)}~${fmtN(hi5)}명</b>이고, 넓게 보면 <b>${fmtN(lo)}~${fmtN(hi)}명</b>까지 나올 수 있습니다.${!oneDay && nz(f.daily_avg) ? ` 일평균으로는 약 <b>${fmtN(f.daily_avg)}명</b>이 예상됩니다.` : ''}`
+    : nz(lo) && nz(hi) ? `보수적 예측 <b>${fmtN(lo)}명</b> ~ 낙관적 예측 <b>${fmtN(hi)}명</b> 범위에서 결과가 형성될 것으로 시뮬레이션되었습니다.${!oneDay && nz(f.daily_avg) ? ` 일평균으로는 약 <b>${fmtN(f.daily_avg)}명</b>이 예상됩니다.` : ''}` : '';
+  const goal = f.goal?.goal_visitors ?? R.plan?.ai_options?.goal_visitors ?? null, rec = cs && !cs.recommended_is_base ? cs.recommended : null;
+  const rng = two ? `<div class="hr4-k">예측 범위 <small class="ad4-k2">범위를 가리키거나 누르면 설명이 나옵니다</small></div>
+      <div class="rb5" id="rb5"><div class="ad4-go ad4-rngw">${bandSVG(lo, hi, lo5, hi5, A)}</div>
+        <div class="rb5-lg"><button type="button" class="rb5-key k50" data-band="50"><i></i><span>가능성 높은 범위</span><b>${fmtN(lo5)}~${fmtN(hi5)}명</b><em>약 50%</em></button>
+          <button type="button" class="rb5-key k80" data-band="80"><i></i><span>넓게 보면</span><b>${fmtN(lo)}~${fmtN(hi)}명</b><em>약 80%</em></button></div>
+        <div class="rb5-tip" id="rb5Tip" role="status" aria-live="polite" hidden></div></div>`
+    : nz(lo) && nz(hi) && nz(A) ? `<div class="hr4-k">예측 범위 <small class="ad4-k2">같은 조건 10회 중 8회가 이 범위에 포함</small></div><div class="ad4-go ad4-rngw">${rangeSVG(lo, hi, A)}</div><div class="ad4-rl"><span>보수적 예측</span><span>기준 예측</span><span>낙관적 예측</span></div>` : '';
+  const rows = [{ label: '입력한 조건', v: A, lo, hi }, ...(rec ? [{ label: '추천 조건', v: rec.visitors, lo: rec.range_80?.[0], hi: rec.range_80?.[1], rec: true }] : [])];
+  const gap = nz(goal) && nz(A) ? (A / goal - 1) * 100 : null;
+  const gapTxt = gap == null ? '' : gap >= 0 ? `기준 예측이 목표(${fmtN(goal)}명)보다 <b>${Math.round(gap)}%</b> 많습니다.` : `기준 예측이 목표(${fmtN(goal)}명)보다 <b>${Math.round(-gap)}%</b> 적습니다.`;
+  const recTxt = rec ? ` 운영 조건을 바꿔 시뮬레이션해 보면 <b>${esc(rec.change || rec.label)}</b>일 때 예상 관람객이 <b>${fmtN(rec.visitors)}명</b>으로 가장 많습니다.` : cs ? ' 운영 조건을 바꿔 시뮬레이션해 보았지만 지금 조건보다 관람객이 많은 경우는 없었습니다.' : '';
+  const cmp = (gapTxt || recTxt) ? `<div class="hcmp4"><div class="hr4-k">${nz(goal) ? '목표 대비 시뮬레이션' : '운영 조건 시뮬레이션'}</div>${goalCompare(goal, rows)}<p class="hcmp4-t">${gapTxt}${recTxt}</p></div>` : '';
+  const point = rec ? `${esc(rec.change || rec.label)} 방안을 검토합니다(예상 ${fmtN(A)}명 → ${fmtN(rec.visitors)}명). 아래 운영 조건 시뮬레이션에서 다른 조건과 비교할 수 있습니다.`
+    : gap != null && gap < -10 ? `기준 예측이 목표보다 낮습니다. 목표를 ${fmtN(A)}명 수준으로 조정하거나, 관객층별 홍보 전략과 과거 흥행 사례를 참고해 기획 내용을 보강합니다.`
+    : `좌석·인력·홍보물은 기준 예측(${fmtN(A)}명)에 맞춰 준비하고, 낙관적 예측(${fmtN(hi)}명)에 대비한 여유분을 둡니다.`;
+  $('s-sum').innerHTML = `<div class="h4-l"><div class="hchips4">${chips.filter(Boolean).map(c => `<span class="hchip4">${esc(c)}</span>`).join('')}</div>
+      <h1 id="heroH">${head}</h1><p class="h4-line">${line}</p>${''}</div>
+    <div class="h4-r">${rng}${cmp ? `<hr>${cmp}` : ''}${dp(point)}</div>`;
+  if (two) bindBands(lo, hi, lo5, hi5, f.range_check, few);
+  if (nz(A) && !reduce) { const el = $('heroN'), t0 = performance.now(); const stp = t => { const k = Math.max(0, Math.min(1, (t - t0) / 1400)); el.textContent = fmtN(A * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(stp); }; requestAnimationFrame(stp); }
+  requestAnimationFrame(animateIn);
+}
+
+/* ---------- ② 운영 일정 최적화: 입력한 기획안 + 실제로 시뮬레이션한 3개 안 → 선택·적용(2026-11-28) ---------- */
+const SP_ = () => { const x = AD()?.schedule_plans; return x && x.status === 'OK' && (x.plans || []).length ? x : null; };
+const ymd = d => String(d).slice(0, 10).replace(/-/g, '.');
+function planPanel(sp, i) {
+  const p = sp.plans[i], b = sp.plans[0], best = i === sp.best_index, base = i === 0, d = p.delta || {};
+  const vTxt = base ? '입력한 기획안 기준' : `입력안 대비 ${chg(d.visitors_pct)}`;
+  const tTxt = p.target_share == null ? null : base ? `목표 관객 비율 ${p.target_share}%` : `목표 관객 비율 ${p.target_share}% (입력안 ${b.target_share}%)`;
+  const sIdx = p.season_index, sTxt = sIdx >= 1.1 ? `이 달에 시작한 비슷한 과거 프로그램은 평소보다 관객이 ${Math.round((sIdx - 1) * 100)}% 많았습니다.` : sIdx <= 0.9 ? `이 달에 시작한 비슷한 과거 프로그램은 평소보다 관객이 ${Math.round((1 - sIdx) * 100)}% 적었습니다.` : '이 달에 시작한 비슷한 과거 프로그램은 평소와 비슷했습니다.';
+  const why = base ? '지금 입력한 일정으로 시뮬레이션한 결과입니다.' : best ? '예상 관람객, 목표 관객 비율, 과거 흥행 시기를 함께 따졌을 때 가장 유리한 안입니다.' : '입력한 기획안에서 일정만 바꿔 같은 방식으로 시뮬레이션한 안입니다.';
+  return `<div class="pl5-h"><b>${esc(p.label)}</b>${best ? '<span class="pl5-star">★ 가장 유리</span>' : ''}</div>
+    <p class="pl5-d">${ymd(p.s)} ~ ${ymd(p.e)} · 운영 ${p.operating_days}일</p>
+    <div class="pl5-k"><div><small>예상 관람객</small><b>${fmtN(p.visitors)}명</b><span>${vTxt}</span></div>
+      ${tTxt ? `<div><small>목표 관객</small><b>${p.target_share}%</b><span>${base ? '그 시기 방문객 중' : `${(d.target_pp ?? 0) >= 0 ? '+' : ''}${d.target_pp}%p`}</span></div>` : ''}
+      <div><small>과거 흥행 시기</small><b>${sIdx >= 1.1 ? '좋음' : sIdx <= 0.9 ? '낮음' : '보통'}</b><span>${p.open_month}월 시작</span></div></div>
+    <p class="pl5-w">${why} ${sTxt}${tTxt && !base ? ` ${esc(tTxt)}.` : ''} 예상 범위는 ${fmtN(p.range_80?.[0])}~${fmtN(p.range_80?.[1])}명입니다.</p>
+    ${base ? '<button type="button" class="pl5-go" disabled>현재 기획안</button>' : `<button type="button" class="pl5-go" data-apply="${i}">이 기획안 적용해 보기</button>`}`;
+}
+function planCardAD() {
+  const sp = SP_(), T = '운영 조건 시뮬레이션';
+  if (!sp) return null;
+  const btns = sp.plans.map((p, i) => `<button type="button" class="pl5-b${i === sp.best_index ? ' best' : ''}${i === sp.best_index ? ' on' : ''}" data-pi="${i}" aria-pressed="${i === sp.best_index}">
+      <span>${i === sp.best_index ? '★ ' : ''}${esc(p.label)}</span><small>${ymd(p.s).slice(2)}~${ymd(p.e).slice(5)} · ${fmtN(p.visitors)}명</small></button>`).join('');
+  const best = sp.plans[sp.best_index];
+  const head = sp.best_index === 0 ? con(`입력한 기획안과 일정을 바꾼 ${sp.plans.length - 1}개 안을 시뮬레이션했습니다. <em>지금 입력한 일정</em>이 가장 유리합니다.`)
+    : con(`입력한 기획안과 일정을 바꾼 ${sp.plans.length - 1}개 안을 시뮬레이션했습니다. 가장 유리한 안은 <em>${esc(best.label)}</em>입니다.`);
+  const point = sp.best_index === 0 ? '지금 일정을 유지합니다. 다른 안을 눌러 일정별 차이를 비교해 볼 수 있습니다.'
+    : `「${esc(best.label)}」 안을 검토합니다. 오른쪽 '이 기획안 적용해 보기'를 누르면 그 일정으로 전체 결과를 다시 시뮬레이션합니다.`;
+  return card('c-opt', T, `${head}<div class="pl5"><div class="pl5-l" role="group" aria-label="시뮬레이션한 안">${btns}</div><div class="pl5-r" id="pl5r" aria-live="polite">${planPanel(sp, sp.best_index)}</div></div>
+    ${exp('예상 관람객(50%), 목표 관객 비율(30%), 과거 흥행 시기(20%)를 입력한 기획안과 비교해 합친 점수로 고릅니다. 일정만 바꾼 비교이며 실제 결과를 보장하지는 않습니다.')}${dp(point)}`, { right: '' });
+}
+function bindPlans() {
+  const sp = SP_(), box = document.querySelector('#c-opt .pl5'); if (!sp || !box) return;
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-pi]');
+    if (b) { box.querySelectorAll('.pl5-b').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); const pr = $('pl5r'); pr.innerHTML = planPanel(sp, +b.dataset.pi); pr.classList.remove('swap'); void pr.offsetWidth; pr.classList.add('swap'); countUp(pr); return; }
+    const a = e.target.closest('[data-apply]'); if (!a) return;
+    const p = sp.plans[+a.dataset.apply], rec = store.get(); if (!rec?.body || !app.newRun) return;
+    const body = JSON.parse(JSON.stringify(rec.body));
+    body.start_date = p.s; body.end_date = p.e; body.operating_schedule = { ...(body.operating_schedule || {}), days_of_week: p.days_of_week };
+    const cd = body.operating_schedule.closed_dates; if (Array.isArray(cd)) body.operating_schedule.closed_dates = cd.filter(x => x >= p.s && x <= p.e);
+    a.disabled = true; a.textContent = '이 일정으로 시뮬레이션하는 중…';
+    app.newRun(body, rec.facility_name);
+  });
+}
+function renderJudgeAD() { $('judgeTop').innerHTML = `<div class="ad4-full">${planCardAD() || conditionCardAD()}</div>`; bindPlans(); requestAnimationFrame(animateIn); }
+
+/* ---------- ② 운영 조건 시뮬레이션: 입력한 조건 + 서비스가 바꿔 본 조건들 + 가장 유리한 조건 ---------- */
+const csRows = cs => [...(cs.rows || []), ...(cs.combo ? [{ ...cs.combo, lever_name: '조합', label: '추천 조건 조합', change: cs.combo.change }] : [])];
+function condChart(cs, recLabel) {
+  const rows = [{ label: '지금 입력한 조건', lever_name: '입력', visitors: cs.base.visitors, change_pct: 0, base: true }, ...csRows(cs).filter(r => nz(r.change_pct))].sort((a, b) => b.visitors - a.visitors).slice(0, 10);
+  const mx = Math.max(...rows.map(r => r.visitors), 1), W = 720, x0 = 250, x1 = 560, X = v => x0 + v / mx * (x1 - x0), rh = 30;
+  const body = rows.map((r, i) => { const y = 10 + i * rh, on = r.label === recLabel, ref = r.reference;
+    const fill = r.base ? '#1F1D2B' : on ? '#E6007E' : ref ? '#D9D6E0' : r.change_pct >= 0 ? '#F28FC4' : '#C4BEF0';
+    return `<text x="0" y="${y + 14}" font-size="12" fill="#6B6878">${esc(r.lever_name || '')}</text><text x="70" y="${y + 14}" font-size="13" font-weight="${on || r.base ? 800 : 600}" fill="${on ? '#E6007E' : '#3D3A47'}">${esc(String(r.label).slice(0, 18))}${on ? ' ★' : ''}</text>
+      <g class="ad4-hb" style="--d:${i * 60}ms;transform-origin:${x0}px 0"><rect x="${x0}" y="${y + 3}" width="${Math.max(2, X(r.visitors) - x0)}" height="14" rx="5" fill="${fill}"/></g>
+      <text x="${X(r.visitors) + 8}" y="${y + 14}" font-size="12.5" font-weight="700" fill="#3D3A47">${fmtN(r.visitors)}명</text>
+      <text x="${W}" y="${y + 14}" text-anchor="end" font-size="12" font-weight="700" fill="${r.base ? '#6B6878' : r.change_pct >= 0 ? '#B8006A' : '#5B53B8'}">${r.base ? '기준' : chg(r.change_pct)}${ref ? ' · 참고' : ''}</text>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${20 + rows.length * rh}" width="100%" class="ad4-go ad4-cond" role="img" aria-label="운영 조건별 예상 관람객">${body}</svg>`;
+}
+const FEE_NOTE = c => /요금 유료 → 무료/.test(c || '') ? ' 무료 전환은 입장 수입이 줄어드므로 수입 목표와 함께 비교합니다.' : '';
+function conditionCardAD() {
+  const cs = AD().condition_search, r = '', T = '운영 조건 시뮬레이션', f = AD().forecast || {};
+  if (!cs || cs.status !== 'OK') return card('c-opt', T, `${con(cs ? '이번에는 운영 조건 시뮬레이션을 하지 못했습니다.' : '이 결과는 운영 조건 시뮬레이션 기능이 생기기 전에 저장된 결과입니다.')}${exp(cs ? '' : '새로 시뮬레이션하면 입력한 조건의 결과와 함께, 서비스가 요금·개막 시기·기간·휴관 등을 바꿔 돌려 본 결과와 가장 유리한 조건이 표시됩니다.')}`);
+  const all = csRows(cs), strong = all.filter(x => !x.reference), levers = cs.levers || [], none = levers.filter(l => !l.effect);
+  const rec = cs.recommended_is_base ? null : cs.recommended, ref = cs.best_reference;
+  const head = !all.length ? con('이 공간은 과거 운영 사례가 적어 다른 운영 조건과 비교하기 어렵습니다.')
+    : con(`입력한 조건을 포함해 운영 조건을 바꾼 ${all.length + 1}가지 경우를 시뮬레이션했습니다. ${rec ? `가장 유리한 조건은 <em>${esc(rec.change || rec.label)}</em>(${fmtN(rec.visitors)}명)입니다.` : '<em>지금 입력한 조건</em>이 가장 유리합니다.'}`);
+  const refTxt = ref ? `<p class="ad4-tip"><b>참고 조건</b> ${esc(ref.change || ref.label)}일 때 ${fmtN(ref.visitors)}명(${chg(ref.change_pct)})으로 더 많게 나왔지만, 과거에 같은 조건으로 운영한 사례가 ${ref.support_rows}건뿐이라 추천에서는 뺐습니다.</p>` : '';
+  const noneTxt = none.length ? `<p class="ad4-tip"><b>바꿔도 결과가 거의 같은 조건</b> ${none.map(l => esc(l.name)).join(', ')} (예상 관람객 차이 2% 미만)</p>` : '';
+  const point = rec ? `${esc(rec.change || rec.label)} 방안을 우선 검토합니다(예상 관람객 ${fmtN(f.visitors)}명 → ${fmtN(rec.visitors)}명).${FEE_NOTE(rec.change)}`
+    : ref ? `지금 조건을 유지하되, ${esc(ref.change || ref.label)} 방안은 비슷한 과거 사례를 더 확인한 뒤 판단합니다.`
+    : !all.length ? '운영 조건 비교 대신 과거 유사 사례와 관객층별 홍보 전략을 참고해 판단합니다.' : '지금 조건을 유지합니다. 다른 운영 조건은 예상 관람객을 늘리지 못했습니다.';
+  return card('c-opt', T, `${head}${all.length ? condChart(cs, rec?.label) : ''}${exp(all.length ? '검은 막대는 지금 입력한 조건, 분홍(★)은 가장 유리한 조건입니다. 회색 \'참고\'는 과거에 같은 조건으로 운영한 사례가 적어 결과를 참고로만 보는 조건입니다.' : '')}${refTxt}${noneTxt}${dp(point)}`, { right: r });
+}
+
+/* ---------- ③ 관객층 분석 · 홍보 전략: 연령대별로 나눠 보여 줌 ---------- */
+/* 받침에 맞는 조사(이/가, 은/는, 을/를) */
+const josa = (w, pair) => { const c = String(w).trim().slice(-1).charCodeAt(0); const has = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : false; return w + (has ? pair[0] : pair[1]); };
+const ROLE_C = { '주요 방문층': 'hot', '방문이 적은 층': 'vio', '다른 시설보다 많이 찾음': 'hot', '다른 시설보다 덜 찾음': 'vio', '목표 관객': 'ok', '평균 수준': '' };
+const monthsTxt = () => { const sc = R.plan?.scenario || {}, a = sc.start_date ? +String(sc.start_date).slice(5, 7) : null, b = sc.end_date ? +String(sc.end_date).slice(5, 7) : a; return !a ? '' : a === b ? `${a}월` : `${a}~${b}월`; };   // 해를 넘기는 기간(12~4월)도 시작·끝 달로
+function ageRow(a, af, seg, tg) {
+  const me = af.age_share?.[a], ref = af.age_ref_share?.[a], d = af.age_detail?.[a], fw = af.facility_weekend_pct, mx = Math.max(...AGES6.map(x => Math.max(af.age_share?.[x] || 0, af.age_ref_share?.[x] || 0)), 1);
+  const topAge = AGES6.reduce((x, y) => ((af.age_share?.[y] || 0) > (af.age_share?.[x] || 0) ? y : x), AGES6[0]);
+  // 주요 방문층 = 전체 방문객 중 비율이 가장 높은 연령대. 다른 시설과의 비교는 별도 표시
+  const rel = nz(me) && nz(ref) ? (me >= ref * 1.15 ? '다른 시설보다 많이 찾음' : me <= ref * 0.85 ? '다른 시설보다 덜 찾음' : null) : null;
+  const role = a === topAge ? '주요 방문층' : tg.includes(a) ? '목표 관객' : rel || '평균 수준';
+  const ratio = nz(me) && nz(ref) && ref > 0 ? me / ref : null;
+  const why = ratio == null ? '' : ratio >= 1.15 ? `비슷한 시설보다 ${ratio.toFixed(1)}배 많이 찾아 <b>주요 방문층</b>입니다.` : ratio <= 0.85 ? `비슷한 시설의 ${Math.round(ratio * 100)}% 수준으로 <b>적게 찾는 층</b>입니다.` : '비슷한 시설과 비슷한 수준으로 찾습니다.';
+  const wk = d && nz(fw) ? (d.weekend_pct >= fw + 5 ? `주로 주말에 옴(방문의 ${d.weekend_pct}%가 주말)` : d.weekend_pct <= fw - 5 ? `평일에 많이 옴(주말 방문 ${d.weekend_pct}%)` : `평일·주말 고르게 옴`) : '';
+  const bar = (v, cls) => `<span class="ag5-b ${cls}"><i style="--w:${nz(v) ? v / mx * 100 : 0}%"></i><b>${nz(v) ? v.toFixed(1) + '%' : '-'}</b></span>`;
+  return `<div class="ag5 ${ROLE_C[role] || ''}"><div class="ag5-a"><b>${ageShort(a)}</b><span class="sg5-r">${role}</span>${a === topAge && tg.includes(a) ? '<span class="sg5-r">목표 관객</span>' : ''}${rel && role !== rel ? `<span class="ag5-top">${rel}</span>` : ''}</div>
+    <div class="ag5-g">${bar(me, 'me')}${bar(ref, 'ref')}</div>
+    <div class="ag5-t ag5-pct"><b>${nz(me) ? me.toFixed(1) + '%' : '-'}</b></div>
+    ${seg ? `<div class="ag5-s"><p><span>이 연령대는</span>${esc(seg.why)}</p><p><span>이렇게 알리세요</span>${esc(seg.strategy)}${(seg.channels || []).length ? ` <em>${seg.channels.map(esc).join(' · ')}</em>` : ''}${seg.timing ? ` <small>${esc(seg.timing)}</small>` : ''}</p>${seg.message ? `<p class="ag5-q">“${esc(seg.message)}”</p>` : ''}</div>` : ''}</div>`;
+}
+function audienceCardAD() {
+  const af = AD().audience_fit || {}, r = '', T = '관객층 분석 · 홍보 전략', fac = AD().facility?.name || '이 시설';
+  if (withheld(af)) return card('c-aud', T, `${con('관객층 분석은 표시하지 않습니다.')}${exp(LG_HOLD)}`, { right: r, cls: 'soft' });
+  if (af.status !== 'OK') return card('c-aud', T, naMsg('미제공', da(af.reason)), { cls: 'soft' });
+  const tg = (af.target_fit?.target || '').split(' ').filter(x => AGES6.includes(x)), st = af.strategy?.status === 'OK' ? af.strategy : null;
+  if (!af.age_share) return card('c-aud', T, `${con('이 결과는 연령대별 비중 비교 기능이 생기기 전에 저장된 결과입니다.')}${exp('새로 시뮬레이션하면 연령대별 방문 비중과 연령대별 홍보 전략이 표시됩니다.')}`, { right: r, cls: 'soft' });
+  const ref = af.reference_group || '같은 유형', mtx = monthsTxt(af.months);
+  const ranked = AGES6.filter(a => nz(af.age_share[a]) && nz(af.age_ref_share?.[a])).sort((x, y) => (af.age_share[y] / af.age_ref_share[y]) - (af.age_share[x] / af.age_ref_share[x]));
+  const top = AGES6.reduce((x, y) => ((af.age_share[y] || 0) > (af.age_share[x] || 0) ? y : x), AGES6[0]), rhi = ranked[0], low = ranked[ranked.length - 1];
+  const head = con(`기획 기간(${mtx}) ${esc(fac)} 방문객 중 <em>${ageShort(top)}</em> 비율이 ${af.age_share[top].toFixed(1)}%로 가장 높습니다.${rhi && rhi !== top ? ` 비슷한 시설과 비교하면 <em>${ageShort(rhi)}</em>${josa(ageShort(rhi), ['을', '를']).slice(ageShort(rhi).length)} 특히 많이 찾습니다.` : ''}`);
+  const basis = `<p class="ad4-read">기획 기간(${mtx}) 동안 ${esc(fac)} 방문객의 연령대 비율을 비슷한 시설(${esc(ref)}) 평균과 비교한 수치입니다. 방문객 비율이 가장 높은 연령대를 주요 방문층으로, 비슷한 시설보다 비율이 뚜렷이 높거나 낮은 연령대를 따로 표시했습니다.</p>`;
+  const segBy = Object.fromEntries((st?.segments || []).map(s => [s.age, s]));
+  const rows = `<div class="ag5-h"><span>연령대</span><span>막대: 전체 방문객 중 연령대 비율 (<i class="me"></i>이 시설 <i class="ref"></i>비슷한 시설 평균)</span><span>전체 방문객 중 비율</span></div>${AGES6.map(a => ageRow(a, af, segBy[a], tg)).join('')}`;
+  const point = st?.summary ? esc(st.summary) : top ? `주요 방문층인 ${josa(ageShort(top), ['이', '가'])} 많이 보는 경로로 먼저 알리고, 덜 찾는 ${ageShort(low)}에게는 따로 알릴 방법을 준비합니다.` : '연령대마다 소식을 주로 접하는 경로가 다르므로 홍보 경로를 나눠 준비합니다.';
+  return card('c-aud', T, `${head}${basis}<div class="ag5-l">${rows}</div>${!st ? exp('이번에는 연령대별 홍보 방법을 정리하지 못했습니다. 다시 시뮬레이션하면 표시됩니다.') : ''}${dp(point)}`, { right: r, cls: 'soft' });
+}
+
+/* ---------- ④ 과거 유사 사례 ---------- */
+/* 2026-11-29: 사례 이미지 표시는 뺐습니다(노트북 이전 시 외부 이미지 의존을 줄이기 위함). 사례 카드는 번호 · 흥행 여부 색으로 구분합니다. */
+function hitInfo(c, med) {
+  if (!nz(c.per_unit) || !nz(med) || med <= 0) return null;
+  const ratio = c.per_unit / med;
+  return { ratio, hit: ratio >= 1.3 ? true : ratio <= 0.7 ? false : null,
+    text: ratio >= 1.3 ? `비슷한 프로그램 평균(${fmtN(Math.round(med))}명)보다 관객이 ${times(ratio)} 많았던 흥행 사례입니다.`
+      : ratio <= 0.7 ? `비슷한 프로그램 평균(${fmtN(Math.round(med))}명)의 ${times(ratio)} 수준으로 관객이 적었습니다.` : `비슷한 프로그램 평균(${fmtN(Math.round(med))}명)과 비슷한 수준이었습니다.` };
+}
+function strip(cases, ours, unit) {
+  const vs = cases.map(c => c.per_unit).filter(nz); if (!vs.length) return '';
+  const all = [...vs, ...(nz(ours) ? [ours] : [])], mn = Math.min(...all), mx = Math.max(...all), W = 600, X = v => 30 + (v - mn) / ((mx - mn) || 1) * (W - 60);
+  /* 유사도 차이가 눈에 보이도록 이번 사례들 안에서 가장 낮은~높은 유사도를 양 끝으로 잡아 크기(반지름 7~22)·색(연보라→진한 남보라)을 벌림 */
+  const sims = cases.map(c => c.similarity || 0), sLo = Math.min(...sims), sHi = Math.max(...sims), tOf = v => sHi > sLo ? (v - sLo) / (sHi - sLo) : 1;
+  const mix = t => { const a = [212, 206, 246], b = [52, 36, 168]; return `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * t)).join(',')})`; };
+  const order = cases.map((c, i) => i).filter(i => nz(cases[i].per_unit)).sort((x, y) => (cases[y].similarity || 0) - (cases[x].similarity || 0));   // 큰 점 먼저 → 작은 점이 위에
+  const dotsS = order.map((i, k) => { const c = cases[i], t = tOf(c.similarity || 0);
+    return `<circle class="ad4-dot cs5-pt" tabindex="0" data-i="${i}" style="--d:${k * 90}ms" cx="${X(c.per_unit)}" cy="52" r="${(7 + t * 15).toFixed(1)}" fill="${mix(t)}" stroke="#fff" stroke-width="2"/>`; }).join('');
+  const legend = `<g transform="translate(${W / 2 - 70},104)"><text x="0" y="0" font-size="10.5" fill="#6B6878">유사도</text><circle cx="52" cy="-4" r="4" fill="${mix(0)}"/><text x="60" y="0" font-size="10.5" fill="#9A97A6">낮음</text><circle cx="98" cy="-4" r="7" fill="${mix(.5)}"/><circle cx="122" cy="-4" r="10" fill="${mix(1)}"/><text x="136" y="0" font-size="10.5" fill="#9A97A6">높음</text></g>`;
+  const me = nz(ours) ? `<g class="ad4-dot" style="--d:${cases.length * 90}ms"><circle cx="${X(ours)}" cy="52" r="16" fill="#E6007E" stroke="#fff" stroke-width="3"/><text x="${X(ours)}" y="18" text-anchor="${X(ours) > W - 110 ? 'end' : X(ours) < 110 ? 'start' : 'middle'}" font-size="13" font-weight="800" fill="#E6007E">현재 기획안 ${fmtN(ours)}명</text></g>` : '';
+  const uw = unit === '일평균' ? '하루 평균 관람객' : '회당 관람객';
+  return `<div class="cs5-strip"><svg viewBox="0 0 ${W} 120" width="100%" class="ad4-go ad4-strip" role="img" aria-label="비슷한 사례 ${uw}과 현재 기획안"><line x1="30" x2="${W - 30}" y1="52" y2="52" stroke="#DDD9EA" stroke-width="3" stroke-linecap="round"/>${dotsS}${me}${legend}
+    <text x="30" y="98" font-size="12" font-weight="700" fill="#6B6878">${fmtN(mn)}명</text><text x="30" y="110" font-size="10.5" fill="#9A97A6">가장 적은 사례</text>
+    <text x="${W - 30}" y="98" text-anchor="end" font-size="12" font-weight="700" fill="#6B6878">${fmtN(mx)}명</text><text x="${W - 30}" y="110" text-anchor="end" font-size="10.5" fill="#9A97A6">가장 많은 사례</text></svg>
+    <p class="cs5-cap">점 하나가 비슷한 과거 프로그램 하나이고, 오른쪽으로 갈수록 ${uw}이 많았던 사례입니다. 점이 크고 진할수록 현재 기획안과 더 비슷한 사례(아래 범례)이고, 분홍 점이 현재 기획안의 예상입니다.</p><div class="cs5-tip" role="tooltip" hidden></div></div>`;
+}
+const caseLi = (c, unit, med, kind, i = 0) => { const h = hitInfo(c, med), sim = Math.round((c.similarity || 0) * 100);
+  return `<li class="cs5 ${h?.hit ? 'is-hit' : h?.hit === false ? 'is-low' : 'is-mid'}"><span class="cs5-no" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><div class="cs5-b">
+    <div class="cs5-h"><b>${esc(c.title)}</b>${h?.hit ? '<span class="tag4 ok">흥행</span>' : h?.hit === false ? '<span class="tag4 yl">저조</span>' : ''}<span class="cs5-sim" title="이번 기획과의 유사도"><i><u style="width:${sim}%"></u></i><em>유사도 ${sim}%</em></span></div>
+    <p class="cs5-m">${esc(c.venue || '')} · ${String(c.start_date).slice(0, 4)}년 ${md(c.start_date)}${c.end_date && c.end_date !== c.start_date ? `~${md(c.end_date)}` : ''}${nz(c.sessions) ? ` · ${c.sessions}회` : ''} · ${unit} <b>${fmtN(c.per_unit)}명</b> · 총 ${fmtN(c.total_visitors)}명</p>
+    <p class="sim4-s"><span class="ad4-why">유사점</span>${[...(c.same || []), ...(c.content_reason ? [c.content_reason] : [])].map(t => `<span class="tag4 gr">${esc(t)}</span>`).join('') || '<span class="tag4 gr">주제·장르</span>'}${c.caution ? `<span class="tag4 yl">${esc(c.caution)}</span>` : ''}</p>
+    ${(() => { const info = c.info || {}, facts = ['출연', '관람 대상', '관람 연령', '요금'].filter(k => info[k]).map(k => `<span><b>${k}</b> ${esc(String(info[k]).slice(0, 60))}</span>`).join('') + (c.web_count ? `<span><b>참고 자료</b> 네이버 뉴스·블로그 ${c.web_count}건</span>` : '');
+      const rows = [['어떤 프로그램', c.subject], ['운영 특징', c.operation], ['관객 특징', c.audience], [h?.hit === false ? '관객이 적었던 이유' : '흥행 요소', c.factors], ['이번 기획 참고', c.takeaway]].filter(r => r[1]);
+      return `${facts ? `<p class="cs5-f">${facts}</p>` : ''}<div class="cs5-x${h?.hit ? ' on' : ''}">${h ? `<p class="cs5-r">${esc(h.text)}</p>` : ''}${rows.map(([k, v]) => `<p${k === '이번 기획 참고' ? ' class="cs5-k"' : ''}><span>${k}</span>${esc(v)}</p>`).join('')}</div>`; })()}
+  </div></li>`; };
+function bindStripTips(root, cases, unit) {
+  root.querySelectorAll('.cs5-strip').forEach(box => {
+    const tip = box.querySelector('.cs5-tip');
+    const show = el => { const c = cases[+el.dataset.i]; if (!c) return;
+      tip.innerHTML = `<b>${esc(c.title)}</b><span>${esc(c.venue || '')} · ${String(c.start_date).slice(0, 7).replace('-', '.')}</span><span>${unit} ${fmtN(c.per_unit)}명 · 유사도 ${Math.round((c.similarity || 0) * 100)}%</span>`;
+      const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(); tip.hidden = false;
+      tip.style.left = `${Math.max(0, Math.min(b.width - tip.offsetWidth, r.left - b.left + r.width / 2 - tip.offsetWidth / 2))}px`; tip.style.top = `${r.top - b.top - tip.offsetHeight - 8}px`; };
+    box.querySelectorAll('.cs5-pt').forEach(el => { el.addEventListener('mouseenter', () => show(el)); el.addEventListener('focus', () => show(el)); el.addEventListener('mouseleave', () => { tip.hidden = true; }); el.addEventListener('blur', () => { tip.hidden = true; }); });
+  });
+}
+function similarCardAD() {
+  const sc = AD().similar_cases || {}, f = AD().forecast || {}, r = '', T = '과거 유사 사례 비교', kind = AD().facility?.kind;
+  if (sc.status !== 'OK' || !(sc.cases || []).length) return card('c-sim', T, `${con('비교 가능한 과거 프로그램이 없습니다.')}${exp(esc(da(sc.reason || '')))}`);
+  const cs = sc.cases, unit = cs[0].unit === '하루 평균' ? '일평균' : '회당', med = median(cs.map(c => c.per_unit).filter(nz)), ours = f.daily_avg ?? f.visitors;
+  const cmp = nz(med) && nz(ours) ? (ours > med * 1.15 ? '보다 높게' : ours < med * 0.85 ? '보다 낮게' : '와 비슷한 수준으로') : '';
+  const hits = cs.filter(c => hitInfo(c, med)?.hit);
+  const adv = (sc.advice || []).filter(Boolean);
+  const point = adv.length ? `비슷한 과거 사례로 보아 이번 기획에서 검토해 볼 방향입니다.<ul class="ad4-adv">${adv.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+    : hits.length ? `흥행 사례 「${esc(hits[0].title)}」의 구성·시기를 이번 기획에 반영할지 검토합니다.` : cmp === '보다 높게' ? '이번 예측이 비슷한 사례보다 높습니다. 홍보·좌석 계획이 이 수준을 감당할 수 있는지 점검합니다.' : '비슷한 사례의 운영 방식을 참고해 기획을 보완합니다.';
+  return card('c-sim', T, `${con(`비슷한 과거 프로그램의 ${unit} 관람객은 보통 <em>${fmtN(Math.round(med))}명</em>이었습니다.${cmp ? ` 이번 기획은 이${cmp} 시뮬레이션되었습니다.` : ''}`)}${strip(cs, ours, unit)}
+    ${exp('점에 마우스를 올리면 어떤 프로그램인지 볼 수 있습니다.')}
+    <ul class="cs5-l">${cs.slice(0, 4).map((c, i) => caseLi(c, unit, med, kind, i)).join('')}</ul>${dp(point)}`, { right: r });
+}
+
+/* ---------- ⑤ 가상 관객 반응 ---------- */
+const AGE_COL = { '20대 미만': '#F5A524', '20대': '#7C6FE0', '30대': '#17A2A8', '40대': '#E6007E', '50대': '#3B82F6', '60대 이상': '#8D6E63' };
+const avatar = (p, i) => { const c = AGE_COL[p.age] || ['#7C6FE0', '#17A2A8', '#E6007E', '#3B82F6', '#F5A524'][i % 5];
+  return `<span class="av5" style="--c:${c}" aria-hidden="true"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="var(--c)"/><circle cx="20" cy="16" r="7" fill="#fff" opacity=".95"/><path d="M7 36c1.5-8 6.6-12 13-12s11.5 4 13 12z" fill="#fff" opacity=".95"/></svg></span>`; };
+/* '무엇이 바뀌면 오겠나' 답을 주제로 묶음(AI interview_split.LEVER_THEMES 와 같은 키워드) */
+const LEVER_THEMES = [['요금·할인', ['입장료', '무료', '할인', '비용', '가격', '요금', '부담']], ['전시·공연 내용 소개', ['소개', '내용', '대표', '이야기', '설명', '작품', '후기']],
+  ['체험·연계 프로그램', ['체험', '프로그램', '굿즈', '이벤트', '해설', '강연']], ['교통·접근성', ['교통', '거리', '가기 편', '가까', '주차', '동선']],
+  ['시간·일정', ['시간', '주말', '저녁', '주중', '야간', '평일']], ['함께 갈 사람', ['친구', '가족', '아이', '함께', '같이', '연인']]];
+const NONE_RE = /특별히 없음|특별한 걸림돌 없음|^없음$/;
+function ivData() {   // 인터뷰 블록(백엔드 품질 검사 통과분)만으로 응답자 카드·집계를 만든다
+  const iv = V.blk('interview');
+  if (!(iv && iv.status === 'COMPLETED' && iv.meaningful !== false)) return null;
+  const people = (iv.answers || []).filter(a => a.comment).map(a => ({ who: [a.age ? ageShort(a.age) : '', a.sex || ''].filter(Boolean).join(' '), age: a.age, sex: a.sex,
+    group: { '가겠다': '긍정', '안 가겠다': '부정', '잘 모르겠다': '망설임' }[a.intent] || (a.interest >= 4 ? '긍정' : a.interest <= 2 ? '부정' : '망설임'), intent: a.intent, interest: a.interest,
+    barrier: NONE_RE.test(a.barrier || '') ? null : a.barrier, channel: a.channel, comment: a.comment, change: NONE_RE.test(a.would_change_mind || '') ? null : a.would_change_mind }));
+  const cnt = k => people.reduce((o, p) => (p[k] ? { ...o, [p[k]]: (o[p[k]] || 0) + 1 } : o), {});
+  const themes = {};
+  people.forEach(p => LEVER_THEMES.forEach(([name, keys]) => { if (p.change && keys.some(k => p.change.includes(k))) themes[name] = (themes[name] || 0) + 1; }));
+  const ints = people.map(p => p.interest).filter(nz);
+  return { n: iv.n_personas, people, stats: { n: people.length, group: cnt('group'), barrier: cnt('barrier'), channel: cnt('channel'), lever_themes: themes,
+    interest_mean: ints.length ? ints.reduce((x, y) => x + y, 0) / ints.length : null, levers: people.map(p => p.change).filter(Boolean).slice(0, 8) } };
+}
+const BARRIER_TIP = { '비용': '할인·패키지 요금 또는 무료 연계 프로그램', '거리': '교통 안내·주변 연계 동선', '시간': '평일 저녁·주말 회차 조정', '관심': '대표 작품·출연자를 앞세운 홍보 메시지', '정보': '온라인·SNS 사전 안내' };
+const LEVER_TIP = { '요금·할인': '조기 예매·동반 할인 등 요금 혜택', '전시·공연 내용 소개': '대표 작품·핵심 이야기를 담은 사전 소개 콘텐츠', '체험·연계 프로그램': '체험·해설 등 연계 프로그램', '교통·접근성': '교통·동선 안내', '시간·일정': '방문하기 쉬운 시간대 회차·운영', '함께 갈 사람': '가족·친구 동반 패키지' };
+const topOf = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]);
+const miniBars = (o, n, tone) => { const e = topOf(o).slice(0, 4); return e.length ? `<div class="iv5-bars">${e.map(([k, v]) => `<div><span>${esc(k)}</span><i class="${tone}" style="--w:${Math.round(v / n * 100)}%"></i><b>${v}명</b></div>`).join('')}</div>` : '<p class="c4-f">해당 응답 없음</p>'; };
+const person = (p, i) => `<figure class="iv5-p ${p.group === '긍정' ? 'pos' : p.group === '부정' ? 'neg' : 'mid'}">${avatar(p, i)}<div><figcaption><b>${esc(p.who || `가상 관객 ${i + 1}`)}</b><span class="iv5-g">${esc(p.intent || p.group)}</span></figcaption>
+  <blockquote>${esc(p.comment)}</blockquote>${p.group !== '긍정' && p.barrier ? `<p class="iv5-t">망설이는 이유 · ${esc(p.barrier)}</p>` : ''}${p.change ? `<p class="iv5-t c">이런 점이 있으면 방문 · ${esc(p.change)}</p>` : ''}</div></figure>`;
+function interviewSplitAD() {
+  const d = ivData(), r = '', tagIV = '<span class="tag4 vio">AI 가상 응답</span>', T = '가상 관객 반응';
+  if (!d) { const iv = V.blk('interview'); const why = IV_REASON[iv?.reason_code] || da(iv?.reason) || '가상 인터뷰를 실행하지 않았습니다.'; return card('c-iv', T, `${con('이번 시뮬레이션에는 가상 관객 반응이 없습니다.')}${exp(why)}`, { right: tagIV, cls: 'soft' }); }
+  const s = d.stats, n = s.n || d.people.length, G = s.group || {}, b = topOf(s.barrier)[0], lv = topOf(s.lever_themes)[0];
+  const head = con(`가상 관객 ${n}명 중 <em>긍정 ${G['긍정'] || 0}명</em> · 망설임 ${G['망설임'] || 0}명 · 부정 ${G['부정'] || 0}명입니다.${b ? ` 가장 많이 꼽힌 망설임 이유는 '${esc(b[0])}'(${b[1]}명)입니다.` : ''}`);
+  const stack = `<div class="iv5-stack ad4-go" role="img" aria-label="참여 의향 분포">${['긍정', '망설임', '부정'].map(k => (G[k] ? `<i class="${k === '긍정' ? 'pos' : k === '부정' ? 'neg' : 'mid'}" style="--w:${G[k] / n * 100}%"><em>${k} ${G[k]}</em></i>` : '')).join('')}</div>`;
+  const panel = (t, html) => `<div class="iv5-k"><p class="ad4-sub">${t}</p>${html}</div>`;
+  const insights = `<div class="iv5-ins">${panel('방문을 망설이는 이유', miniBars(s.barrier, n, 'neg'))}${panel('이런 점이 있으면 가 보겠다는 응답', miniBars(s.lever_themes, n, 'pos'))}${panel('전시·공연 소식을 접하는 경로', miniBars(s.channel, n, 'vio'))}</div>`;
+  const by = g => d.people.filter(p => p.group === g);
+  const col = (g, t) => `<div class="iv5-c"><p class="ad4-sub">${t} <small>${by(g).length}명</small></p>${by(g).slice(0, 2).map((p, i) => person(p, d.people.indexOf(p))).join('') || '<p class="c4-f">해당 응답 없음</p>'}</div>`;
+  const tip = lv ? LEVER_TIP[lv[0]] : b ? BARRIER_TIP[Object.keys(BARRIER_TIP).find(k => b[0].includes(k))] : null;
+  const point = lv && tip ? `가상 관객 ${n}명 중 ${lv[1]}명이 '${esc(lv[0])}' 같은 점이 있으면 가 보겠다고 답했습니다. ${tip}을 운영 계획과 홍보에 반영하는 방안을 검토합니다.` : tip ? `가장 많이 꼽힌 망설임 이유는 '${esc(b[0])}'입니다. ${tip}을 검토합니다.` : '대표 응답을 홍보 문구 점검에 활용합니다.';
+  return card('c-iv', T, `${head}${stack}${insights}<div class="iv5-cols">${col('긍정', '긍정 반응')}${col('망설임', '망설임')}${col('부정', '부정 반응')}</div>
+    ${exp(`이 시설 방문객의 연령·성별·거주지 구성에 맞춰 만든 가상 관객${n ? ` ${n}명` : ''}의 반응입니다. 실제로도 한 사람이 특정 전시·공연을 보러 갈 가능성은 높지 않아 망설임·부정 응답이 많은 것이 일반적입니다. 응답 비율보다 망설이는 이유와 방문 계기를 기획에 활용합니다.`)}${dp(point)}`, { right: `${tagIV}${r}`, cls: 'soft' });
+}
+function renderMoreAD() {
+  const hint = document.querySelector('#s-more p'); if (hint) hint.hidden = true;   // '자세히 보기' 버튼을 없앴으므로 안내 문구도 숨김
+  const cells = [['w12', audienceCardAD()], ['w12', similarCardAD()], ['w12', interviewSplitAD()]];
+  $('moreGrid').innerHTML = cells.map(([w, h]) => `<div class="${w}">${h}</div>`).join('');
+  const cs = AD().similar_cases?.cases || [], unit = cs[0]?.unit === '하루 평균' ? '일평균' : '회당';
+  bindStripTips($('moreGrid'), cs, unit);
+  requestAnimationFrame(animateIn);
+}
+
+/* ---------- 자세히 보기(상세 설명) ---------- */
+const P = t => `<p class="m4-n">${t}</p>`;
+const AD_DETAIL = {
+  'ad-total': () => {
+    const a = AD(), f = a.forecast || {}, [lo, hi] = f.range_80 || [], val = a.model?.validation || {}, yrs = Object.keys(val.years || {}), ape = val.median_ape || [];
+    const bars = yrs.map((y, i) => `<div><span class="l">${esc(y.replace('(KOPIS)', ''))}년</span><span class="bar4"><i style="width:${Math.min(100, (ape[i] || 0) * 200)}%"></i></span><b>${nz(ape[i]) ? Math.round(ape[i] * 100) + '%' : '—'}</b><small>${N0(val.years[y])}건</small></div>`).join('');
+    const [lo5, hi5] = Array.isArray(f.range_50) ? f.range_50 : [], two = nz(lo5) && nz(hi5);   // 2026-12-01 두 겹 범위(있을 때만)
+    return ['시뮬레이션 결과', '예상 관람객 상세', sec('요약', kpis([['기준 예측', `${fmtN(f.visitors)}명`, null, 'hot'], two && ['가능성 높은 범위', `${fmtN(lo5)}~${fmtN(hi5)}명`], ['보수적 예측', `${fmtN(lo)}명`], ['낙관적 예측', `${fmtN(hi)}명`], f.operating_days > 1 && ['일평균', `${fmtN(f.daily_avg)}명`]]))
+      + sec('예측 범위 활용', P(`같은 조건으로 10회 운영하면 ${two ? `약 5회는 ${fmtN(lo5)}명~${fmtN(hi5)}명(가능성 높은 범위), ` : ''}약 8회는 ${fmtN(lo)}명~${fmtN(hi)}명 사이의 결과가 나옵니다. 좌석 판매 목표·안내 인력·홍보물 수량은 ${two ? `가능성 높은 범위(${fmtN(lo5)}~${fmtN(hi5)}명) 안에서 ` : ''}기준 예측(${fmtN(f.visitors)}명)에 맞추고, 대기 공간·추가 회차 등은 낙관적 예측(${fmtN(hi)}명)을 기준으로 사전 준비합니다. 최소 운영 계획(손익 점검)은 보수적 예측(${fmtN(lo)}명)으로 검토합니다.`))
+      + sec('입력 조건', `<table class="ad4-tb"><tbody><tr><td>공간</td><td>${esc(a.facility?.name || '')} ${esc(a.facility?.venue || '')}</td></tr><tr><td>테마</td><td>${esc(a.inputs?.theme || '')}</td></tr>
+          <tr><td>인지도</td><td>${esc(a.inputs?.recognition_text || '')} <small>${/자동 라벨/.test(a.inputs?.recognition_source || '') ? '프로그램명으로 자동 판단' : '판단 정보 없음(기본)'}</small></td></tr><tr><td>시간대</td><td>${esc(a.inputs?.time_slot || '')}</td></tr>
+          <tr><td>요금</td><td>${a.inputs?.paid ? '유료' : '무료'}</td></tr><tr><td>기간 · 운영일</td><td>${a.inputs?.period_days}일 중 ${a.inputs?.operating_days}일 운영</td></tr></tbody></table>`)
+      + (bars ? sec('다른 해 실제 기록으로 정확도 확인', `<div class="hb4">${bars}</div>` + P('2025년 기록으로 만든 시뮬레이터로 다른 해에 실제 열렸던 프로그램의 관람객을 예측해 실제와 비교했습니다. 막대는 예측이 실제와 보통 몇 % 차이 났는지이며, 낮을수록 정확합니다.')) : '')
+      + sec('계산 방법', P(`2025년 실제 관람 기록을 바탕으로 한 시뮬레이터가 이번 기획의 공간·테마·인지도·기간·시간대·요금과 그 시기 시설 방문객 특성을 함께 반영해 계산했습니다.${nz(a.facility?.n_train) && a.facility.n_train < 15 ? ` 이 공간의 2025년 운영 기록은 ${a.facility.n_train}건으로 적어 결과의 폭이 넓습니다.` : ''}`) + `<p class="m4-n ad4-lic">${esc(a.model?.license || 'Built with PriorLabs-TabPFN')}</p>`)];
+  },
+  'ad-opt': () => {
+    const cs = AD().condition_search;
+    if (!cs || cs.status !== 'OK') return ['운영 조건', '운영 조건 시뮬레이션', P('이 결과에는 운영 조건 시뮬레이션이 없습니다. 새로 시뮬레이션하면 입력 조건과 함께 다른 운영 조건의 결과가 표시됩니다.')];
+    const rows = csRows(cs), rec = cs.recommended_is_base ? null : cs.recommended;
+    const tr = r => `<tr${r.label === rec?.label ? ' class="cur"' : ''}><td>${esc(r.lever_name || '')}</td><td>${esc(r.change || r.label)}${r.reference ? ' <small>참고</small>' : ''}</td><td>${fmtN(r.visitors)}명</td><td>${fmtN(r.range_80?.[0])}~${fmtN(r.range_80?.[1])}</td><td>${chg(r.change_pct)}</td><td>${r.support_rows ? `${r.support_rows}건` : '-'}</td></tr>`;
+    return ['운영 조건', '운영 조건 시뮬레이션', sec('조건별 시뮬레이션 결과', `<table class="ad4-tb"><thead><tr><th>항목</th><th>바꾼 조건</th><th>예상 관람객</th><th>결과 범위</th><th>변화</th><th>같은 조건 과거 사례</th></tr></thead><tbody>
+        <tr><td>-</td><td>지금 입력한 조건</td><td>${fmtN(cs.base.visitors)}명</td><td>${fmtN(cs.base.range_80?.[0])}~${fmtN(cs.base.range_80?.[1])}</td><td>-</td><td>-</td></tr>${rows.map(tr).join('')}</tbody></table>`
+        + P("'참고'는 과거에 같은 조건으로 운영한 사례가 적은 조건으로, 추천 대상에서는 뺍니다."))
+      + sec('조건별 영향 크기', `<div class="hb4">${(cs.levers || []).map(l => `<div><span class="l">${esc(l.name)}</span><span class="bar4"><i style="width:${Math.min(100, l.max_abs_change_pct * 3)}%"></i></span><b>${l.max_abs_change_pct.toFixed(1)}%</b><small>${l.effect ? `가장 유리: ${esc(l.best_label)}` : '차이 거의 없음'}</small></div>`).join('')}</div>`
+        + P('막대는 그 조건을 바꿨을 때 예상 관람객이 가장 크게 달라진 폭입니다. 2% 미만이면 결과가 거의 같은 것으로 봅니다.'))
+      + sec('추천 기준', P("예상 관람객이 가장 많은 조건을 고르고, 같으면 결과의 폭이 좁고 바꾸는 조건이 적은 쪽을 고릅니다. 효과가 있는 조건이 둘 이상이면 각각의 가장 유리한 조건을 합친 '추천 조건 조합'도 함께 시뮬레이션합니다. 공간(홀) 변경은 홀 규모와 프로그램 성격의 차이가 섞여 있어 비교하지 않았습니다."))
+      + sec('참고', P('과거 운영 사례의 경향을 바탕으로 한 비교 결과이며, 실제로 조건을 바꿨을 때의 효과를 보장하지는 않습니다. 비용·인력 등 운영 여건과 함께 판단합니다.'))];
+  },
+  'ad-aud': () => {
+    const af = AD().audience_fit || {};
+    if (af.status !== 'OK') return ['관객층', '관객층 분석 · 홍보 전략', P(withheld(af) ? LG_HOLD : esc(da(af.reason || '')))];
+    const st = af.strategy?.status === 'OK' ? af.strategy : null, ref = af.reference_group || '같은 유형';
+    const pair = (title, me, rf) => { const ks = Object.keys(me || {}).filter(k => nz(me[k])); if (!ks.length) return ''; const mx = Math.max(...ks.map(k => Math.max(me[k], rf?.[k] || 0)), 1);
+      return sec(title, `<div class="ag5-l">${ks.map(k => `<div class="ag5 mini"><div class="ag5-a"><b>${esc(k)}</b></div><div class="ag5-g"><span class="ag5-b me"><i style="--w:${me[k] / mx * 100}%"></i><b>${me[k].toFixed(1)}%</b></span><span class="ag5-b ref"><i style="--w:${nz(rf?.[k]) ? rf[k] / mx * 100 : 0}%"></i><b>${nz(rf?.[k]) ? rf[k].toFixed(1) + '%' : '-'}</b></span></div></div>`).join('')}</div>`); };
+    const segs = st ? sec('연령대별 홍보 방법과 근거', st.segments.map(s => `<div class="sg5 ${ROLE_C[s.role] || ''}"><div class="sg5-h"><span class="sg5-r">${esc(s.role)}</span><b>${esc(s.label)}</b></div><p class="sg5-w"><span>이 연령대는</span>${esc(s.why)}</p><p class="sg5-s"><span>이렇게 알리세요</span>${esc(s.strategy)}</p>${s.evidence ? `<p class="sg5-e">근거(2025 국민문화예술활동조사): 소식을 접하는 경로 ${esc(s.evidence.channels || '-')} / 관람을 망설이는 이유 ${esc(s.evidence.barriers || '-')} / 주로 보는 시간 ${esc(s.evidence.times || '-')}${s.evidence.companions ? ` / 동반 ${esc(s.evidence.companions)}` : ''}</p>` : ''}</div>`).join('')) : '';
+    return ['관객층', '관객층 분석 · 홍보 전략', pair('연령대별 방문 비중 (분홍 이 시설 · 회색 ' + esc(ref) + ' 평균)', af.age_share, af.age_ref_share)
+      + pair('가구 형태별 방문 비중', af.household_share, af.household_ref_share) + pair('성별 · 거주지 · 국적', af.other_share, af.other_ref_share) + segs
+      + sec('어떻게 알아냈나요', P(`기획 기간과 같은 달(${monthsTxt(af.months)})에 이 시설을 찾은 사람들의 연령·성별·가구 형태를 비슷한 시설(${esc(ref)}) 평균과 비교했습니다(LG U+ 이동통신 자료). 2025년 열두 달 동안 연령대 순서가 거의 바뀌지 않아 한때의 현상이 아닌 꾸준한 특징으로 보았습니다. 시설 전체 방문객 기준이라 이 기획안의 실제 관객과는 다를 수 있습니다. 홍보 방법은 문화체육관광부 2025 국민문화예술활동조사에서 연령대별로 공연·전시 소식을 어디서 접하는지, 무엇 때문에 망설이는지, 언제 주로 보는지를 참고해 정리했습니다.`))];
+  },
+  'ad-sim': () => {
+    const sc = AD().similar_cases || {}, f = AD().forecast || {}, cs = sc.cases || [], unit = cs[0]?.unit === '하루 평균' ? '일평균' : '회당', med = median(cs.map(c => c.per_unit).filter(nz)), kind = AD().facility?.kind;
+    setTimeout(() => bindStripTips(document.querySelector('.m4') || document, cs, unit), 0);
+    return ['과거 사례', '과거 유사 사례 비교', sec('이번 기획과 비교', strip(cs, f.daily_avg ?? f.visitors, unit).replace('ad4-go', 'ad4-go in'))
+      + sec('사례별 성과 분석과 참고 사항', `<ul class="cs5-l">${cs.map((c, i) => caseLi(c, unit, med, kind, i)).join('')}</ul>`)
+      + sec('사례를 고른 방법', P('이번 기획보다 먼저 끝난 프로그램 가운데 주제·장르가 비슷한 것을 가장 중요하게 보고, 같은 시설·공간·시기·일정이면 유사도를 더했습니다(유사도 100% = 모든 항목이 같음). 같은 작품의 재공연·재전시는 뺐습니다. 흥행·저조는 함께 뽑힌 사례들의 중간값과 비교해 정했으며, 관람객 수는 모두 공개된 실제 기록입니다.')
+        + P('사례 운영 정보(출연·요금·관람 대상): 서울특별시 서울문화포털(공공누리 제1유형), 공연예술통합전산망(KOPIS).'))];
+  },
+  'ad-iv': () => {
+    const d = ivData(); if (!d) return ['가상 관객', '가상 관객 반응', P('가상 인터뷰 결과가 없습니다.')];
+    const s = d.stats, n = s.n || d.people.length;
+    return ['가상 관객', '가상 관객 반응', sec('응답 요약', kpis([['긍정', `${s.group?.['긍정'] || 0}명`], ['망설임', `${s.group?.['망설임'] || 0}명`], ['부정', `${s.group?.['부정'] || 0}명`], nz(s.interest_mean) && ['관심도 평균', `${(+s.interest_mean).toFixed(1)} / 5`]]))
+      + sec('방문을 망설이는 이유', miniBars(s.barrier, n, 'neg')) + sec('이런 점이 있으면 가 보겠다는 응답', miniBars(s.lever_themes, n, 'pos') + ((s.levers || []).length ? `<ul class="iv5-lv">${s.levers.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''))
+      + sec('전시·공연 소식을 접하는 경로', miniBars(s.channel, n, 'vio'))
+      + sec('전체 응답', `<div class="iv5-all">${d.people.map((p, i) => person(p, i)).join('')}</div>`)
+      + sec('분석 방법', P('이 시설을 찾는 사람들의 연령·성별·거주지 구성(LG U+)에 맞춰 가상 관객을 구성하고, 같은 성·연령 서울시민의 실제 문화생활 설문 응답과 평소 방문 가능성을 반영해 기획안에 대한 반응을 들었습니다. 관객 수를 맞히는 용도가 아니라, 방문 계기와 망설이는 이유를 미리 점검하는 용도입니다.'))];
+  }
+};
+const RAIL_AD = [
+  ['s-sum', '예상', 'sum', null, '예상 관람객 · 목표 대비 시뮬레이션'],
+  ['c-opt', '운영 조건', 'rec', null, '운영 일정 안 비교 · 가장 유리한 안'],
+  ['c-aud', '관객층', 'who', null, '연령대별 방문 비율 · 홍보 방법'],
+  ['c-sim', '과거 사례', 'win', null, '비슷한 과거 프로그램 · 흥행 요소'],
+  ['c-iv', '관객 반응', 'iv', null, '가상 관객 긍정·망설임·부정 반응'],
+  ['s-note', '참고', 'note', null, '참고 사항']
+];
+
+let RAIL = null;   // enterResult 에서 RAIL_V32 또는 RAIL_AD 로 정함
 
 /* ---------- 왼쪽 메뉴 ---------- */
 const IC = {
@@ -663,7 +1138,7 @@ const IC = {
   note: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>'
 };
 /* 메뉴 한 칸 = 카드 한 개. 요약·주의는 그 자리로 이동, 나머지는 상세 창을 엽니다 */
-const RAIL = [
+const RAIL_V32 = [
   ['s-sum', '결과', 'sum', null, '예상 관람객 · 80% 범위 · 목표 달성 수치'],
   ['c-dec', 'AI 종합 판단', 'dec', 'decision', '질문별 판단 · 근거 출처'],
   ['c-reg', '지역', 'reg', 'region', '거주 지역별 비율 · 홍보 공백 지역'],
@@ -683,6 +1158,7 @@ IC.dur = '<path d="M4 12h16M4 12l3-3M4 12l3 3M20 12l-3-3M20 12l-3 3"/>';
 IC.tgt = '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>';
 IC.exp = '<path d="M5 19V9M10 19V5M15 19v-7M20 19v-11"/>';
 function renderRail() {
+  if (RAIL === RAIL_AD) RAIL = RAIL_AD.filter(([id]) => document.getElementById(id));   // 이번 결과에 있는 기능만 메뉴에
   $('rnav').innerHTML = RAIL.map(([id, t, ic, , tip], i) => `<li><a href="#${id}" data-i="${i}" data-tip="${esc(tip)}" aria-label="${esc(t)} — ${esc(tip)}"${i ? '' : ' aria-current="true"'}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]}</svg><span>${t}</span></a></li>`).join('');
 }
 /* 직접 만든 부드러운 스크롤: 브라우저 기본(smooth)보다 느리고 일정한 속도 */
@@ -700,6 +1176,16 @@ function slideTo(top, ms) {
     setTimeout(end, dur + 400);   // 탭 전환·애니메이션 멈춤에도 상세 창은 꼭 열리게
   });
 }
+const absTop = e => { const m = getComputedStyle(e).transform, ty = m && m !== 'none' ? new DOMMatrixReadOnly(m).m42 : 0; return e.getBoundingClientRect().top + scrollY - ty; };   // 등장 애니메이션(transform)과 무관한 실제 위치
+/* 스크롤 위치 따라 메뉴 표시: 화면 위쪽 35% 선을 지난 마지막 기능을 현재 위치로 (메뉴로 이동하는 동안은 고정) */
+let spyLock = false, spyRaf = 0;
+addEventListener('scroll', () => { if (spyRaf) return; spyRaf = requestAnimationFrame(() => { spyRaf = 0;
+  if (spyLock || !RAIL || $('v-result').hidden || $('resBody').hidden) return;
+  const line = innerHeight * 0.35, atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  let cur = 0; RAIL.forEach(([id], i) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= line) cur = i; });
+  if (atEnd) cur = RAIL.length - 1;
+  $('rnav').querySelectorAll('a').forEach((x, i) => x.setAttribute('aria-current', String(i === cur)));
+}); }, { passive: true });
 /* 말풍선: nav 가 스크롤 영역이라 화면 고정 위치로 띄움 */
 const tipEl = document.createElement('div'); tipEl.className = 'side4-tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl);
 const showTip = a => { if (!a) return tipEl.classList.remove('on'); const r = a.getBoundingClientRect(), [, t, , m] = RAIL[+a.dataset.i];
@@ -715,10 +1201,13 @@ $('rnav').addEventListener('click', e => {
   const key = typeof m === 'function' ? m() : m, el = document.getElementById(id);
   /* 카드 위치로 부드럽게 이동 → 도착하면 상세 창 (요약·주의는 이동만) */
   if (!el) return key && openModal(key);
-  const top = Math.max(0, el.getBoundingClientRect().top + scrollY - (key ? Math.max(24, (innerHeight - el.offsetHeight) / 2) : 24));
+  el.classList.add('ax5-in');   // 아직 안 나타난 카드도 바로 표시
+  const top = Math.max(0, absTop(el) - (key ? Math.max(24, (innerHeight - el.offsetHeight) / 2) : 24));
   /* 천천히 이동 (약 1초, 부드럽게 감속) → 카드 강조 → 잠깐 뒤 상세 창 */
+  spyLock = true;
   slideTo(top, key ? 1000 : 900).then(() => {
-    if (!key) return;
+    spyLock = false;
+    if (!key) { if (el.classList.contains('c4')) { el.classList.remove('flash4'); void el.offsetWidth; el.classList.add('flash4'); } return; }
     el.classList.remove('flash4'); void el.offsetWidth; el.classList.add('flash4');
     setTimeout(() => openModal(key), reduce ? 0 : 450);
   });
@@ -885,7 +1374,7 @@ const hasData = id => ({ region: () => LG(), segments: () => V.blk('segments')?.
   weekday: () => V.blk('weekday_contribution')?.rows?.length, explain: () => V.blk('explain')?.drivers?.length, interview: () => V.blk('interview')?.status !== undefined ? V.blk('interview').status === 'COMPLETED' && V.blk('interview').meaningful !== false : !!V.blk('interview'), decision: () => V.blk('decision_card')?.rows?.length, plan: () => RP(), checks: () => V.blk('checks')?.items?.length }[id] || (() => true))();
 const AI_MODAL = ['windows', 'duration', 'weekday', 'explain', 'segments'];
 function openModal(id) {
-  const f = DETAIL[id]; if (!f) return;
+  const f = DETAIL[id] || AD_DETAIL[id]; if (!f) return;   // AD_DETAIL: 채택안 카드 상세
   let k, t, body, badge = '';
   if (!hasData(id)) { const [key, title] = NEED[id] || [id, '자세히']; [k, t, body] = ['현재 미지원', title, naBody(key) + '<p class="m4-n">데이터 제공 시 상세 내용이 표시됩니다.</p>']; }
   else { try { [k, t, body, badge = ''] = f(); } catch (e) { console.error(e); [k, t, body] = ['', '자세히', empty('상세 내용을 표시하지 못했습니다', '')]; } }

@@ -8,6 +8,7 @@ import { errText, errCode } from '../errors.js';
 import { INPUT, scenarioInputIssues, applyPlanningWindow, feeActive, feeMissing } from '../core.js';
 import { getInputPolicy } from '../api.js';
 import { parseInputPolicy, aiOptionsIssues } from '../input-policy.js';
+import { venuesOf, GENRE_GROUPS, genreCode } from '../venues.js';
 const codeLike = t => /^[A-Z0-9_]{6,}$/.test(String(t || ''));   // 서버 내부 코드처럼 보이면 그대로 쓰지 않음
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -27,6 +28,7 @@ function detailLine(d) {
   return `<small class="fac-d">${sup} · ${cov}</small>`;
 }
 function renderPlace() {
+  $('pfac').value = S.place?.facility_id || '';
   const p = S.place; if (!p) { $('placeCard').innerHTML = ''; $('okBadge').hidden = true; return; }
   $('okBadge').hidden = false; srch.value = p.name;
   const sup = S.placeDetail && !S.placeDetail.error ? S.placeDetail.supported : null;
@@ -63,7 +65,21 @@ function openAc(list, q) {
   ac.hidden = false; srch.setAttribute('aria-expanded', 'true'); srch.removeAttribute('aria-activedescendant');
 }
 function closeAc() { ac.hidden = true; srch.setAttribute('aria-expanded', 'false'); srch.removeAttribute('aria-activedescendant'); }
-function pick(i) { S.place = acList[i]; closeAc(); renderPlace(); renderSum(); loadDetail(); }
+function pick(i) { S.place = acList[i]; S.venue = ''; closeAc(); renderPlace(); renderVenue(); renderSum(); loadDetail(); }
+/* 채택안: 홀(공간)이 있는 시설만 홀 선택 목록을 보여 줌. 없으면 숨기고 값도 비움 */
+function renderVenue() {
+  const v = venuesOf(S.place?.facility_id), sel = $('pvenue');
+  $('venueWrap').hidden = !v; $('pvenueReq').hidden = !v?.required;
+  if (!v) { S.venue = ''; sel.innerHTML = ''; return; }
+  if (S.venue && !v.list.includes(S.venue)) S.venue = '';
+  sel.innerHTML = `<option value="">${v.required ? '홀을 선택하세요' : '자동 (테마에 맞춤)'}</option>` + v.list.map(n => `<option value="${esc(n)}"${n === S.venue ? ' selected' : ''}>${esc(n)}</option>`).join('');
+}
+const EXH_VENUES = ['한가람미술관', '서예박물관', '전시실(특별전·기획전)'];
+$('pvenue').addEventListener('change', e => {
+  S.venue = e.target.value;
+  if (S.venue && !S.genre && EXH_VENUES.includes(S.venue)) { S.genre = '단체전·기획전'; S.etype = 'EXHIBITION'; renderThemes(); }   // 전시 공간이면 기본 유형(바꿀 수 있음)
+  renderSum();
+});
 let tq;
 srch.addEventListener('input', () => { $('okBadge').hidden = true; clearTimeout(tq); tq = setTimeout(() => search(srch.value.trim()), 150); });
 srch.addEventListener('focus', () => { srch.select(); search(''); });
@@ -82,8 +98,24 @@ srch.addEventListener('blur', () => setTimeout(() => { closeAc(); if (S.place &&
 const CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 const radioChips = (list, isOn) => list.map(t => `<button type="button" class="pchip" role="radio" data-c="${t.code}" aria-checked="${isOn(t.code)}" aria-pressed="${isOn(t.code)}">${CHK}${t.label}</button>`).join('');
 function renderThemes() {
-  $('themes').innerHTML = `<div class="chips">${radioChips(OPT.o.event_types, c => S.etype === c)}</div>`;
+  /* 채택안: 세부 유형 선택 상자(공연·전시·교육·체험 묶음). 고른 값의 묶음이 계약 event_type 이 됨 */
+  $('petype').innerHTML = `<option value="">테마를 선택하세요</option>` + GENRE_GROUPS.map(g => `<optgroup label="${esc(g.label)}">${g.list.map(n => `<option value="${esc(n)}"${n === S.genre ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
+  $('themes').innerHTML = `<div class="chips">${radioChips(OPT.o.event_types || [], c => S.etype === c)}</div>`;
 }
+$('petype').addEventListener('change', e => { S.genre = e.target.value; if (S.genre) S.etype = genreCode(S.genre); renderSum(); });
+/* 채택안: 문화시설 선택 상자 — 백엔드 시설 목록(지원 시설)으로 채움 */
+async function loadFacilitySelect() {
+  try {
+    const { facilities } = await getFacilities('');
+    facList = facilities;
+    $('pfac').innerHTML = '<option value="">시설을 선택하세요</option>' + facilities.map(f => `<option value="${esc(f.facility_id)}"${f.facility_id === S.place?.facility_id ? ' selected' : ''}>${esc(f.name)}</option>`).join('');
+  } catch (e) { toast(`시설 목록을 불러오지 못했습니다. ${errText(e)[0]} (${errCode(e)})`); }
+}
+let facList = [];
+$('pfac').addEventListener('change', e => {
+  S.place = facList.find(f => f.facility_id === e.target.value) || null; S.venue = '';
+  renderPlace(); renderVenue(); renderSum(); loadDetail();
+});
 $('themes').addEventListener('click', e => {
   const b = e.target.closest('.pchip'); if (!b) return;
   S.etype = b.dataset.c; renderThemes(); renderSum();
@@ -91,7 +123,10 @@ $('themes').addEventListener('click', e => {
 });
 
 /* ---------- 설명: server input-policy determines requiredness and length; never truncate ---------- */
-$('pdesc').addEventListener('input', () => { $('pdescN').textContent = fmtN($('pdesc').value.length); renderSum(); });
+/* 입력 칸 너비에 맞춰 줄바꿈하고, 내용이 늘어나면 아래로 자동 확장 */
+export function fitDesc() { const el = $('pdesc'); if (!el || !el.offsetParent) return; el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; }
+$('pdesc').addEventListener('input', () => { $('pdescN').textContent = fmtN($('pdesc').value.length); fitDesc(); renderSum(); });
+addEventListener('resize', fitDesc);
 /* Do not let native maxlength silently insert only the first part of a long paste. */
 $('pdesc').addEventListener('paste', e => {
   const el = $('pdesc'), text = e.clipboardData?.getData('text/plain');
@@ -121,11 +156,11 @@ export function renderTime() { fillTime(); }
 
 /* 설명 칸: 입력 정책을 불러오면 표시. STANDARD 계열은 필수, 시연 경로(DAILY_PYTHON_DEMO)는 선택 입력
    (AI 서버가 가상인터뷰 질문의 '소개'·흥행 잠재력 등급에 참고. 비워 두면 예전처럼 빈 문자열 전송) */
-const descShown = () => !!INPUT.policy;
+const descShown = () => true;   // 채택안 시연: 기획안 설명(선택)은 입력 정책과 관계없이 항상 표시 (인지도 라벨·유사사례·인터뷰에 쓰임)
 const descRequired = () => INPUT.policy?.description_required === true;
 function renderInputPolicy() {
   const p = INPUT.policy, issues = scenarioInputIssues(), desc = descShown(), req = descRequired();
-  $('descWrap').hidden = !desc;
+  $('descWrap').hidden = !desc; requestAnimationFrame(fitDesc);
   $('pdesc').disabled = !desc;
   $('pdesc').required = req;
   $('pdesc').setAttribute('aria-required', String(req));
@@ -163,7 +198,7 @@ function renderOptional() {
   /* 요금: 가상인터뷰를 켰을 때만 입력 가능. 꺼져 있으면 기존 선택값은 그대로 보이되 수정할 수 없고 요청에도 넣지 않음 */
   const ft = S.feeType, on = feeActive();
   $('feeDep').classList.toggle('off', !on);
-  $('feeNote').textContent = on ? '선택 · 가상인터뷰 응답에 반영' : '가상인터뷰 사용 시 입력';
+  $('feeNote').textContent = on ? '선택 · 예상 관람객과 가상인터뷰에 반영' : '현재 입력할 수 없음';
   $('feeSeg').classList.toggle('dis', !on);
   $('feeSeg').querySelectorAll('[data-f]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.f === ft); b.disabled = !on; });
   const el = $('feeAdult'), paidOn = on && ft === 'PAID';
@@ -198,7 +233,7 @@ function feeText() {
   return S.fee.adult !== '' && S.fee.adult != null ? `유료 (성인 ${won(S.fee.adult)})` : '유료 · 금액 미입력';
 }
 function feeHtml() {
-  if (!feeActive()) return '<small>가상인터뷰 사용 시 입력</small>';
+  if (!feeActive()) return '<small>선택</small>';
   if (S.feeType === 'PAID' && S.fee.adult !== '' && S.fee.adult != null) return `유료 <small>(성인 ${esc(won(S.fee.adult))})</small>`;
   return esc(feeText());
 }
@@ -264,7 +299,7 @@ app.renderSum = renderSum;
 /* ---------- 확인 창: P05 사전 검증 결과를 보여주고, 실행할 수 있을 때만 시작 ---------- */
 /* 설명 속성 종류(계약 코드) → 화면 이름. 모르는 코드는 표시하지 않음 */
 const APPLY_L = { APPLIED: ['반영', 'ok'], STORED: ['저장만', 'st'], NOT_APPLICABLE: ['해당 없음', 'na'] };
-const FIELD_L = { program_name: '프로젝트명', event_type: '기획안 유형', description: '기획안 설명', facility_id: '문화시설', start_date: '시작일', end_date: '종료일',
+const FIELD_L = { program_name: '프로젝트명', event_type: '테마', description: '기획안 설명', facility_id: '문화시설', start_date: '시작일', end_date: '종료일',
   operating_schedule: '운영 요일·시간', fee: '요금', indoor_outdoor: '실내·야외', target_audience: '타깃', confirmed_attributes: '설명 속성' };
 const REASON_L = { MOCK_FIXTURE_NOT_MODEL: '연동 시험용 고정값 선택에만 사용', NOT_MODEL_VALIDATED: '아직 검증되지 않아 예측에 쓰지 않음', NO_ATTRIBUTES_SELECTED: '선택한 속성 없음' };
 export { FIELD_L, REASON_L, APPLY_L };
@@ -292,7 +327,7 @@ function withPlan(body) {
 const PLAN_ERR = ['PLAN_NOT_FOUND', 'PLAN_CONTENT_CONFLICT', 'PLAN_VERSION_CONFLICT', 'PLAN_ALREADY_USED', 'UNCONFIRMED_ATTRIBUTES'];
 
 /* 서버가 짚은 입력 칸 강조 (field: program_name · description · facility_id …) */
-const FIELD_EL = { program_name: 'pname', description: 'pdesc', facility_id: 'psearch' };
+const FIELD_EL = { program_name: 'pname', description: 'pdesc', facility_id: 'pfac' };
 function markFields(fields) {
   document.querySelectorAll('.fld-err').forEach(el => el.classList.remove('fld-err'));
   fields.filter(Boolean).forEach(f => { const el = $(FIELD_EL[f.split('.')[0]]); el && el.classList.add('fld-err'); });
@@ -346,7 +381,7 @@ async function openConfirm() {
   <div class="spark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3l1.6 4.4L20 9l-4.4 1.6L14 15l-1.6-4.4L8 9l4.4-1.6z"/><path d="M6 14l.9 2.1L9 17l-2.1.9L6 20l-.9-2.1L3 17l2.1-.9z"/></svg></div>
   <h2 id="dlgH">${can ? '검증 조건 확인' : '입력 조건 확인 필요'}</h2><p>입력한 기획안 그대로 검증합니다.<br>검증 후에는 조건을 변경할 수 없습니다.</p>
   ${v?.data_mode === 'MOCK' ? '<p class="mockline">연동 시험(Mock) 모드 · 결과는 가상 수치입니다</p>' : ''}
-  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}</small></dd></div>${descShown() && (descRequired() || $('pdesc').value.trim()) ? `<div><dt>기획안 설명</dt><dd>${esc(body.description)}</dd></div>` : ''}<div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>기간 ${r.tot}일 · 휴관 ${r.off}일 · 운영 ${r.ops}일</small></dd></div>${offRows()}${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.goalVisitors !== '' && S.goalVisitors != null ? `<div><dt>목표 인원</dt><dd>${fmtN(+S.goalVisitors)}명</dd></div>` : ''}${feeActive() ? `<div><dt>가상인터뷰</dt><dd>${esc(String(S.nPersonas))}명<small>AI 생성 응답</small></dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div>` : ''}</dl>
+  <dl class="rows"><div><dt>프로젝트</dt><dd>${esc(body.program_name)}<small>${esc(S.place.name)}${S.venue ? ` · ${esc(S.venue)}` : ''}</small></dd></div>${descShown() && (descRequired() || $('pdesc').value.trim()) ? `<div><dt>기획안 설명</dt><dd>${esc(body.description)}</dd></div>` : ''}<div><dt>목표층</dt><dd>${esc(targetText())}</dd></div><div><dt>운영 기간</dt><dd>${r.text}<small>기간 ${r.tot}일 · 휴관 ${r.off}일 · 운영 ${r.ops}일</small></dd></div>${offRows()}${INPUT.policy.operating_time_required ? `<div><dt>운영 시간</dt><dd>${esc(timeTxt())}</dd></div>` : ''}${INPUT.policy.ai_options_supported && S.goalVisitors !== '' && S.goalVisitors != null ? `<div><dt>목표 인원</dt><dd>${fmtN(+S.goalVisitors)}명</dd></div>` : ''}${feeActive() ? `<div><dt>가상인터뷰</dt><dd>${esc(String(S.nPersonas))}명<small>AI 생성 응답</small></dd></div><div><dt>요금</dt><dd>${esc(feeText())}</dd></div>` : ''}</dl>
   ${check}
   <div class="acts"><button type="button" class="prev" id="dlgBack">입력 수정</button><button type="button" class="hotbtn" id="dlgGo" ${can ? '' : 'disabled'}>검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
   document.body.append(sc, d); (can ? $('dlgGo') : $('dlgBack')).focus();
@@ -371,7 +406,7 @@ export async function initInput() {
     for (const [g, list] of Object.entries(OPT.o)) if (Array.isArray(list)) list.forEach(t => OPT.label[g + ':' + t.code] = t.label);
   } catch (e) {
     $('placeCard').innerHTML = `<div class="load-err" role="alert"><b>선택값을 불러오지 못했습니다 · ${errText(e)[0]}</b><span>${errText(e)[1]} <small>${esc(errCode(e))}</small></span><button type="button" class="outbtn" id="optRetry">다시 시도</button></div>`;
-    $('optRetry').onclick = initInput; renderPlace(); app.renderCal(); renderSum(); return;
+    $('optRetry').onclick = initInput; renderPlace(); renderVenue(); app.renderCal(); renderSum(); return;
   }
   try { INPUT.policy = parseInputPolicy(await getInputPolicy()); applyPlanningWindow(INPUT.policy); }
   catch { INPUT.policy = null; }
@@ -382,7 +417,7 @@ export async function initInput() {
     try { const { facilities } = await getFacilities(''); S.place = facilities.find(f => f.facility_id === 'FAC_DEMO_001') || null; } catch { /* 검색으로 다시 고르면 됨 */ }
     if (S.place) loadDetail();
     $('pname').value = '주말 미디어아트 특별전';
-    $('pdesc').value = '주말 오후 실내에서 진행하는 미디어아트 전시';
+    $('pdesc').value = '주말 오후 실내에서 진행하는 미디어아트 전시'; fitDesc();
     S.start = new Date(2026, 10, 16); S.end = new Date(2026, 10, 29); S.view = { y: 2026, m: 10 };
     S.offW = new Set([1, 2, 3, 4, 5]);           // 월~금 휴무 → 토·일 운영
     S.t0 = null; S.t1 = null;                    // Users explicitly select both times, even for a fixture.
@@ -392,7 +427,8 @@ export async function initInput() {
   $('pdescN').textContent = fmtN($('pdesc').value.length);
   /* 프로그램 유형: 현재 예측(B안·MOCK)이 지원하는 유형은 전시 하나 → 고정 */
   if (!S.etype) S.etype = (OPT.o.event_types || []).some(t => t.code === 'EXHIBITION') ? 'EXHIBITION' : (OPT.o.event_types?.[0]?.code || 'EXHIBITION');
-  renderThemes(); renderOptional(); renderPlace(); app.renderCal(); renderTime(); renderSum();
+  await loadFacilitySelect();
+  renderThemes(); renderOptional(); renderPlace(); renderVenue(); app.renderCal(); renderTime(); renderSum();
   requestAnimationFrame(() => app.scrollCalTo && app.scrollCalTo(S.start));
 }
 
@@ -405,10 +441,10 @@ const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m
 const AGE_BACK = { UNDER_10: 'U20', '10S': 'U20', '20S': '20S', '30S': '30S', '40S': '40S', '50S': '50S', '60S': '60S', '70_PLUS': '70_PLUS' };
 export function fillFromBody(b, facName) {
   if (!b) return;
-  S.interview=b.ai_options?.interview===true;S.nPersonas=b.ai_options?.n_personas??8;S.goalVisitors=b.ai_options?.goal_visitors??'';
+  S.interview=b.ai_options?.interview===true;S.nPersonas=b.ai_options?.n_personas??8;S.goalVisitors=b.ai_options?.goal_visitors??'';S.venue=b.ai_options?.venue??'';S.genre=b.ai_options?.genre??'';
   $('nPersonas').value=S.nPersonas;$('goalVisitors').value=S.goalVisitors;
   $('pname').value = b.program_name || '';
-  $('pdesc').value = typeof b.description === 'string' ? b.description : '';
+  $('pdesc').value = typeof b.description === 'string' ? b.description : ''; fitDesc();
   $('pdescN').textContent = fmtN($('pdesc').value.length);
   S.place = b.facility_id ? { facility_id: b.facility_id, name: facName || b.facility_id } : null; S.placeDetail = null;
   if (S.place) loadDetail();
@@ -427,17 +463,49 @@ export function fillFromBody(b, facName) {
   S.ages = new Set((b.target_audience?.age_groups || []).map(a => AGE_BACK[a]).filter(Boolean));
   const g = b.target_audience?.gender; S.gender = new Set(g === 'ALL' ? ['F', 'M'] : g ? [g] : []);
   if (b.event_type) S.etype = b.event_type;
-  renderOptional(); renderPlace(); app.renderCal && app.renderCal(); renderTime(); renderSum();
+  renderThemes(); renderOptional(); renderPlace(); renderVenue(); app.renderCal && app.renderCal(); renderTime(); renderSum();
 }
 export function resetForm() {
   S.interview=false;S.nPersonas=8;S.goalVisitors='';$('nPersonas').value='8';$('goalVisitors').value='';
   ['pname', 'pdesc', 'psearch', 'feeAdult'].forEach(id => { $(id).value = ''; $(id).classList.remove('fld-err'); });
+  S.venue = ''; S.genre = ''; $('venueWrap').hidden = true; $('pvenue').innerHTML = ''; $('pfac').value = ''; $('petype').value = '';
   $('pdescN').textContent = '0';
-  S.place = null; S.placeDetail = null; S.start = null; S.end = null; S.view = { y: new Date().getFullYear(), m: new Date().getMonth() };
+  S.place = null; S.placeDetail = null; S.start = null; S.end = null; S.oneDay = false; S.view = { y: new Date().getFullYear(), m: new Date().getMonth() };
   S.offW = new Set(); S.offD = new Set(); S.t0 = null; S.t1 = null;
   S.feeType = 'NONE'; S.fee = { adult: '', youth: '', child: '' }; S.ages = new Set(); S.gender = new Set(); S.io = new Set();
-  renderOptional(); renderPlace(); app.renderCal && app.renderCal(); renderTime(); renderSum();
+  renderOptional(); renderPlace(); renderVenue(); app.renderCal && app.renderCal(); renderTime(); renderSum();
 }
+/* 11/29 시연용 빠른 입력: 발표 시나리오 두 개를 버튼 한 번으로 채움(값은 API 요청 모양 그대로 → fillFromBody) */
+const ALL_DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const DEMOS = {
+  1: { fac: '국립중앙박물관', body: { program_name: '스투파의 숲, 신비로운 인도 이야기', event_type: 'EXHIBITION', facility_id: 'FAC_NMK',
+    description: "남인도 초기 불교 미술을 조명한 특별전입니다. 부처(석가모니)나 고승의 사리를 모신 둥근 탑인 '스투파'를 장식했던 조각과 유물들을 통해, 북인도에서 전해진 불교가 남인도의 토착 신앙과 만나 이룬 활기차고 독창적인 미술 세계를 보여줍니다.",
+    start_date: '2023-12-22', end_date: '2024-04-14', operating_schedule: { days_of_week: ALL_DAYS },
+    fee: { fee_type: 'PAID', fee_basis: 'PER_PERSON', adult_fee_krw: 15000 },
+    ai_options: { interview: true, n_personas: 8, goal_visitors: 60000, venue: '전시실(특별전·기획전)', genre: '단체전·기획전' } } },
+  2: { fac: '국립중앙박물관', body: { program_name: '푸른 세상을 빚다. 고려 상형청자', event_type: 'EXHIBITION', facility_id: 'FAC_NMK',
+    description: '사람·동물·식물 등 구체적인 형상을 입체적으로 빚어 만든 고려 상형청자를 단독 주제로 조명한 특별전',
+    start_date: '2024-11-26', end_date: '2025-03-03', operating_schedule: { days_of_week: ALL_DAYS },
+    fee: { fee_type: 'PAID', fee_basis: 'PER_PERSON', adult_fee_krw: 5000 },
+    ai_options: { interview: true, n_personas: 8, goal_visitors: 80000, venue: '전시실(특별전·기획전)', genre: '단체전·기획전' },   // 2026-12-01 사용자 요청: 인터뷰 켬
+    target_audience: { age_groups: ['40S', '50S'] } } }
+};
+function fillDemo(k) {
+  const d = DEMOS[k]; if (!d) return;
+  resetForm();
+  fillFromBody(JSON.parse(JSON.stringify(d.body)), d.fac);
+  S.oneDay = d.body.start_date === d.body.end_date;   // 하루 공연은 '하루만 진행' 체크
+  app.renderCal && app.renderCal(); renderSum();
+  document.querySelectorAll('.demo4-b').forEach(b => b.classList.toggle('on', b.dataset.demo === String(k)));
+  toast && toast(`시연용 ${k} 입력을 채웠습니다.`);
+}
+document.querySelectorAll('.demo4-b').forEach(b => b.addEventListener('click', () => fillDemo(b.dataset.demo)));
+$('demoClear').addEventListener('click', () => {
+  resetForm(); document.querySelectorAll('.demo4-b').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('#bform .fld-err').forEach(el => el.classList.remove('fld-err'));
+  toast && toast('입력을 모두 지웠습니다.');
+});
+
 /* 화면 어디서든 부르는 두 동작 */
 app.editInput = (drop = false) => { const rec = store.get(); if (rec?.body) fillFromBody(rec.body, rec.facility_name); if (drop) store.clear(); app.go('build'); };   // drop: 진행 중이던 검증은 버림
 app.newInput = () => { store.clear(); resetForm(); app.go('build'); requestAnimationFrame(() => $('pname').focus({ preventScroll: true })); };

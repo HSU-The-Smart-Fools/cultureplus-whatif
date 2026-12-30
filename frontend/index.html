@@ -34,103 +34,291 @@
 
 <main class="wrap" id="main" tabindex="-1">
 
-<!-- ================= 0. INTRO: 스크롤 소개 페이지 =================
-     히어로(박물관) → 서비스 소개 → 검증 방식 4단계 → 데이터 → 시작
-     왼쪽 글이 스크롤되고, 오른쪽 장면(박물관 3D·주차 막대)이 고정된 채 장마다 바뀝니다. -->
+<!-- ================= 0. INTRO: 첫 화면 + 발표 본문 =================
+     히어로(박물관) → 01 핵심 사용자 → 02 서비스 구현 → 03 시뮬레이션 → 04 가상 인터뷰
+     → 05 실제 서비스 시작 → 06 기대효과 → 07 한계 및 보완 -->
 <div id="v-intro" class="introwrap">
   <header class="intro-top" id="introTop">
     <div class="brand"><span class="logo img" aria-hidden="true"><img src="/src/assets/logo.png" alt="" width="34" height="34"></span><span>What-if <b>Simulator</b></span></div>
-    <nav class="intro-nav" aria-label="서비스 안내">
-      <a href="#ch-about" data-jump="ch-about">서비스 소개</a>
-      <a href="#ch-check" data-jump="ch-check">검증 방식</a>
-      <a href="#ch-data" data-jump="ch-data">데이터</a>
+    <nav class="intro-nav" aria-label="발표 섹션">
+      <a href="#p-problem" data-jump="p-problem">서비스 소개</a>
+      <a href="#p-sim" data-jump="p-sim">시뮬레이션</a>
+      <a href="#p-iv" data-jump="p-iv">가상 인터뷰</a>
+      <a href="#p-effect" data-jump="p-effect">기대효과</a>
+      <a href="#p-limit" data-jump="p-limit">한계 및 보완</a>
     </nav>
     <button type="button" class="intro-topgo" id="introTopGo">검증 시작</button>
   </header>
+  <!-- 11/29 발표 파트 바로가기(오른쪽 세로 리모컨). 05 실제 서비스 시작은 제외 -->
+  <nav class="dk-remote" id="dkRemote" aria-label="발표 파트 바로가기"><span class="rm-track" aria-hidden="true"><span class="rm-fill" id="rmFill"></span></span><ol><li><button type="button" data-remote="introHero" aria-label="처음"><i class="rm-dot" aria-hidden="true"><svg viewBox='0 0 24 24'><path d='M4 11l8-7 8 7M6 10v10h12V10'/></svg></i><span class="rm-lb">처음</span></button></li><li><button type="button" data-remote="p-problem" aria-label="문제 정의"><i class="rm-dot" aria-hidden="true">01</i><span class="rm-lb">문제 정의</span></button></li><li><button type="button" data-remote="p-service" aria-label="서비스 진행 방식"><i class="rm-dot" aria-hidden="true">02</i><span class="rm-lb">서비스 진행 방식</span></button></li><li><button type="button" data-remote="p-sim" aria-label="시뮬레이션"><i class="rm-dot" aria-hidden="true">03</i><span class="rm-lb">시뮬레이션</span></button></li><li><button type="button" data-remote="p-iv" aria-label="가상 인터뷰"><i class="rm-dot" aria-hidden="true">04</i><span class="rm-lb">가상 인터뷰</span></button></li><li><button type="button" data-remote="p-effect" aria-label="기대효과"><i class="rm-dot" aria-hidden="true">06</i><span class="rm-lb">기대효과</span></button></li><li><button type="button" data-remote="p-limit" aria-label="한계 및 보완"><i class="rm-dot" aria-hidden="true">07</i><span class="rm-lb">한계 및 보완</span></button></li></ol></nav>
 
   <section id="introHero" class="intro" aria-labelledby="introH">
+    <div class="hx-team"><b>0분반 똑똑한 바보들팀</b><span>김찬호 · 이채린 · 전민규 · 장재원 · 김주성</span></div>
     <div class="intro-orb" id="introOrb" aria-hidden="true">
       <div class="tilt" id="introTilt">
         <canvas class="globe" id="introGlobe"></canvas>
         <span class="core" id="introCore"></span>
       </div>
     </div>
+    <div class="hx-lead">
+      <h1 id="introH">문화 프로그램 기획안을 시뮬레이션합니다.</h1>
+      <div class="feats" id="feats" hidden></div>
+    </div>
     <div class="intro-copy">
-      <h1 id="introH">문화 기획안 운영 전, 예상 결과를 먼저 확인합니다.</h1>
-      <div class="feats" id="feats" role="group" aria-label="이런 것을 검증합니다">
-        <button type="button" class="feat" data-mode="night" data-yaw="-38"><i aria-hidden="true"></i>예상 관람객 · 80% 범위</button>
-        <button type="button" class="feat" data-mode="weekend" data-yaw="14"><i aria-hidden="true"></i>요일 · 영향 요인</button>
-        <button type="button" class="feat" data-mode="day" data-yaw="40"><i aria-hidden="true"></i>다른 시기 · 기간 비교</button>
-      </div>
-      <button type="button" class="hotbtn intro-cta" id="introGo">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      <span class="intro-hint">AI 관람객 시뮬레이터</span>
+      <p class="hx-name" aria-hidden="true">What-if Simulator</p>
     </div>
-    <a class="scrollcue" href="#ch-about" data-jump="ch-about"><span>서비스 안내 보기</span><i aria-hidden="true"></i></a>
+    <a class="scrollcue" href="#p-problem" data-jump="p-problem" aria-label="서비스 소개로 이동"><i aria-hidden="true"></i></a>
   </section>
 
-  <section class="story" id="story" aria-label="서비스 안내">
-    <div class="story-text">
+  <!-- ================= 발표 본문 (11/28 디자인 재설계) =================
+       흐름: 01 핵심 사용자 → 02 구현 → 03 시뮬레이션 → 04 가상 인터뷰 → 05 검증 시작 → 06 기대효과 → 07 한계 및 보완
+       스타일은 theme-deck.css (#v-intro 안에서만 적용), 등장 효과는 story.js -->
+  <div class="dk" id="deck">
 
-      <article class="chap" id="ch-about" data-scene="about" data-n="1" aria-labelledby="chH1">
-        <span class="chap-k">01 · 서비스 소개</span>
-        <h2 id="chH1">확정된 문화 기획안을<br>운영 전에 검증합니다.</h2>
-        <p class="lead">문화시설에서 새 기획안을 운영하기 전에, 확정된 계획을 넣어 예상 관람객과 대안을 미리 확인합니다. 기획을 대신하지 않고, 결정 직전에 근거를 더합니다.</p>
-        <dl class="chap-rows">
-          <div><dt>누가</dt><dd>문화시설·문화재단의 기획·운영 담당자</dd></div>
-          <div><dt>어떻게</dt><dd>시설·운영 기간·휴관일 같은 계획을 입력하면 잠시 뒤 결과를 받습니다</dd></div>
-          <div><dt>원칙</dt><dd>입력한 계획 그대로 계산하고, 검증되지 않은 값은 참고로 표시합니다</dd></div>
-        </dl>
-      </article>
-
-      <article class="chap" id="ch-check" data-scene="check" data-n="2" aria-labelledby="chH2">
-        <span class="chap-k">02 · 검증 방식 — 입력 확인</span>
-        <h2 id="chH2">먼저, 예측할 수 있는<br>조건인지 확인합니다.</h2>
-        <p class="lead">입력한 계획이 예측 가능한 조건인지와 시스템의 해석 결과를 먼저 안내합니다.</p>
-      </article>
-
-      <article class="chap" id="ch-with" data-scene="with" data-n="3" aria-labelledby="chH3">
-        <span class="chap-k">03 · 검증 방식 — 예측</span>
-        <h2 id="chH3">입력한 조건으로<br>관람객을 예측합니다.</h2>
-        <p class="lead">과거 관람객 기록과 달력·날씨 같은 조건을 바탕으로, 운영 기간 동안의 예상 관람객을 계산합니다.</p>
-      </article>
-
-      <article class="chap" id="ch-compare" data-scene="compare" data-n="4" aria-labelledby="chH5">
-        <span class="chap-k">04 · 검증 방식 — 결과 정리</span>
-        <h2 id="chH5">예상 결과와 대안을<br>함께 정리합니다.</h2>
-        <p class="lead">예상 관람객과 범위, 다른 시기·기간 등 대안을 함께 제공합니다. 검증되지 않은 값은 참고 추정으로 표시합니다.</p>
-        <p class="chap-note"><b>결과 해석 기준</b> 결과는 결정을 돕는 참고 자료이며, 실제 관람객 수와 차이가 있을 수 있습니다.</p>
-      </article>
-
-      <article class="chap" id="ch-data" data-scene="data" data-n="5" aria-labelledby="chH6">
-        <span class="chap-k">05 · 데이터</span>
-        <h2 id="chH6">공공·제휴 데이터를<br>바탕으로 합니다.</h2>
-        <dl class="chap-rows">
-          <div><dt>관람객 자료</dt><dd>시설별 과거 관람객 기록</dd></div>
-          <div><dt>달력 · 환경</dt><dd>공휴일·방학·날씨 등 기간마다 달라지는 조건</dd></div>
-          <div><dt>LG U+ Culture+</dt><dd>관객 구성·지역 분석 참고 (공개 범위 협의 중)</dd></div>
-        </dl>
-        <p class="chap-lim">개인 단위 데이터는 쓰지 않으며, 지원 시설과 제공 항목은 계속 늘려갈 예정입니다.</p>
-      </article>
-
-      <article class="chap chap-end" id="ch-start" data-scene="start" aria-labelledby="chH7">
-        <h2 id="chH7">계획을 입력하여<br>결과를 확인합니다.</h2>
-        <p class="lead">확정된 계획을 입력하면 분석 결과를 제공합니다.</p>
-        <button type="button" class="hotbtn intro-cta" id="storyGo">검증 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      </article>
-    </div>
-
-    <div class="story-stage" aria-hidden="true">
-      <div class="stage-in" id="stage" data-scene="about">
-        <canvas class="scene sc-hero" id="scHero"></canvas>
-        <div class="scene ex sc-about" id="exAbout"></div>
-        <div class="scene ex sc-check" id="exCheck"></div>
-        <div class="scene ex sc-model" id="exModel" data-st="with"></div>
-        <div class="scene ex sc-data" id="exData"></div>
-        <div class="scene-cap" id="sceneCap"></div>
+    <!-- 01 핵심 사용자 -->
+    <section class="dk-sec dk-s1" id="p-problem" aria-labelledby="dkH1">
+      <div class="dk-in">
+        <header class="dk-head dk-rv">
+          <p class="dk-no">01</p>
+          <h2 id="dkH1" class="is-sm">문제 정의</h2>
+        </header>
+        <div class="dk-talk">
+          <figure class="dk-face dk-rv"><span class="dk-face-img"><img src="/src/assets/curator.jpg" alt="" width="740" height="740"><svg class="dk-muddle" viewBox="0 0 100 100" aria-hidden="true"><g class="sc"><path d="M80 9c6-4 13 1 10 7s-12 5-11-1 9-9 12-3-4 12-10 10-6-9 0-11 10 2 8 8-9 7-11 2"/></g><g class="sc s2"><path d="M14 13c-5-3-11 1-9 6s10 4 9-1-7-7-10-2 3 10 8 8 5-7 0-9-8 2-6 6"/></g><text class="q q1" x="22" y="9">?</text><text class="q q2" x="72" y="7">?</text><text class="q q3" x="50" y="4">!</text><g class="dr"><path d="M88 34c0 3-2 5-4 5s-4-2-4-5 4-8 4-8 4 5 4 8z"/></g></svg></span><figcaption>국립중앙박물관 미술부<br>전시 담당 학예연구사<small>(기획운영담당자)</small></figcaption></figure>
+          <div class="dk-talk-r">
+            <p class="dk-ctx dk-rv">인도 문화 관련 프로그램 기획 중...</p>
+            <ul class="dk-bubbles">
+              <li class="dk-rv is-c1"><q>우리 프로그램 목표 인원이 6만 명인데, 가능할까?</q></li>
+              <li class="dk-rv is-c2"><q>언제 개최해야 하지? 이 날 해봐야하나? 아니면 좀 더 미룰까...?</q></li>
+              <li class="dk-rv is-c3"><q>실제 관람객들의 반응은 어떨까? 설문조사하긴 힘든 상황인데..</q></li>
+            </ul>
+          </div>
+        </div>
+        <p class="dk-concl dk-rv">기획안을 <em>시뮬레이터</em>처럼 미리 확인해보자</p>
       </div>
-      <div class="stage-rail" id="stageRail"><b id="railN">01</b><span><i id="railBar"></i></span><small>05</small></div>
-    </div>
-  </section>
+    </section>
+
+    <!-- 02 구현 -->
+    <section class="dk-sec dk-s2" id="p-service" aria-labelledby="dkH2">
+      <div class="dk-in">
+        <header class="dk-head dk-rv">
+          <p class="dk-no">02</p>
+          <h2 id="dkH2" class="is-sm">서비스 진행 방식</h2>
+        </header>
+        <div class="dk-impl">
+          <div class="dk-page dk-rv">
+            <p class="dk-page-h">입력</p>
+            <dl>
+              <div><dt>프로젝트명</dt><dd><i style="width:62%"></i></dd></div>
+              <div><dt>위치</dt><dd><i style="width:48%"></i></dd></div>
+              <div><dt>설명</dt><dd><i style="width:88%"></i><i style="width:54%"></i></dd></div>
+              <div><dt>기간</dt><dd><i style="width:56%"></i></dd></div>
+              <div><dt>휴관일</dt><dd><i style="width:40%"></i></dd></div>
+              <div><dt>목표 인원</dt><dd><i style="width:34%"></i></dd></div>
+              <div><dt>목표 대상</dt><dd><i style="width:46%"></i></dd></div>
+            </dl>
+          </div>
+          <div class="dk-core dk-rv" aria-hidden="true"><span class="dk-engine"><svg class="dk-gears" viewBox="0 0 190 150" aria-hidden="true"><g transform="translate(70 78)"><g class="g1"><path d="M41.6 -6.0 L51.8 -4.8 L51.8 4.8 L41.6 6.0 L39.0 15.6 L47.2 21.8 L42.5 30.0 L33.0 26.0 L26.0 33.0 L30.0 42.5 L21.8 47.2 L15.6 39.0 L6.0 41.6 L4.8 51.8 L-4.8 51.8 L-6.0 41.6 L-15.6 39.0 L-21.8 47.2 L-30.0 42.5 L-26.0 33.0 L-33.0 26.0 L-42.5 30.0 L-47.2 21.8 L-39.0 15.6 L-41.6 6.0 L-51.8 4.8 L-51.8 -4.8 L-41.6 -6.0 L-39.0 -15.6 L-47.2 -21.8 L-42.5 -30.0 L-33.0 -26.0 L-26.0 -33.0 L-30.0 -42.5 L-21.8 -47.2 L-15.6 -39.0 L-6.0 -41.6 L-4.8 -51.8 L4.8 -51.8 L6.0 -41.6 L15.6 -39.0 L21.8 -47.2 L30.0 -42.5 L26.0 -33.0 L33.0 -26.0 L42.5 -30.0 L47.2 -21.8 L39.0 -15.6Z M15.0 0.0 A15 15 0 1 0 -15.0 0.0 A15 15 0 1 0 15.0 0.0Z" fill-rule="evenodd"/></g></g><g transform="translate(137 43)"><g class="g2"><path d="M21.5 -4.7 L29.7 -4.1 L29.7 4.1 L21.5 4.7 L18.5 11.9 L23.9 18.1 L18.1 23.9 L11.9 18.5 L4.7 21.5 L4.1 29.7 L-4.1 29.7 L-4.7 21.5 L-11.9 18.5 L-18.1 23.9 L-23.9 18.1 L-18.5 11.9 L-21.5 4.7 L-29.7 4.1 L-29.7 -4.1 L-21.5 -4.7 L-18.5 -11.9 L-23.9 -18.1 L-18.1 -23.9 L-11.9 -18.5 L-4.7 -21.5 L-4.1 -29.7 L4.1 -29.7 L4.7 -21.5 L11.9 -18.5 L18.1 -23.9 L23.9 -18.1 L18.5 -11.9Z M9.0 0.0 A9 9 0 1 0 -9.0 0.0 A9 9 0 1 0 9.0 0.0Z" fill-rule="evenodd"/></g></g></svg><b>What IF 엔진</b></span></div>
+          <div class="dk-out dk-rv">
+            <svg class="dk-minichart" viewBox="0 0 120 56" aria-hidden="true"><line x1="2" x2="118" y1="54" y2="54"/><rect x="8" y="30" width="14" height="24" rx="2"/><rect x="28" y="18" width="14" height="36" rx="2"/><rect class="on" x="48" y="6" width="14" height="48" rx="2"/><rect x="68" y="22" width="14" height="32" rx="2"/><rect x="88" y="34" width="14" height="20" rx="2"/></svg>
+            <p class="dk-page-h">출력</p>
+            <ul class="dk-outlist">
+              <li><b>예상 관람객</b>운영 기간 전체 예상 관람객 수와 80% 범위</li>
+              <li><b>시뮬레이션 결과</b>입력한 목표 인원과 비교한 예상 관람객, 일정을 바꾼 기획안 비교</li>
+              <li><b>관객 비율과 특성</b>연령대별 방문 비율, 비슷한 시설보다 많이·적게 찾는 층, 연령대별 홍보 방법</li>
+              <li><b>기획안과 유사한 사례</b>비슷한 과거 프로그램의 관람객 · 운영 특징 · 흥행 요소, 이번 기획 참고점</li>
+              <li><b>대안 비교</b>다른 시작 시기 · 운영 기간별 예상 관람객, AI 추천 일정</li>
+              <li><b>가상 인터뷰</b>방문 의향, 방문 저해 요인, 대표 응답</li>
+            </ul>
+          </div>
+</div>
+      </div>
+    </section>
+
+    <!-- 03 시뮬레이션 -->
+    <section class="dk-sec dk-sys" id="p-sim" aria-labelledby="dkH3">
+      <div class="dk-panel dk-panel2">
+        <header class="dk-head2">
+          <p class="dk-no">03</p>
+          <h2 id="dkH3">시뮬레이션</h2>
+        </header>
+        <div class="dk-rail">
+          <div class="dk-stage">
+            <p class="dk-stage-k"><span>01</span>데이터 · 학습</p>
+            <div class="dk-learn dk-rv">
+              <svg viewBox="0 0 1060 540" role="img" aria-label="LG U+ 방문 데이터를 가공한 값과 2025 문화프로그램 정보를 프로그램별 한 줄로 합쳐 학습하는 과정">
+                <defs>
+                  <marker id="lnArA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1 8 5 1 9" fill="none" stroke="#E6007E" stroke-width="1.8"/></marker>
+                  <marker id="lnArK" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1 8 5 1 9" fill="none" stroke="#64748B" stroke-width="1.8"/></marker>
+                </defs>
+                <g class="cy cy-lg"><path class="cy-b" d="M30 62 V212 A115.0 16 0 0 0 260 212 V62 Z"/><ellipse class="cy-t" cx="145.0" cy="62" rx="115.0" ry="16"/><text class="cy-l" x="145.0" y="145.0" text-anchor="middle">LG U+</text><text class="cy-s" x="145.0" y="171.0" text-anchor="middle">방문인구 · 연령 비중 ·</text><text class="cy-s" x="145.0" y="192.0" text-anchor="middle">방문 시간</text></g>
+                <g class="cy cy-pg"><path class="cy-b" d="M30 340 V490 A115.0 16 0 0 0 260 490 V340 Z"/><ellipse class="cy-t" cx="145.0" cy="340" rx="115.0" ry="16"/><text class="cy-l" x="145.0" y="423.0" text-anchor="middle">2025 문화프로그램 정보</text><text class="cy-s" x="145.0" y="449.0" text-anchor="middle">테마 · 문화프로그램 · 개최 기간 ·</text><text class="cy-s" x="145.0" y="470.0" text-anchor="middle">시간 · 유·무료</text></g>
+                <path class="ln ln-a" d="M260 120 H662 V258" marker-end="url(#lnArA)"/>
+                <g class="proc">
+                  <rect class="proc-tag" x="700" y="18" width="66" height="30" rx="6"/><text class="proc-tag-t" x="733" y="39" text-anchor="middle">가공</text>
+                  <text class="proc-k" x="700" y="88">방문지수</text>
+                  <text class="proc-s" x="700" y="113">(개최 기간의 하루 평균 방문인구 ÷</text>
+                  <text class="proc-s" x="700" y="134">그 시설의 1년 하루 평균 방문인구)</text>
+                  <text class="proc-k" x="700" y="172">연령 비율</text>
+                  <text class="proc-k" x="700" y="202">가구 특성</text>
+                  <text class="proc-k" x="700" y="232">시간대 <tspan class="proc-s2">(오전 / 오후)</tspan></text>
+                </g>
+                <text class="row-h" x="330" y="254">문화프로그램 메인 데이터셋</text>
+                <rect class="row-pg" x="330" y="268" width="250" height="54" rx="8"/>
+                <rect class="row-lg" x="580" y="268" width="246" height="54" rx="8"/>
+                <line class="row-sep" x1="662" y1="268" x2="662" y2="322"/><line class="row-sep" x1="744" y1="268" x2="744" y2="322"/>
+                <text class="row-c" x="455" y="301" text-anchor="middle">프로그램 · 기간 · 테마</text>
+                <text class="row-cb" x="621" y="301" text-anchor="middle">방문지수</text><text class="row-cb" x="703" y="301" text-anchor="middle">연령</text><text class="row-cb" x="785" y="301" text-anchor="middle">가구·시간</text>
+                <rect class="row-ghost" x="330" y="334" width="496" height="16" rx="6"/><rect class="row-ghost g2" x="330" y="358" width="496" height="16" rx="6"/>
+                <text class="row-more" x="578" y="404" text-anchor="middle">⋮</text>
+                <path class="ln ln-k" d="M260 415 H300 V295 H322" marker-end="url(#lnArK)"/>
+                <path class="ln ln-k" d="M834 295 H882" marker-end="url(#lnArK)"/>
+                <g class="pkt"><rect class="p1" x="836" y="290" width="9" height="9" rx="2"/><rect class="p2" x="836" y="290" width="9" height="9" rx="2"/><rect class="p3" x="836" y="290" width="9" height="9" rx="2"/></g>
+                <rect class="learn" x="890" y="222" width="168" height="146" rx="12"/>
+                <text class="learn-t" x="974" y="252" text-anchor="middle">학습</text>
+                <text class="learn-m" x="974" y="276" text-anchor="middle">TabPFN-WhatIf</text>
+                <text class="learn-s" x="974" y="296" text-anchor="middle">v2 미세조정 · 22 Epoch</text>
+                <g class="loss"><line class="ax" x1="906" y1="336" x2="1042" y2="336"/><path class="cv" d="M906 308 C 922 312, 930 326, 948 327 S 984 331, 1000 333 S 1030 334, 1042 334"/><circle class="hd" r="3" cx="906" cy="308"/></g>
+                <text class="ep" x="906" y="352">Epoch</text>
+                <rect class="bar-bg" x="944" y="346" width="98" height="6" rx="3"/><rect class="bar" x="944" y="346" width="98" height="6" rx="3"/>
+              </svg>
+            </div>
+          </div>
+          </div>
+          <div class="dk-stage">
+            <p class="dk-stage-k"><span>02</span>추론 · 검증</p>
+            <ol class="dk-pipe">
+              <li><span class="k">V2 사용</span><b>TabPFN</b><span class="s">학습 22 Epoch</span></li>
+              <li><span class="k">추론</span><b>관람객 수</b></li>
+              <li class="is-cmp"><span class="k">비교</span>
+                <div class="cmp5">
+                  <p class="cmp5-yrs"><span>비교 연도</span><i>2022</i><i>2023</i><i>2024</i></p>
+                  <div class="cmp5-row">
+                    <div class="cmp5-card is-pred">
+                      <small>예측</small>
+                      <dl><div><dt>입력</dt><dd>실제 프로그램 조건</dd></div><div><dt>추론</dt><dd class="v">관람객 수</dd></div></dl>
+                    </div>
+                    <span class="cmp5-x" aria-hidden="true"><span class="cmp5-arw"><svg viewBox="0 0 44 12"><path d="M3 6h37M35 1.5 40 6l-5 4.5"/></svg><i class="cmp5-dot"></i></span></span>
+                    <div class="cmp5-card is-real">
+                      <small>실제</small><span class="cmp5-hit" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>맞춰 보기</span>
+                      <p class="v">문화프로그램 관람객 수</p>
+                    </div>
+                  </div>
+                </div>
+              </li>
+              <li class="is-res"><span class="k">검증 결과</span><p class="res5-h"><b>중앙 오차율</b><span>프로그램별 예측 오차의 중앙값 · 낮을수록 정확</span></p><table class="res5"><thead><tr><th scope="col">연도</th><th scope="col" class="n">건수</th><th scope="col">HistGB<small class="cmpm">비교 모델</small></th><th scope="col" class="ft">TabPFN-WhatIf<small>미세조정 · 채택</small></th></tr></thead><tbody><tr><th scope="row">2022</th><td class="n">1,237</td><td class="base">31.8%</td><td class="ft"><span class="ftb" style="--w:64%"></span><b>31.8%</b></td></tr><tr><th scope="row">2023</th><td class="n">1,170</td><td class="base">26.2%</td><td class="ft"><span class="ftb" style="--w:49%"></span><b>24.6%</b></td></tr><tr><th scope="row">2024</th><td class="n">1,287</td><td class="base">24.8%</td><td class="ft"><span class="ftb" style="--w:46%"></span><b>22.8%</b></td></tr></tbody></table><p class="res5-scope"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 14V6.5L8 3l5.5 3.5V14M5.5 14v-4h5v4M1.5 14h13"/></svg><span><b>예술의전당, 국립중앙박물관</b> 및 중대형 문화시설 <b>10곳</b> 대상 결과</span></p><p class="res5-shap"><span class="shap-k">SHAP</span><span class="shap-t">LG의 필드 기여 <b>22%</b>, 대부분 시설 규모 정보를 설명</span><span class="shap-bar" aria-hidden="true"><i style="--w:22%"></i></span></p><div class="res5-cmp"><p class="cmp-row"><span class="cmp-k">HistGB</span><span class="cmp-t">LG의 필드 기여 <b>38%</b>, 시설을 구분하는 용도로 쓰임</span><span class="cmp-bar" aria-hidden="true"><i style="--w:38%"></i></span></p><div class="cmp-why"><span class="why-h">하지만 TabPFN을 채택한 이유</span><ul><li><b>더 정확</b>프로그램별 오차 2023~2026 모두 최저</li><li><b>범위 제공</b>80% 예측 범위·목표 달성 확률까지</li><li><b>안정적</b>HistGB는 2024·2026 단순 기준보다 낮음</li></ul></div><p class="cmp-pick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M9 4.5 12.5 8 9 11.5"/></svg><b>TabPFN 채택</b></p></div></li>
+            </ol>
+            <p class="dk-lic">TabPFN v2 — <a href="http://priorlabs.ai/tabpfn-license" target="_blank" rel="noopener noreferrer">Prior Labs License</a> (Apache License 2.0 및 출처 표기 조건) · <strong class="dk-built">Built with PriorLabs-TabPFN</strong></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 가상 인터뷰 -->
+    <section class="dk-sec dk-sys is-iv" id="p-iv" aria-labelledby="dkH4">
+      <div class="dk-panel dk-panel2">
+        <header class="dk-head2">
+          <p class="dk-no">04</p>
+          <h2 id="dkH4">가상 인터뷰</h2>
+        </header>
+        <div class="dk-rail">
+          <div class="dk-stage">
+            <p class="dk-stage-k"><span>01</span>기능 구현</p>
+            <div class="ivf">
+              <div class="ivf-src">
+                <div class="fx-box ivf-lg"><b>LG U+</b><p>실제 문화시설 방문객 특성 · 패턴 집계</p></div>
+                <div class="fx-box"><b>NVIDIA Nemotron-Personas-Korea</b><p>개인별 특성 다양화</p></div>
+                <div class="fx-box"><b>서울서베이</b><p>서울시민 문화예술 관람 횟수 · 여가 · 만족도로 관람 성향 세분화</p></div>
+              </div>
+              <div class="ivf-join">
+                <svg viewBox="0 0 100 300" preserveAspectRatio="none"><path class="j j-lg" d="M0 50 C55 50,45 150,100 150"/><path class="j" d="M0 150 H100"/><path class="j" d="M0 250 C55 250,45 150,100 150"/></svg>
+                <i class="ivf-head"></i>
+                <p class="ivf-tag">테마, 기간이 유사한 프로그램의 연령,성별 비율</p>
+              </div>
+                            <div class="fx-box ivf-panel"><svg class="ivf-ppl" viewBox="0 0 84 34" aria-hidden="true"><g><circle cx="14" cy="8" r="6"/><path d="M4 33c0-8 4-13 10-13s10 5 10 13"/></g><g><circle cx="42" cy="8" r="6"/><path d="M32 33c0-8 4-13 10-13s10 5 10 13"/></g><g><circle cx="70" cy="8" r="6"/><path d="M60 33c0-8 4-13 10-13s10 5 10 13"/></g></svg><b>가상 패널 생성</b><p>LG U+ 기반 나이 / 성별 비율</p></div>
+              <i class="ivf-ar" aria-hidden="true"></i>
+              <div class="fx-box ivf-talk"><svg class="ivf-talk-ico" viewBox="0 0 132 60" aria-hidden="true"><g class="mic"><rect x="8" y="14" width="13" height="22" rx="6.5"/><path d="M4 30c0 7 5 11 10.5 11S25 37 25 30M14.5 41v8M8 49h13"/></g><g class="wv"><path class="w1" d="M30 20q4 5 0 10"/><path class="w2" d="M35 16q7 9 0 18"/></g><g class="bq"><rect x="40" y="2" width="30" height="17" rx="7"/><path d="M46 19l-4 6 9-6"/><text x="55" y="15" text-anchor="middle">?</text></g><g class="ba"><rect x="70" y="16" width="32" height="17" rx="7"/><path d="M100 26l7 5-9-1"/><circle class="d1" cx="79" cy="24.5" r="2"/><circle class="d2" cx="86" cy="24.5" r="2"/><circle class="d3" cx="93" cy="24.5" r="2"/></g><g class="pr"><circle cx="117" cy="31" r="7"/><path d="M105 59c0-9 5-15 12-15s12 6 12 15"/></g></svg><b>LLM 정렬 페르소나 인터뷰 진행</b><p class="ivf-def"><em>정렬</em>LLM이 패널 한 사람 한 사람의 나이 · 성별 · 관람 성향에 맞춰 답하도록 맞추는 것</p></div>
+              <i class="ivf-ar" aria-hidden="true"></i>
+              <div class="fx-box is-key ivf-ans"><svg class="ivf-ans-ico" viewBox="0 0 92 64" aria-hidden="true"><g class="c c0"><rect x="4" y="4" width="72" height="22" rx="5"/><circle cx="14" cy="15" r="5"/><path d="M24 11h28M24 18h20"/><rect class="tg t0" x="58" y="9" width="12" height="7" rx="3.5"/></g><g class="c c1"><rect x="10" y="16" width="72" height="22" rx="5"/><circle cx="20" cy="27" r="5"/><path d="M30 23h28M30 30h20"/><rect class="tg t1" x="64" y="21" width="12" height="7" rx="3.5"/></g><g class="c c2"><rect x="16" y="28" width="72" height="22" rx="5"/><circle cx="26" cy="39" r="5"/><path d="M36 35h28M36 42h20"/><rect class="tg t2" x="70" y="33" width="12" height="7" rx="3.5"/></g></svg><b>답변</b><p>긍정 · 망설임 · 부정과 그 이유</p></div>
+            </div>
+          </div>
+          <div class="dk-stage">
+            <p class="dk-stage-k"><span>02</span>답변 검증</p>
+            <ol class="dk-pipe is-iv">
+              <li><span class="k">대상</span><b>서울시립미술관 2025 문화프로그램 5곳</b><span class="s ivf-runs">각 인터뷰 50회씩 진행 <em>GPT</em></span></li>
+              <li class="is-cmp"><span class="k">비교</span>
+                <div class="cmp5">
+                  <div class="cmp5-row">
+                    <div class="cmp5-card is-pred"><small>가상 인터뷰 답변</small><p class="v">참여 긍정 / 부정 비율 + 이유</p></div>
+                    <span class="cmp5-x" aria-hidden="true"><span class="cmp5-arw"><svg viewBox="0 0 44 12"><path d="M3 6h37M35 1.5 40 6l-5 4.5"/></svg><i class="cmp5-dot"></i></span></span>
+                    <div class="cmp5-card is-real"><small>실제</small><span class="cmp5-hit" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>맞춰 보기</span>
+                      <dl class="cmp5-src"><div><dt>2025 서울시립미술관 데이터</dt><dd>관람객 대비 프로그램 참여인원의 백분율 비율</dd></div><div><dt>2025 국민문화예술활동조사</dt><dd>문화예술 관람 걸림돌 설문 응답 · 이유</dd></div></dl>
+                    </div>
+                  </div>
+                </div>
+              </li>
+              <li class="is-res"><span class="k">검증 결과</span>
+                <dl class="dk-res2"><div><dt>참여 비율 순서</dt><dd>대체로 일치<small class="res2-s">5곳 · 순위상관 0.87 · 수준은 평균 13.7%p 낮게 예측</small></dd></div><div><dt>설문(국민문화예술활동조사) 범주 밖 이유 비율</dt><dd>약 10%</dd></div></dl>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 검증 시작 -->
+    <section class="dk-sec dk-go" id="p-start" aria-labelledby="dkH5">
+      <div class="dk-in">
+        <h2 id="dkH5" class="dk-vh">검증 시작</h2>
+        <button type="button" class="dk-btn dk-rv" id="deckGo">실제 서비스 시작<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </section>
+
+    <!-- 06 기대효과 -->
+    <section class="dk-sec dk-s6" id="p-effect" aria-labelledby="dkH6" tabindex="-1">
+      <div class="dk-in">
+        <header class="dk-head dk-rv">
+          <p class="dk-no">06</p>
+          <h2 id="dkH6">기대효과</h2>
+        </header>
+        <div class="dk-eff2">
+          <div class="dk-rv eff-card is-pl">
+            <h3><span class="eff-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg></span>문화시설 기획자</h3>
+            <ol>
+              <li><span>01</span><p>시행 전 사전 예측·검증으로 경험 의존 기획에서 근거 기반 의사결정으로 전환</p></li>
+              <li><span>02</span><p>비용·운영 리스크를 시행 전에 줄여 운영 효율 향상</p></li>
+              <li><span>03</span><p>일정·기간 What-if 시뮬레이션으로 대안을 반복 비교하며 기획안 개선</p></li>
+            </ol>
+          </div>
+          <div class="dk-rv eff-card is-lg">
+            <h3><span class="eff-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V11M9.5 19V7M15 19v-5M20.5 19V4"/><path d="M3 21h19"/></svg></span>LG U+</h3>
+            <ol>
+              <li><span>01</span><p>Culture+를 사후 방문 분석에서 문화시설 대상 사전 예측·의사결정 지원 서비스로 고도화</p></li>
+              <li><span>02</span><p>Survey+와 연동해 실제 타깃의 반응 검증 가능</p></li>
+              <li><span>03</span><p>실측 관람·설문 데이터 연동으로 예측·가상 인터뷰 정밀도 향상</p></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 한계 및 보완 -->
+    <section class="dk-sec dk-s7" id="p-limit" aria-labelledby="dkH7">
+      <div class="dk-in dk-split2">
+        <header class="dk-head dk-rv">
+          <p class="dk-no">07</p>
+          <h2 id="dkH7">한계 및 보완</h2>
+        </header>
+        <div class="dk-table dk-rv" role="table" aria-label="한계 및 보완">
+          <div class="dk-tr is-h" role="row"><span role="columnheader"></span><span role="columnheader">한계</span><span aria-hidden="true"></span><span role="columnheader">보완</span></div>
+          <div class="dk-tr" role="row"><span class="n" role="cell">01</span><b role="cell">시설별 데이터량의 편파로 인해 서비스 적용 시설의 범위가 적음</b><i aria-hidden="true"></i><p role="cell">적용할 시설에 대한 데이터 청구 혹은 적용되는 시설에 한해 기능 고도화</p></div>
+          <div class="dk-tr" role="row"><span class="n" role="cell">02</span><b role="cell">시설에서 프로그램마다의 진행이 겹친 상황을 고려하지 못함</b><i aria-hidden="true"></i><p role="cell">일별 방문객과 참여인원의 데이터가 더 필요. Culture+는 시설 이벤트나 인력배치 등 운영조건분야에 집중</p></div>
+          <div class="dk-tr" role="row"><span class="n" role="cell">03</span><b role="cell">실제 설문조사 응답의 부재로 가상인터뷰 검증방법의 타당성 부족</b><i aria-hidden="true"></i><p role="cell">실제 설문과의 연계를 통한 답변 보정 및 정확도 상향 (Survey+의 활용)</p></div>
+          <div class="dk-tr" role="row"><span class="n" role="cell">04</span><b role="cell">프로그램마다 가진 많은 더 세부적인 속성을 서비스가 고려해주지 못함</b><i aria-hidden="true"></i><p role="cell">프로그램들의 속성을 세밀하게 나눠 테마별로 하나씩 기능구현에 집중</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
 </div>
 
 <!-- ================= 1. INPUT ================= -->
@@ -138,28 +326,43 @@
   <div class="b4">
     <div class="b4-main">
       <h1 id="h-build" class="b4-title">검증할 기획안을 입력해 주십시오.</h1>
+      <!-- 11/29 시연용 빠른 입력: 누르면 발표 시나리오대로 입력 칸을 채움 / 지우기는 모든 입력을 비움 -->
+      <div class="demo4" role="group" aria-label="시연용 빠른 입력"><span class="demo4-k">시연용 입력</span>
+        <button type="button" class="demo4-b" data-demo="1"><b>시연용 1</b>스투파의 숲, 신비로운 인도 이야기</button>
+        <button type="button" class="demo4-b" data-demo="2"><b>시연용 2</b>푸른 세상을 빚다. 고려 상형청자</button>
+        <button type="button" class="demo4-x" id="demoClear">지우기</button></div>
       <form class="b4-form" id="bform" novalidate>
         <section class="s4" id="secBasic" aria-labelledby="s4h1">
           <div class="s4-h"><span class="n" aria-hidden="true">01</span><h2 id="s4h1">기본 정보</h2><span class="tag4 req">필수</span></div>
           <div class="g4 g4-2">
             <div class="f4"><label for="pname">프로젝트명<i aria-hidden="true">*</i></label><input id="pname" class="in4" maxlength="100" required aria-required="true" autocomplete="off"></div>
             <div class="f4"><label for="psearch">문화시설<i aria-hidden="true">*</i></label>
-              <div class="search sbox in4wrap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="psearch" class="in4" placeholder="시설 이름으로 찾기" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac"><span class="ok" id="okBadge" hidden>예측 지원</span><ul class="ac" id="ac" role="listbox" aria-label="검색 결과" hidden></ul></div>
-              <div id="placeCard" class="place4" aria-live="polite"></div></div>
+              <!-- 채택안: 지원 시설을 선택 상자로 (검색 상자는 숨김, 기존 코드 호환을 위해 남김) -->
+              <select id="pfac" class="in4" aria-label="문화시설"><option value="">시설을 선택하세요</option></select>
+              <div class="search sbox in4wrap" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="psearch" class="in4" placeholder="시설 이름으로 찾기" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac"><span class="ok" id="okBadge" hidden>예측 지원</span><ul class="ac" id="ac" role="listbox" aria-label="검색 결과" hidden></ul></div>
+              <div id="placeCard" class="place4" aria-live="polite"></div>
+              <!-- 채택안: 홀(공간)이 있는 시설만 표시 (src/venues.js) -->
+              <div id="venueWrap" class="venue4" hidden><label for="pvenue">홀(공간)<i id="pvenueReq" aria-hidden="true">*</i></label><select id="pvenue" class="in4"></select></div></div>
             <!-- 설명: 입력 정책을 불러오면 표시. 필수 여부는 서버 정책(description_required)을 따름 — 시연 경로에서는 선택 입력(AI 인터뷰·흥행 등급이 참고) -->
             <div class="f4 span2" id="descWrap" hidden><label for="pdesc">기획안 설명<i id="pdescReq" aria-hidden="true">*</i><small id="pdescOpt" hidden> (선택)</small> <small id="pdesc-hint"><span id="pdescN">0</span>/<span id="pdescMax">—</span>자</small></label>
-              <input id="pdesc" class="in4 wide" disabled aria-describedby="pdesc-hint inputPolicyStatus" autocomplete="off"></div>
+              <textarea id="pdesc" class="in4 wide in4-auto" rows="1" disabled aria-describedby="pdesc-hint inputPolicyStatus" autocomplete="off"></textarea></div>
           </div>
-          <div id="themes" hidden></div>
+          <!-- 채택안: 기획안 유형(전시·공연) 선택 — 기존 칩(pchip) 모양 그대로 -->
+          <div class="f4 etype4"><label for="petype">테마<i aria-hidden="true">*</i></label><select id="petype" class="in4"></select><div id="themes" hidden></div></div>
         </section>
 
         <section class="s4" id="calSec" aria-labelledby="h-cal">
           <div class="s4-h"><span class="n" aria-hidden="true">02</span><h2 id="h-cal">일정과 휴관</h2><span class="tag4 req">필수</span></div>
           <div class="g4 g4-sched">
             <div class="f4"><span class="lb4" id="lb-date">운영 기간<i aria-hidden="true">*</i></span>
-              <button type="button" class="in4 datebtn" id="dateBtn" aria-haspopup="dialog" aria-controls="calPop" aria-labelledby="lb-date dateTxt"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="dateTxt">기간 선택</span><b id="dateOps"></b></button></div>
-            <div class="f4"><span class="lb4" id="lb-wd">매주 휴관</span><div class="wd4" id="wd" role="group" aria-labelledby="lb-wd"></div></div>
-            <div class="f4"><span class="lb4" id="lb-off">특정 휴관일</span><div class="chips4" id="offList" role="group" aria-labelledby="lb-off" aria-live="polite"></div></div>
+              <!-- 채택안: 시작·종료일을 년·월·일 칸으로 바로 입력(자동으로 다음 칸), 달력 아이콘으로도 선택 -->
+              <div class="dseg4" id="dseg" role="group" aria-labelledby="lb-date">
+                <button type="button" class="dseg4-cal" id="dateBtn" aria-haspopup="dialog" aria-controls="calPop" aria-label="달력에서 기간 선택" title="달력에서 기간 선택"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+                <span class="dseg4-k">시작</span><input id="sY" class="dseg4-y" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="시작 연도" autocomplete="off"><i>.</i><input id="sM" class="dseg4-m" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="시작 월" autocomplete="off"><i>.</i><input id="sD" class="dseg4-m" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="시작 일" autocomplete="off"><span class="dseg4-sep" aria-hidden="true">~</span><span class="dseg4-k">종료</span><input id="eY" class="dseg4-y" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="종료 연도" autocomplete="off"><i>.</i><input id="eM" class="dseg4-m" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="종료 월" autocomplete="off"><i>.</i><input id="eD" class="dseg4-m" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="종료 일" autocomplete="off">
+              </div>
+              <div class="dseg4-f"><label class="chk4"><input type="checkbox" id="oneDay"><span>하루만 진행</span></label><b id="dateOps"></b><span id="dateTxt" hidden>기간 선택</span></div></div>
+            <div class="f4 off4"><span class="lb4" id="lb-wd">매주 쉬는 요일</span><div class="wd4" id="wd" role="group" aria-labelledby="lb-wd"></div>
+              <span class="lb4" id="lb-off">특정 휴관일</span><div class="chips4" id="offList" role="group" aria-labelledby="lb-off" aria-live="polite"></div></div>
           </div>
           <div class="time4" id="timeInputs" hidden>
             <label>운영 시작 시간 <select id="t0" aria-label="운영 시작 시간"></select></label>
@@ -172,7 +375,7 @@
               <div class="months2" id="months" role="group" aria-labelledby="calTitle"></div>
               <button type="button" class="cp-nav next" id="calNext" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
-            <div class="cp-lg" id="calLegend" aria-hidden="true"><span><i class="lg-se"></i>시작·종료일</span><span><i class="lg-in"></i>운영 기간</span><span><i class="lg-offw">7</i>매주 휴관</span><span><i class="lg-offd">7</i>특정 휴관일</span></div>
+            <div class="cp-lg" id="calLegend" aria-hidden="true"><span><i class="lg-se"></i>시작·종료일</span><span><i class="lg-in"></i>운영 기간</span><span><i class="lg-offw">7</i>매주 쉬는 요일</span><span><i class="lg-offd">7</i>특정 휴관일</span></div>
             <div class="cp-f"><span id="rangeBox" aria-live="polite"></span><button type="button" class="btn4 dark" id="calDone">적용</button></div>
           </div>
         </section>
@@ -191,7 +394,7 @@
                 </div>
                 <div class="feedep4" id="feeDep">
                   <div class="feerow2">
-                    <div class="f4"><span class="lb4" id="fl-fee">요금 <small id="feeNote">가상인터뷰 사용 시 입력</small></span><div class="seg4" id="feeSeg" role="group" aria-labelledby="fl-fee"><button type="button" data-f="FREE">무료</button><button type="button" data-f="PAID">유료</button></div></div>
+                    <div class="f4"><span class="lb4" id="fl-fee">요금 <small id="feeNote">선택</small></span><div class="seg4" id="feeSeg" role="group" aria-labelledby="fl-fee"><button type="button" data-f="FREE">무료</button><button type="button" data-f="PAID">유료</button></div></div>
                     <label class="f4 amt"><span class="lb4">성인 요금</span><span class="in4 won4"><input id="feeAdult" type="number" min="0" step="100" inputmode="numeric" placeholder="예: 8,000"><i>원</i></span></label>
                     <input id="feeChild" type="hidden">
                   </div>
@@ -219,7 +422,7 @@
       <div class="sum4-blk grow"><div class="bt">주요 설정</div>
         <dl class="kv4">
           <div><dt><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>운영 기간</dt><dd id="sumDate"></dd></div>
-          <div><dt><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M9 14h6"/></svg>매주 휴관</dt><dd id="sumOffW"></dd></div>
+          <div><dt><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M9 14h6"/></svg>매주 쉬는 요일</dt><dd id="sumOffW"></dd></div>
           <div><dt><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>특정 휴관일</dt><dd id="sumOffD"></dd></div>
           <div><dt><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>목표</dt><dd id="sumTarget"></dd></div>
           <div><dt><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>요금</dt><dd id="sumFee"></dd></div>
@@ -256,7 +459,9 @@
     <a class="side4-logo" href="#" id="sideHome" aria-label="처음 화면으로"><span class="logo4 img" aria-hidden="true"><img src="/src/assets/logo.png" alt="" width="34" height="34"></span></a>
     <nav aria-label="결과 섹션 이동"><ul id="rnav"></ul></nav>
     <div class="side4-b">
-      <button type="button" class="side4-new" id="resAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>새 검증</span></button>
+      <button type="button" class="side4-deck" id="resDeck" title="발표 화면(06 기대효과)으로 돌아갑니다"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M9 9l3 3 3-3"/></svg><span>[시연]<br>발표로<br>돌아가기</span></button>
+      <button type="button" class="side4-edit" id="resEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg><span>운영 조건<br>변경</span></button>
+      <button type="button" class="side4-new" id="resAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>새<br>시뮬레이션</span></button>
     </div>
   </aside>
   <div class="r4wrap">

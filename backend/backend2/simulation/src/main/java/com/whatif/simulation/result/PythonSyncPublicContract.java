@@ -30,13 +30,14 @@ public final class PythonSyncPublicContract {
             var scenario=plan.get("scenario");if(!(daily?DAILY_SCHEMA:OpenApiResponseValidator.fromClasspath()).validate("NormalizedScenario",scenario).isEmpty())bad();
             if(daily){var st=scenario.at("/operating_schedule/start_time");var et=scenario.at("/operating_schedule/end_time");
                 if(st.isNull()!=et.isNull()||(!st.isNull()&&!LocalTime.parse(st.asString()).isBefore(LocalTime.parse(et.asString()))))bad();}
-            String facility=scenario.get("facility_id").asString();if(!OfficialFacilityMapping.KEYS.containsKey(facility)||!"EXHIBITION".equals(scenario.get("event_type").asString()))bad();
+            String facility=scenario.get("facility_id").asString();if(!OfficialFacilityMapping.KEYS.containsKey(facility)||!("EXHIBITION".equals(scenario.get("event_type").asString())
+                    ||List.of("PERFORMANCE","EDUCATION").contains(scenario.get("event_type").asString())&&OfficialFacilityMapping.VENUES.containsKey(facility)))bad();   // 채택안: 예술의전당·세종·국중박은 공연도
             var f=plan.get("facility");PythonSyncCompatibility.keys(f,"facility_id","name","facility_type","region","address","lat","lon","indoor_outdoor");
             if(!facility.equals(f.get("facility_id").asString())||!OfficialFacilityMapping.NAMES.get(facility).equals(f.get("name").asString()))bad();text(f.get("facility_type"));
             for(String k:List.of("region","address","indoor_outdoor"))if(!f.get(k).isNull()&&!f.get(k).isString())bad();
             for(String k:List.of("lat","lon"))if(!f.get(k).isNull()&&!f.get(k).isNumber())bad();
             var start=LocalDate.parse(scenario.get("start_date").asString());var end=LocalDate.parse(scenario.get("end_date").asString());var origin=LocalDate.parse(r.get("forecast_origin").asString());
-            long days=java.time.temporal.ChronoUnit.DAYS.between(start,end)+1;if(!start.isAfter(origin)||days<7||days>182)bad();
+            long days=java.time.temporal.ChronoUnit.DAYS.between(start,end)+1;if(!start.isAfter(origin)&&!(Boolean.getBoolean("whatif.demo.allow-past")&&OfficialFacilityMapping.VENUES.containsKey(facility))||days<(OfficialFacilityMapping.VENUES.containsKey(facility)?1:7)||days>182)bad();   // 채택안: 예술의전당·세종·국중박은 하루 공연도
             var target=r.get("target_definition");PythonSyncCompatibility.keys(target,"target","unit","aggregation_unit","point_estimate_type","is_unique_persons");
             if(!"OFFICIAL_ATTENDANCE".equals(target.get("target").asString())||!"PERSONS".equals(target.get("unit").asString())
                     ||!"REQUEST_RELATIVE_7_DAY_OPERATING_DAYS".equals(target.get("aggregation_unit").asString())

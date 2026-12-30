@@ -68,7 +68,10 @@ public final class BasicScenarioValidator implements ScenarioValidator {
             boolean enabled=Boolean.TRUE.equals(options.interview());
             if(options.nPersonas()!=null&&(!enabled||options.nPersonas()<4||options.nPersonas()>24))fmt.add(err("ai_options.n_personas","인터뷰 사용 시 4~24명"));
             if(options.goalVisitors()!=null&&(options.goalVisitors()<1||options.goalVisitors()>1_000_000_000L))fmt.add(err("ai_options.goal_visitors","1~1,000,000,000명"));
-            options=new com.whatif.scenario.model.AiOptions(enabled,enabled?(options.nPersonas()==null?8:options.nPersonas()):null,options.goalVisitors());
+            if(options.venue()!=null&&(options.venue().isBlank()||options.venue().length()>100))fmt.add(err("ai_options.venue","홀 이름 1~100자"));
+            if(options.genre()!=null&&(options.genre().isBlank()||options.genre().length()>40))fmt.add(err("ai_options.genre","기획안 유형 1~40자"));
+            options=new com.whatif.scenario.model.AiOptions(enabled,enabled?(options.nPersonas()==null?8:options.nPersonas()):null,options.goalVisitors(),
+                    options.venue()==null?null:options.venue().trim(),options.genre()==null?null:options.genre().trim());   // 채택안: 세부 유형(허용 목록은 PythonSimulateMapper)   // 채택안: 홀 선택(시설별 허용 목록은 ai-client PythonSimulateMapper 가 확인)
         }
         EventType type = enumOf(fmt, "event_type", in.eventType(), EventType.class);
         LocalDate start = date(fmt, "start_date", in.startDate()), end = date(fmt, "end_date", in.endDate());

@@ -11,9 +11,9 @@ services:
     user: "10001:10001"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    mem_limit: 3g
+    mem_limit: 6g        # 채택안: TabPFN 작업자(캐시 포함) 추가
     cpus: 4
-    pids_limit: 160
+    pids_limit: 200
     environment:
       PYTHONPATH: /ai/src
       WHATIF_RUNTIME_DIR: /runtime
@@ -34,7 +34,7 @@ services:
       test: [CMD, python, -c, "import json,urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=10))['ok']"]
       interval: 20s
       timeout: 15s
-      start_period: 60s
+      start_period: 300s   # 채택안: 예열에 TabPFN 작업자 캐시(약 1분) 포함
       retries: 4
     logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
   db:
@@ -80,6 +80,7 @@ services:
       DEMO_INSTANCE_ID: ${DEMO_INSTANCE_ID}
       DEMO_AI_TIMEOUT_MS: ${DEMO_AI_TIMEOUT_MS:-75000}
       WHATIF_LG_INSIGHTS_PUBLIC_RELEASE: ${WHATIF_LG_INSIGHTS_PUBLIC_RELEASE:-false}
+      DEMO_ALLOW_PAST: ${DEMO_ALLOW_PAST:-false}   # 채택안 시연: true 면 예술의전당·세종·국중박에 과거 날짜(실증 재현) 허용
     volumes:
       - ${DEMO_ARTIFACT_DIR}:/ai:ro
       - ${DEMO_PRIVATE_DIR}/inventory.json:/run/private/inventory.json:ro

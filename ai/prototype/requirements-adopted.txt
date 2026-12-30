@@ -1,0 +1,11 @@
+# Adopted model worker (scripts/adopted_worker.py), separate venv from the AI server (Python 3.11).  ASCII only.
+# Why separate: tabpfn needs scikit-learn>=1.4 (via skrub), but assets/models/models.pkl (v3.2) only loads with 1.2.2.
+# Install:  python -m venv ../adopted-venv
+#           ../adopted-venv/Scripts/python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+#           ../adopted-venv/Scripts/python -m pip install -r requirements-adopted.txt
+# Then set WHATIF_ADOPTED_PYTHON to that venv's python in .env (see .env.example).
+tabpfn==10.2.0
+numpy==1.26.4
+pandas==2.1.4
+pyarrow==14.0.2
+scikit-learn==1.9.1

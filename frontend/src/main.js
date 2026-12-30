@@ -7,6 +7,7 @@ import './theme-enterprise.css';
 import './theme-creative.css';
 import './theme-polish.css';
 import './theme-v4.css';   // 11/17 새 디자인 (입력·분석·결과)
+import './theme-deck.css'; // 11/28 첫 화면 발표 본문 (#v-intro 안에서만)
 if (THEME === 'ent') document.documentElement.classList.add('ent');
 import { $, app, store, S, INPUT } from './core.js';
 import { initInput, renderTime } from './screens/input.js';
@@ -72,6 +73,8 @@ $('modePill').hidden = !isMock;
 /* 시작 */
 console.info(`[What-if] API: ${apiBase}${isMock ? ' — 가짜 서버(mock) 모드입니다. 실제 서버 연결은 .env 파일을 확인하세요.' : ''}`);
 /* 새로고침 복원: 검증 중이었거나 결과를 보던 중이면 그 화면으로 (같은 simulation_id) */
+/* mock 전용: ?preview=result 이면 입력·검증 단계 없이 결과 화면 바로 보기 (예: ?mock=adopted&preview=result) */
+if (isMock && new URLSearchParams(location.search).get('preview') === 'result') store.patch?.({ simulation_id: 'SIM_PREVIEW', view: 'result', done: true });
 const saved = store.get(), resume = saved?.view === 'sim' || saved?.view === 'result';
 const ready = initInput();
 if (resume) ready.then(() => { app.simulationId = saved.simulation_id; go(saved.view); });

@@ -1,0 +1,12 @@
+{
+ "facility": "예술의전당",
+ "venue": "콘서트홀",
+ "event_type": "PERFORMANCE",
+ "period": "2027.5.10~2027.5.10",
+ "program_name": "베토벤 교향곡 전곡 연주회",
+ "goal_visitors": 2000,
+ "fee": "1인당 성인 50000원",
+ "time": "19:30~21:30",
+ "interview": false,
+ "genre": "클래식"
+}

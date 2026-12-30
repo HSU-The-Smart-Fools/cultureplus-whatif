@@ -29,6 +29,8 @@
      ?mock=compat2all compat.2 + 백엔드가 지금은 보류하는 블록까지 전부 (합성값 · 화면 준비 확인용)
      ?mock=stress     긴 문구·큰 숫자·26주·서울 밖 지역·모르는 코드 (화면 깨짐 확인용 합성값)
      ?mock=compat2min 백엔드 공개 예시 그대로 (blocks 일부만: explain·checks·uncertainty)
+     ?mock=adopted    채택안(2026-11-27) 결과: 세종대극장 예시(AI 예시 응답을 공개 결과 모양으로, 인터뷰는 합성 문장) + 시설 목록에 예술의전당·세종·국중박
+     ?mock=adoptedlg  위와 같고 LG U+ 공개 승인 전(타깃 적합도·LG 요일 비중 보류) 모양
    ========================================================= */
 import OPTIONS from './fixtures/01_options.json';
 import FACILITIES from './fixtures/02_facilities.json';
@@ -46,6 +48,14 @@ import RESULT_COMPAT from './fixtures/29_result_python_sync_compat_synthetic.jso
 import RESULT_LOCAL from './fixtures/30_result_local_test_synthetic.json';
 import RESULT_COMPAT2 from './fixtures/31_result_compat2_full_synthetic.json';
 import RESULT_COMPAT2_ALL from './fixtures/35_result_compat2_all_blocks_synthetic.json';
+import RESULT_ADOPTED from './fixtures/37_result_adopted_sejong.json';
+import RESULT_ADOPTED_LG from './fixtures/38_result_adopted_lg_withheld.json';
+/* 채택안 시설(미리보기용): 홀 선택 목록은 src/venues.js */
+const ADOPTED_FACILITIES = [
+  { facility_id: 'FAC_SAC', name: '예술의전당', facility_type: 'PERFORMANCE_HALL', region: '서초구', address: null, lat: null, lon: null, indoor_outdoor: 'INDOOR' },
+  { facility_id: 'FAC_SEJONG', name: '세종문화회관', facility_type: 'PERFORMANCE_HALL', region: '종로구', address: null, lat: null, lon: null, indoor_outdoor: 'INDOOR' },
+  { facility_id: 'FAC_NMK', name: '국립중앙박물관', facility_type: 'MUSEUM', region: '용산구', address: null, lat: null, lon: null, indoor_outdoor: 'INDOOR' }];
+const ADOPTED_MODE = () => MODE === 'adopted' || MODE === 'adoptedlg';
 import RESULT_STRESS from './fixtures/36_result_compat2_stress_synthetic.json';
 import RESULT_LOCAL2 from './fixtures/32_result_local_test2_full_synthetic.json';
 import RESULT_COMPAT2_MIN from './fixtures/33_result_compat2_backend_example.json';
@@ -72,12 +82,15 @@ export async function getOptions() { offlineCheck(); await wait(); return clone(
 export async function getFacilities(keyword = '') {
   offlineCheck(); await wait(120);
   const k = keyword.trim(), r = clone(FACILITIES);
+  if (ADOPTED_MODE()) r.facilities = clone(ADOPTED_FACILITIES);
   r.facilities = r.facilities.filter(f => !k || f.name.includes(k));
   return r;
 }
 
 export async function getFacility(id) {
   offlineCheck(); await wait(120);
+  const ad = ADOPTED_MODE() && ADOPTED_FACILITIES.find(f => f.facility_id === id);
+  if (ad) return { ...clone(FACILITY_DETAIL), ...clone(ad), supported: true };
   if (id !== FACILITY_DETAIL.facility_id) fail(404, 'FACILITY_NOT_FOUND', '등록되지 않은 시설입니다.', 'facility_id');
   return clone(FACILITY_DETAIL);
 }
@@ -202,7 +215,7 @@ function stateOf(sim) {
 }
 export async function getStatus(id) {
   offlineCheck(); await wait(80);
-  const sim = load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');
+  const sim = id === 'SIM_PREVIEW' ? { mode: MODE, preview: true } : load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');   // SIM_PREVIEW: ?preview=result 결과 화면 바로 보기(mock 전용)
   const st = stateOf(sim), k = Math.min(1, (Date.now() - sim.t0) / DURATION), now = kstNow();
   if (st === 'COMPLETED') return { ...clone(STATUS_DONE), simulation_id: id, updated_at: now };
   if (st === 'FAILED' || st === 'UNSUPPORTED') {
@@ -224,14 +237,16 @@ export async function getStatus(id) {
 /* ---------- P08 결과 (진행 중 409 · 실패 500) ---------- */
 export async function getResult(id) {
   offlineCheck(); await wait(250);
-  const sim = load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');
-  const st = stateOf(sim);
+  const sim = id === 'SIM_PREVIEW' ? { mode: MODE, preview: true } : load()[id]; if (!sim) fail(404, 'SIMULATION_NOT_FOUND', '검증 기록을 찾을 수 없습니다.');   // SIM_PREVIEW: ?preview=result 결과 화면 바로 보기(mock 전용)
+  const st = sim.preview ? 'COMPLETED' : stateOf(sim);
   if (st === 'FAILED') fail(500, 'SIMULATION_FAILED', '분석에 실패해 결과가 없습니다.');
   if (st === 'UNSUPPORTED') fail(422, 'UNSUPPORTED_TARGET_WEEK', 'P07 status.error.code 와 같은 코드');
   if (st !== 'COMPLETED') fail(409, 'RESULT_NOT_READY', '아직 결과가 준비되지 않았습니다.');
   /* 결과 모양 시험: 주소의 ?mock= 값이 결과 형식이면 그걸 우선 (예전 검증을 이어 보는 중에 주소만 바꿔도 반영) */
-  const RESULT_MODES = ['v14', 'compat', 'localtest', 'compat2', 'compat2all', 'stress', 'localtest2', 'compat2min', 'compatnull', 'badversion', 'nobefore'];
+  const RESULT_MODES = ['v14', 'compat', 'localtest', 'compat2', 'compat2all', 'stress', 'localtest2', 'compat2min', 'compatnull', 'badversion', 'nobefore', 'adopted', 'adoptedlg'];
   const m = RESULT_MODES.includes(MODE) ? MODE : sim.mode;
+  if (m === 'adopted') return clone(RESULT_ADOPTED);
+  if (m === 'adoptedlg') return clone(RESULT_ADOPTED_LG);
   if (m === 'v14') return clone(RESULT_V14);
   if (m === 'compat') return clone(RESULT_COMPAT);
   if (m === 'localtest') return clone(RESULT_LOCAL);

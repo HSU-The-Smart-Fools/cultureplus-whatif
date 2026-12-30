@@ -486,7 +486,9 @@
           "event_type": {
             "type": "string",
             "enum": [
-              "EXHIBITION"
+              "EXHIBITION",
+              "PERFORMANCE",
+              "EDUCATION"
             ]
           },
           "description": {

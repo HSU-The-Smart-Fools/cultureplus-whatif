@@ -27,6 +27,8 @@ public final class LgInsightPublication {
     public static final String REASON = "WITHHELD_CONFIDENTIAL_OR_MIXED_PROVENANCE";
     static final List<String> LG_BLOCKS = List.of("segments", "simulation.target_audience", "simulation.lgu_insights");
     static final String TARGET_GOAL = "목표층 인원";
+    /** 채택안(2026-11-27) adopted 블록 안 LG U+ 기반 항목: audience_fit 전체, schedule_design 의 LG 요일·시간대 비중과 LG 근거 추천. */
+    static final List<String> ADOPTED_SCHEDULE_LG = List.of("lg_weekday_share_pct", "time_of_day");
     static final String LG_ROW_BASIS = com.whatif.aiclient.model.DecisionCardProjection.LG_REFERENCE;
 
     private final boolean publicRelease;
@@ -59,6 +61,7 @@ public final class LgInsightPublication {
         if(targetDuration(l1))withhold((ObjectNode)insight.get("blocks"),(ObjectNode)insight.get("availability"),"duration_options");
 
         for (String key : LG_BLOCKS) withhold(blocks, availability, key);
+        if (blocks.get("adopted") instanceof ObjectNode adopted) withholdAdoptedLg(adopted);
         boolean targetGoal = TARGET_GOAL.equals(blocks.path("goal_probability").path("what").asString(""));
         if (targetGoal) withhold(blocks, availability, "goal_probability");
         if (blocks.path("decision_card").path("rows") instanceof tools.jackson.databind.node.ArrayNode rows) {
@@ -81,11 +84,32 @@ public final class LgInsightPublication {
     private static boolean hasLgContent(JsonNode blocks) {
         if (blocks.path("recommended_plan").has("lg_comparison")) return true;
         for (String key : LG_BLOCKS) if (blocks.has(key)) return true;
+        if (adoptedHasLg(blocks.path("adopted"))) return true;
         if (TARGET_GOAL.equals(blocks.path("goal_probability").path("what").asString(""))) return true;
         JsonNode plan = blocks.path("recommended_plan").path("result");
         for (String side : List.of("current", "recommended")) if (plan.path(side).has("target_visitors")) return true;
         for (JsonNode row : blocks.path("decision_card").path("rows")) if (lgRow(row)) return true;
         return false;
+    }
+
+    private static boolean adoptedHasLg(JsonNode adopted) {
+        if (!adopted.isObject()) return false;
+        if (adopted.path("audience_fit").path("status").asString("").equals("OK")) return true;
+        JsonNode sd = adopted.path("schedule_design");
+        for (String key : ADOPTED_SCHEDULE_LG) if (sd.has(key) && !sd.get(key).isNull()) return true;
+        for (JsonNode row : sd.path("rows")) if (row.has("lg_weekly_share_closed_pct")) return true;
+        return sd.path("recommendation").path("basis").asString("").contains("LG");
+    }
+
+    /** Omits LG U+ derived parts only; model-only rows (운영일수 재예측) stay. */
+    private static void withholdAdoptedLg(ObjectNode adopted) {
+        if (adopted.has("audience_fit")) adopted.putObject("audience_fit").put("status", "WITHHELD").put("reason_code", REASON);
+        if (adopted.get("schedule_design") instanceof ObjectNode sd) {
+            for (String key : ADOPTED_SCHEDULE_LG) sd.remove(key);
+            for (JsonNode row : sd.path("rows")) if (row instanceof ObjectNode r) r.remove("lg_weekly_share_closed_pct");
+            if (sd.path("recommendation").path("basis").asString("").contains("LG"))
+                sd.putObject("recommendation").put("status", "WITHHELD").put("reason_code", REASON);
+        }
     }
 
     private static boolean lgRow(JsonNode row) { return LG_ROW_BASIS.equals(row.path("basis").asString("")); }

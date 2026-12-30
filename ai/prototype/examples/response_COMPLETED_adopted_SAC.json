@@ -1,0 +1,479 @@
+{
+ "ok": true,
+ "api_version": "1.0",
+ "model_version": "3.2",
+ "status": "COMPLETED",
+ "elapsed_sec": 0.0,
+ "warnings": [],
+ "result": {
+  "status": "COMPLETED",
+  "parsed_input": {
+   "facility": {
+    "status": "SUPPORTED",
+    "facility": "SAC_예술의전당",
+    "name": "예술의전당"
+   },
+   "period": {
+    "status": "OK",
+    "start_date": "2027-05-10",
+    "end_date": "2027-05-10"
+   },
+   "closed": {
+    "closed_weekdays": [],
+    "closed_dates": [],
+    "closed_holidays": [],
+    "days_of_week": [
+     "MON",
+     "TUE",
+     "WED",
+     "THU",
+     "FRI",
+     "SAT",
+     "SUN"
+    ],
+    "notes": []
+   },
+   "goal": {
+    "target": null,
+    "objective": "with_program",
+    "objective_label": "총 관람객 최대",
+    "goal_visitors": null,
+    "notes": []
+   },
+   "closed_text": "",
+   "venue": "콘서트홀"
+  },
+  "plan": {
+   "facility": "SAC_예술의전당",
+   "program_name": "베토벤 교향곡 전곡 연주회",
+   "event_type": "PERFORMANCE",
+   "start_date": "2027-05-10",
+   "end_date": "2027-05-10",
+   "days_of_week": [
+    "MON",
+    "TUE",
+    "WED",
+    "THU",
+    "FRI",
+    "SAT",
+    "SUN"
+   ],
+   "closed_dates": [],
+   "target": null,
+   "venue": "콘서트홀",
+   "fee_type": "1인당 성인 50000원"
+  },
+  "simulation": {
+   "status": "COMPLETED",
+   "facility": {
+    "id": "SAC_예술의전당",
+    "name": "예술의전당",
+    "venue": "콘서트홀"
+   },
+   "program": {
+    "name": "베토벤 교향곡 전곡 연주회",
+    "event_type": "PERFORMANCE",
+    "period": "2027-05-10 ~ 2027-05-10",
+    "operating_days": 1,
+    "excluded_facility_closed_days": 0,
+    "excluded_user_closed_days": 0
+   },
+   "summary": {
+    "baseline_visitors": 0,
+    "with_program_visitors": 1230,
+    "delta": 1230,
+    "delta_pct": null
+   },
+   "weekly": [
+    {
+     "week": 1,
+     "start": "2027-05-10",
+     "end": "2027-05-10",
+     "days": 1,
+     "baseline": 0,
+     "with_program": 1230,
+     "delta_pct": null
+    }
+   ],
+   "scope": "선택한 홀·기간의 프로그램 관람객(시설 전체 방문량 아님). 주별 값은 운영일 비례 배분한 참고값입니다."
+  },
+  "program_attendance": {
+   "predicted": 1230,
+   "range_80": [
+    680,
+    1920
+   ],
+   "unit": "명",
+   "scope": "선택한 홀·기간"
+  },
+  "adopted": {
+   "version": "adopted-2026-11-27",
+   "facility": {
+    "code": "SAC",
+    "name": "예술의전당",
+    "venue": "콘서트홀",
+    "kind": "공연",
+    "n_train": 252
+   },
+   "inputs": {
+    "theme": "클래식·국악",
+    "theme_source": "기획자 선택(클래식)",
+    "time_slot": "오후",
+    "time_source": "입력한 운영 시간",
+    "paid": true,
+    "recognition": 0,
+    "recognition_text": "일반에 널리 알려지지 않은 수준",
+    "recognition_source": "규칙(자동 라벨 미사용: 인지도 0으로 계산)",
+    "period_days": 1,
+    "operating_days": 1
+   },
+   "forecast": {
+    "visitors": 1230,
+    "range_80": [
+     680,
+     1920
+    ],
+    "range_80_raw_model": [
+     770,
+     1990
+    ],
+    "daily_avg": 1230,
+    "operating_days": 1,
+    "range_method": "보정 80% 범위(E180: 다른 해 실제 기록으로 보정, 2022 같은 해에는 범위를 벗어날 수 있음)",
+    "goal": {
+     "goal_visitors": 2000,
+     "probability_pct": 10,
+     "bound": null,
+     "reading": "달성 어려움",
+     "method": "모델 예측 분포에서 목표 이상일 확률(보정 없음, E180)"
+    }
+   },
+   "similar_cases": {
+    "status": "OK",
+    "query_genre": "클래식 공연",
+    "content_method": "제목·장르 규칙(Gemini 미사용)",
+    "cases": [
+     {
+      "title": "코리안챔버오케스트라 창단 60주년 기념 베토벤 교향곡 전곡 연주 시리즈 III",
+      "facility": "예술의전당",
+      "venue": "예술의전당 IBK챔버홀",
+      "start_date": "2025-05-10",
+      "end_date": "2025-05-10",
+      "days": 1,
+      "sessions": 1,
+      "total_visitors": 480,
+      "per_unit": 480,
+      "unit": "회차당",
+      "facility_period_total": 4848,
+      "share_of_facility_pct": 9.9,
+      "genre": "클래식 공연",
+      "content_similarity": 1.0,
+      "content_reason": null,
+      "similarity": 0.93,
+      "sim_level": 3,
+      "same": [
+       "같은 장르",
+       "같은 시설",
+       "같은 시기",
+       "비슷한 일정"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "코리안챔버오케스트라 창단 60주년 기념 베토벤 교향곡 전곡 연주 시리즈 Ⅷ",
+      "facility": "예술의전당",
+      "venue": "예술의전당 콘서트홀",
+      "start_date": "2025-12-13",
+      "end_date": "2025-12-13",
+      "days": 1,
+      "sessions": 1,
+      "total_visitors": 1216,
+      "per_unit": 1216,
+      "unit": "회차당",
+      "facility_period_total": 7079,
+      "share_of_facility_pct": 17.2,
+      "genre": "클래식 공연",
+      "content_similarity": 0.99,
+      "content_reason": null,
+      "similarity": 0.915,
+      "sim_level": 3,
+      "same": [
+       "같은 장르",
+       "같은 공간",
+       "비슷한 일정"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "코리안챔버오케스트라 창단 60주년 기념 베토벤 교향곡 전곡 연주 시리즈 Ⅵ",
+      "facility": "예술의전당",
+      "venue": "예술의전당 콘서트홀",
+      "start_date": "2025-09-12",
+      "end_date": "2025-09-12",
+      "days": 1,
+      "sessions": 1,
+      "total_visitors": 969,
+      "per_unit": 969,
+      "unit": "회차당",
+      "facility_period_total": 1829,
+      "share_of_facility_pct": 53.0,
+      "genre": "클래식 공연",
+      "content_similarity": 0.99,
+      "content_reason": null,
+      "similarity": 0.915,
+      "sim_level": 3,
+      "same": [
+       "같은 장르",
+       "같은 공간",
+       "비슷한 일정"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "베토벤 합창교향곡",
+      "facility": "예술의전당",
+      "venue": "예술의전당 콘서트홀",
+      "start_date": "2022-12-13",
+      "end_date": "2022-12-13",
+      "days": 1,
+      "sessions": 1,
+      "total_visitors": 1722,
+      "per_unit": 1722,
+      "unit": "회차당",
+      "facility_period_total": 2817,
+      "share_of_facility_pct": 61.1,
+      "genre": "클래식 공연",
+      "content_similarity": 0.98,
+      "content_reason": null,
+      "similarity": 0.881,
+      "sim_level": 3,
+      "same": [
+       "같은 장르",
+       "같은 공간",
+       "비슷한 일정"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "고잉홈프로젝트: 베토벤 전곡 시리즈 4. 전원 교향곡 외",
+      "facility": "예술의전당",
+      "venue": "예술의전당 콘서트홀",
+      "start_date": "2024-08-13",
+      "end_date": "2024-08-13",
+      "days": 1,
+      "sessions": 1,
+      "total_visitors": 1394,
+      "per_unit": 1394,
+      "unit": "회차당",
+      "facility_period_total": 2058,
+      "share_of_facility_pct": 67.7,
+      "genre": "클래식 공연",
+      "content_similarity": 0.68,
+      "content_reason": null,
+      "similarity": 0.743,
+      "sim_level": 3,
+      "same": [
+       "같은 장르",
+       "같은 공간",
+       "비슷한 일정"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     },
+     {
+      "title": "고잉홈프로젝트: 베토벤 전곡 시리즈 3. 운명 교향곡 외",
+      "facility": "예술의전당",
+      "venue": "예술의전당 콘서트홀",
+      "start_date": "2024-07-14",
+      "end_date": "2024-07-14",
+      "days": 1,
+      "sessions": 1,
+      "total_visitors": 1322,
+      "per_unit": 1322,
+      "unit": "회차당",
+      "facility_period_total": 2115,
+      "share_of_facility_pct": 62.5,
+      "genre": "클래식 공연",
+      "content_similarity": 0.62,
+      "content_reason": null,
+      "similarity": 0.713,
+      "sim_level": 2,
+      "same": [
+       "같은 장르",
+       "같은 공간",
+       "비슷한 일정"
+      ],
+      "source": "예술의전당 입장객 현황(공공데이터포털 15010271)"
+     }
+    ],
+    "match_summary": {
+     "compared": 40,
+     "by_level": {
+      "유사도 3칸": 5,
+      "유사도 2칸": 14,
+      "유사도 1칸": 21
+     },
+     "excluded_same_work": 0
+    },
+    "weights": {
+     "content": 0.55,
+     "genre": 0.15,
+     "facility": 0.08,
+     "venue": 0.07,
+     "period": 0.08,
+     "schedule": 0.07
+    },
+    "method": "같은 종류의 과거 프로그램 중 주제·테마·장르(내용)를 가장 크게 보고, 같은 시설·공간·시기·일정을 조금 더해 정렬",
+    "note": "과거 실제 기록입니다. 이 기획안의 예상 성과가 아닙니다."
+   },
+   "schedule_design": {
+    "status": "NOT_APPLICABLE",
+    "reason": "운영 기간이 1주보다 짧아 휴관 요일 비교를 하지 않습니다."
+   },
+   "audience_fit": {
+    "status": "OK",
+    "reference": "같은 유형 시설 평균(공연/연극/문화센터)",
+    "months": [
+     5
+    ],
+    "age_levels": {
+     "20대 미만": "평균과 비슷",
+     "20대": "평균보다 적음",
+     "30대": "평균보다 적음",
+     "40대": "평균보다 많음",
+     "50대": "평균보다 많음",
+     "60대 이상": "평균보다 많음"
+    },
+    "sex_levels": {
+     "여성": "평균과 비슷",
+     "남성": "평균과 비슷"
+    },
+    "main_groups": [
+     "50대",
+     "40대"
+    ],
+    "main_households": [
+     "2인 가구",
+     "중년 2인 가구"
+    ],
+    "outside_seoul": "평균과 비슷",
+    "foreigners": "평균보다 적음",
+    "age_index": {
+     "20대 미만": 0.92,
+     "20대": 0.63,
+     "30대": 0.73,
+     "40대": 1.25,
+     "50대": 1.41,
+     "60대 이상": 1.21
+    },
+    "sex_index": {
+     "여성": 1.09,
+     "남성": 0.9
+    },
+    "other_index": {
+     "서울 밖 거주": 1.01,
+     "외국인": 0.18
+    },
+    "household_index": {
+     "2인 가구": 1.42,
+     "중년 2인 가구": 1.29,
+     "자녀와 사는 가구(부모)": 1.24,
+     "중년 1인 가구": 1.21,
+     "초등생 자녀 가구": 1.14,
+     "미취학 자녀 가구": 1.02,
+     "1인 가구": 1.0,
+     "중학생 자녀 가구": 0.94,
+     "시니어 가구": 0.92,
+     "자녀와 사는 가구(자녀)": 0.77
+    },
+    "age_detail": {
+     "20대 미만": {
+      "weekend_pct": 43,
+      "female_pct": 58
+     },
+     "20대": {
+      "weekend_pct": 36,
+      "female_pct": 62
+     },
+     "30대": {
+      "weekend_pct": 37,
+      "female_pct": 64
+     },
+     "40대": {
+      "weekend_pct": 39,
+      "female_pct": 55
+     },
+     "50대": {
+      "weekend_pct": 38,
+      "female_pct": 61
+     },
+     "60대 이상": {
+      "weekend_pct": 34,
+      "female_pct": 57
+     }
+    },
+    "facility_weekend_pct": 37,
+    "target_fit": {
+     "target": null,
+     "level": null,
+     "reading": "타깃층을 입력하면 이 시설 방문인구와 맞는지 알려 드립니다."
+    },
+    "promotion": [
+     {
+      "signal": "자녀가 있는 가구가 많음",
+      "suggestion": "주말·가족 패키지, 학부모 커뮤니티"
+     },
+     {
+      "signal": "60대 이상·시니어 가구가 많음",
+      "suggestion": "오프라인·지역 매체 중심 홍보"
+     }
+    ],
+    "caution": "LG U+ 시설 방문인구 구성(프로그램 관객 구성 아님)을 같은 유형 시설 평균과 비교한 참고 정보입니다. 예측 인원에는 쓰지 않으며, 홍보 제안은 규칙에 따른 제안으로 효과가 검증되지 않았습니다(검증 E179 진행 전)."
+   },
+   "interview_split": {
+    "status": "NOT_REQUESTED"
+   },
+   "model": {
+    "name": "TabPFN v2 + LG 시설 프로필 − 좌석, 22변수, 미세조정",
+    "validation": {
+     "years": {
+      "2022": 1237,
+      "2023": 1170,
+      "2024": 1287,
+      "2026(KOPIS)": 785
+     },
+     "median_ape": [
+      0.318,
+      0.246,
+      0.228,
+      0.195
+     ],
+     "wape": [
+      0.44,
+      0.43,
+      0.49,
+      0.31
+     ],
+     "coverage80_raw": [
+      0.69,
+      0.77,
+      0.8,
+      0.82
+     ],
+     "source": "E178(2025 학습 → 다른 해 실제 기록), E180(보정)"
+    },
+    "license": "Built with PriorLabs-TabPFN (TabPFN v2 weights, Prior Labs License v1.1)",
+    "scope": "2025 학습 → 2022·2023·2024·2026 실제 프로그램 4,479건으로 검증"
+   },
+   "notices": []
+  },
+  "notices": [],
+  "goal_probability": {
+   "goal": 2000,
+   "what": "총 관람객",
+   "predicted": 1230,
+   "probability_pct": 10,
+   "reading": "달성 어려움",
+   "method": "모델 예측 분포에서 목표 이상일 확률(보정 없음, E180)"
+  }
+ }
+}

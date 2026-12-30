@@ -28,9 +28,9 @@ services:
     user: "10001:10001"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    mem_limit: 3g
+    mem_limit: 6g        # 채택안: TabPFN 작업자 포함
     cpus: 2
-    pids_limit: 160
+    pids_limit: 200
     environment:
       PYTHONPATH: /ai/src
       WHATIF_RUNTIME_DIR: /runtime

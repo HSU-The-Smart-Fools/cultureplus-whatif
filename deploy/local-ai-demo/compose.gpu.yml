@@ -1,0 +1,9 @@
+# 선택(2026-11-29): NVIDIA GPU가 있는 PC에서만 얹는다. AI 서버의 채택 모델(TabPFN)을 GPU로 실행.
+# 인터뷰 서버는 인터뷰 전용 역할이라 TabPFN 을 쓰지 않으므로 GPU 를 주지 않는다.
+# 이미지 cultureplus-demo-ai:3.2-gpu = ai:3.2 에서 작업자(/opt/adopted)의 torch 만 CUDA 13.2판으로 바꾼 것.
+# GPU 없는 노트북 예비 실행은 이 파일을 얹지 않는다(CPU판 ai:3.2 그대로).
+services:
+  ai:
+    image: cultureplus-demo-ai:3.2-gpu
+    gpus: all
+    environment: {WHATIF_ADOPTED_DEVICE: "cuda"}

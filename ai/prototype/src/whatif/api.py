@@ -27,7 +27,8 @@ from . import config as C
 _LOCK = threading.RLock()
 
 FIELDS = {"facility": str, "period": str, "closed": str, "goal": str, "program_name": str, "description": str,
-          "fee": str, "interview": bool, "n_personas": int, "include_program_attendance": bool}
+          "fee": str, "interview": bool, "n_personas": int, "include_program_attendance": bool,
+          "venue": str, "event_type": str, "time": str, "goal_visitors": int, "genre": str}   # genre: 기획안 세부 유형(adopted.features.GENRES)   # 채택안(2026-11-27): 홀·행사 종류(EXHIBITION/PERFORMANCE)·운영 시간·목표 인원
 REQUIRED = ("facility", "period")
 MAX_TEXT = 1000
 
@@ -56,6 +57,10 @@ def _validate(req) -> tuple[dict, list[str], list[str]]:
             errors.append(f"'{k}'가 너무 깁니다({MAX_TEXT}자 이하).")
         else:
             kwargs[k] = v
+    if "goal_visitors" in kwargs and not 1 <= kwargs["goal_visitors"] <= 1_000_000_000:
+        errors.append("'goal_visitors'는 1 이상이어야 합니다.")
+    if "event_type" in kwargs and kwargs["event_type"].upper() not in ("EXHIBITION", "PERFORMANCE", "EXPERIENCE", "EDUCATION"):
+        errors.append("'event_type'은 EXHIBITION·PERFORMANCE·EXPERIENCE·EDUCATION 중 하나여야 합니다.")
     if "n_personas" in kwargs and not 4 <= kwargs["n_personas"] <= 24:
         errors.append("'n_personas'는 4~24 사이여야 합니다.")
     return kwargs, errors, warnings
@@ -114,6 +119,46 @@ def run(request: dict) -> dict:
                           "error_id": err_id}, "warnings": warnings}
 
 
+def run_interview(request: dict) -> dict:
+    """POST /interview (2026-11-29): run() 과 같은 요청·같은 응답 봉투로, 가상 인터뷰만 계산한다(result.plan · result.interview).
+    채택 시설은 TabPFN 예측 없이 인터뷰만 — 인터뷰 서버가 예측 작업자를 중복으로 띄우지 않게 한다."""
+    t0 = time.time()
+    kwargs, errors, warnings = _validate({**request, "interview": True})
+    if errors:
+        return {"ok": False, "api_version": C.API_VERSION,
+                "error": {"code": "BAD_REQUEST", "message": " ".join(errors), "fields": errors}, "warnings": warnings}
+    try:
+        import service  # internal module (whatif/pipeline/service.py)
+        with _LOCK:
+            out = service.run_interview(**kwargs)
+        result = _clean(out)
+        if result.get("status") == "INVALID_INPUT" and not result.get("reason"):
+            result["reason"] = "입력을 해석하지 못했습니다."
+        json.dumps(result, ensure_ascii=False, allow_nan=False)
+        return {"ok": True, "api_version": C.API_VERSION, "model_version": C.VERSION, "status": result.get("status"),
+                "elapsed_sec": round(time.time() - t0, 2), "warnings": warnings, "result": result}
+    except Exception:  # noqa: BLE001
+        err_id = uuid.uuid4().hex[:12]
+        _log_error(err_id, request, traceback.format_exc())
+        return {"ok": False, "api_version": C.API_VERSION,
+                "error": {"code": "INTERNAL_ERROR", "message": f"요청을 처리하는 중 내부 오류가 발생했습니다. 오류 ID: {err_id}",
+                          "error_id": err_id}, "warnings": warnings}
+
+
+def warmup_interview() -> dict:
+    """인터뷰 전용 서버의 예열(2026-11-29): 인터뷰 패널·방문 가능성 모델만 적재한다. LLM 호출·TabPFN 작업자 없음."""
+    t0 = time.time()
+    try:
+        import service
+        import persona_interview as PI
+        with _LOCK:
+            service._VI = service._VI or PI.VirtualInterview()
+        ok = True
+    except Exception:  # noqa: BLE001
+        ok = False
+    return {"ok": ok, "elapsed_sec": round(time.time() - t0, 1), "checked": ["interview"]}
+
+
 def run_json(text: str) -> str:
     try:
         req = json.loads(text)
@@ -129,6 +174,10 @@ def warmup() -> dict:
     t0 = time.time()
     r1 = run({"facility": "국립중앙박물관", "period": "2027.7.1~2027.7.14", "interview": False})
     r2 = run({"facility": "서울역사박물관", "period": "2027.7.1~2027.7.14", "interview": False})
+    try:   # 채택안: r1(국립중앙박물관)이 채택 모델 작업자를 띄움. 예술의전당 홀도 한 번 확인
+        run({"facility": "예술의전당", "venue": "콘서트홀", "event_type": "PERFORMANCE", "period": "2027.7.1~2027.7.1", "interview": False})
+    except Exception:  # noqa: BLE001
+        pass
     return {"ok": bool(r1.get("ok") and r2.get("ok")), "elapsed_sec": round(time.time() - t0, 1),
             "checked": [r1.get("status"), r2.get("status")]}
 

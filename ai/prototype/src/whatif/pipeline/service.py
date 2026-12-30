@@ -231,9 +231,9 @@ def _safe_interview(fn) -> dict:
     import os
     import persona_interview as PI
     llm = PI.LLM()
-    no_key = llm.provider == "mock" or (llm.provider == "openai" and not os.getenv("OPENAI_API_KEY"))   # v5.1: 키 없이 호출하지 않음
+    no_key = llm.provider == "mock" or (llm.provider == "openai" and not os.getenv("OPENAI_API_KEY"))         or (llm.provider == "gemini" and not os.getenv("GEMINI_API_KEY"))   # v5.1: 키 없이 호출하지 않음 (채택안: 기본 Gemini)
     if os.getenv("WHATIF_LLM_PROVIDER", "").lower() != "mock" and no_key:
-        return {"status": "UNAVAILABLE", "reason": "가상인터뷰를 실행하지 못했습니다(LLM API 키 미설정: OPENAI_API_KEY 등, .env 확인). "
+        return {"status": "UNAVAILABLE", "reason": "가상인터뷰를 실행하지 못했습니다(LLM API 키 미설정: GEMINI_API_KEY 또는 OPENAI_API_KEY, .env 확인). "
                                                    "시뮬레이터·의사결정지원 결과는 정상입니다.", "n_personas": 0, "answers": [],
                 "caveats": []}
     try:
@@ -605,10 +605,64 @@ def _safe_rec(fn):
 _run_core = run
 
 
+def _run_adopted(code, venue, event_type, time_, goal_visitors, genre, facility, period, closed="", goal="", program_name=None, description=None,
+                 fee=None, interview=True, n_personas=8, search_alternatives=True, include_program_attendance=False) -> dict:
+    """채택안(2026-11-27) 경로: 예술의전당·세종문화회관·국립중앙박물관 (whatif/adopted)."""
+    from whatif.adopted import service as AS
+    out = AS.run(code, facility, period, closed or "", goal or "", program_name, description, fee, venue, event_type, time_, goal_visitors,
+                 parse_period, parse_closed, parse_goal, genre)
+    if interview and out.get("status") == "COMPLETED":
+        import persona_interview as PI
+        global _VI
+        _VI = _VI or PI.VirtualInterview()
+        ad = out["adopted"]; v = AS.catalog.resolve_venue(code, ad["facility"]["venue"], out["plan"]["event_type"])
+        ip = {**out["plan"], "fee_type": fee or out["plan"].get("fee_type")}
+        if ad["inputs"]["recognition"] > 0:   # 보강2(E171 채택): 인지도 문장. 인지도 0 은 문장을 넣지 않음(중립)
+            ip["description"] = ((ip.get("description") or "") + f"\n(대표 출연자·작품 인지도: {ad['inputs']['recognition_text']})").strip()
+        out["interview"] = _safe_interview(lambda: _VI.run(ip, v["lg_facility_id"], f"{AS.catalog.NAMES[code]} {ad['facility']['venue']}", n=n_personas))
+        AS.attach_interview(out, out["interview"])
+    return out
+
+
+def _interview_adopted(code, venue, event_type, goal_visitors, facility, period, closed="", goal="", program_name=None, description=None,
+                       fee=None, interview=True, n_personas=8, **_ignored) -> dict:
+    """인터뷰 전용(2026-11-29): _run_adopted 와 같은 인터뷰 입력(plan·홀·인지도 문구)으로 가상 인터뷰만 실행한다.
+    TabPFN 예측·운영 조건·사례는 계산하지 않는다 — 인터뷰가 그 값들을 쓰지 않기 때문(인터뷰 서버의 예측 작업자 중복 제거)."""
+    from whatif.adopted import service as AS
+    out = AS.interview_context(code, period, closed or "", goal or "", program_name, description, fee, venue, event_type, goal_visitors,
+                               parse_period, parse_closed, parse_goal)
+    if out.get("status") != "COMPLETED":
+        return out
+    import persona_interview as PI
+    global _VI
+    _VI = _VI or PI.VirtualInterview()
+    v0, rec, rtxt = out.pop("venue"), out.pop("recognition"), out.pop("recognition_text")
+    v = AS.catalog.resolve_venue(code, v0["venue"], out["plan"]["event_type"])   # _run_adopted 와 같은 방식으로 홀을 다시 찾음
+    ip = {**out["plan"], "fee_type": fee or out["plan"].get("fee_type")}
+    if rec > 0:   # 보강2(E171 채택): 인지도 문장. 인지도 0 은 문장을 넣지 않음(중립) — _run_adopted 와 동일
+        ip["description"] = ((ip.get("description") or "") + f"\n(대표 출연자·작품 인지도: {rtxt})").strip()
+    out["interview"] = _safe_interview(lambda: _VI.run(ip, v["lg_facility_id"], f"{AS.catalog.NAMES[code]} {v['venue']}", n=n_personas))
+    return out
+
+
+def run_interview(*args, **kwargs) -> dict:
+    """인터뷰 전용 입구(2026-11-29, POST /interview). 채택 시설(예술의전당·세종문화회관·국립중앙박물관)은 인터뷰만 계산하고,
+    그 밖의 시설은 예전처럼 전체 실행(run)으로 인터뷰를 만든다."""
+    venue, event_type, time_, goal_visitors, genre = (kwargs.pop(k, None) for k in ("venue", "event_type", "time", "goal_visitors", "genre"))
+    from whatif.adopted import parse_facility as _adopted_facility
+    code = _adopted_facility(kwargs.get("facility", args[0] if args else ""))
+    if not code:
+        return run(*args, venue=venue, event_type=event_type, time=time_, goal_visitors=goal_visitors, genre=genre, **kwargs)
+    return _interview_adopted(code, venue, event_type, goal_visitors, *args, **kwargs)
+
+
 def run(*args, **kwargs) -> dict:
     """Entry point. Adds input-interpretation notices (unsupported goal, holiday closures, closed dates) to the output
     and the report so the user sees exactly how the input was read."""
-    out = _run_core(*args, **kwargs)
+    venue, event_type, time_, goal_visitors, genre = (kwargs.pop(k, None) for k in ("venue", "event_type", "time", "goal_visitors", "genre"))
+    from whatif.adopted import parse_facility as _adopted_facility
+    code = _adopted_facility(kwargs.get("facility", args[0] if args else ""))
+    out = _run_adopted(code, venue, event_type, time_, goal_visitors, genre, *args, **kwargs) if code else _run_core(*args, **kwargs)
     p = out.get("parsed_input", {})
     notes = ([p["facility"]["note"]] if (p.get("facility") or {}).get("note") else []) + list((p.get("goal") or {}).get("notes", []))         + list((p.get("closed") or {}).get("notes", []))
     per_ = p.get("period") or {}
